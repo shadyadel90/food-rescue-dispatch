@@ -17,7 +17,7 @@ flowchart LR
 
 1. **The type of the data.** A reader writes to `draftLines`. The rules read only `lines`, which a person fills by confirming.
 2. **The workflow.** `applyCommand` holds one table of who may do what and in which status. No row lets a model confirm or approve. Approval runs the rules again with the current time.
-3. **The database.** A dispatch without a matching Allow result and a dispatcher's approval for the same facts is refused by a trigger. The app's own login cannot write a rule result.
+3. **The database.** A trigger refuses every step from the offer to the charity up to pickup unless there is an Allow result and a dispatcher's approval for the same facts. The app's own login cannot write a rule result.
 
 A bug in one layer still meets the next. The tests attack each layer on its own.
 
@@ -28,7 +28,9 @@ stateDiagram-v2
   [*] --> CAPTURED
   CAPTURED --> READ_BACK: reader drafts
   CAPTURED --> NEEDS_INFO: something is missing
-  NEEDS_INFO --> READ_BACK
+  NEEDS_INFO --> IN_REVIEW: Allow
+  NEEDS_INFO --> ON_HOLD: Hold
+  NEEDS_INFO --> BLOCKED: Block
   READ_BACK --> IN_REVIEW: Allow
   READ_BACK --> ON_HOLD: Hold
   READ_BACK --> BLOCKED: Block
@@ -46,7 +48,7 @@ This is the main path. Every status up to `CLAIMED` can also fall back to Hold o
 
 ## Inside the gateway
 
-Scan for hidden instructions, look in the cache, check quota, call a provider, check the answer against the schema, repair once, fail over, remove any value whose quoted evidence is not in the message, hand the draft to a person. Every step lands in the trace that the demo shows. Cost is a whole number of micro-USD.
+Scan for hidden instructions, look in the cache, check quota, call a provider, check the answer against the schema, repair once, fail over, remove any value whose quoted evidence is not in the message, hand the draft to a person. Every step lands in the trace that the demo shows. The cache and the breakers live in one gateway object, shared by all requests to one process. The demo page runs with no cache. Cost is a whole number of micro-USD.
 
 The request carries no tools, so a model has nothing to approve or dispatch with.
 
@@ -56,7 +58,7 @@ The request carries no tools, so a model has nothing to approve or dispatch with
 |---|---|
 | Food rules, allergen list, sources | `packages/domain/src/packs` |
 | Time zone, language, money, distance unit, data region | `COUNTRY_PROFILES` in `packages/domain/src/locale.ts` |
-| Rows a person can see | `tenant_id`, `region_id`, `country_code` on every table |
+| Rows a person can see | `tenant_id`, `region_id`, `country_code` on every table that holds a tenant's data |
 | Queue and storage names | `packages/platform/src/residency.ts` |
 
 An unknown country is an error. It never falls back to another country's rules.

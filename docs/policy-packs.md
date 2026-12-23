@@ -4,7 +4,7 @@ Every pack is marked `CONFIGURABLE_DEMO_POLICY`. **None is legal or food-safety 
 
 Sources are links in each pack file, with the date they were read, 23 December 2026.
 
-| | Egypt | European Union | Great Britain | United States |
+| | Egypt | European Union | United Kingdom | United States |
 |---|---|---|---|---|
 | File | [eg.ts](../packages/domain/src/packs/eg.ts) | [eu.ts](../packages/domain/src/packs/eu.ts) | [gb.ts](../packages/domain/src/packs/gb.ts) | [us.ts](../packages/domain/src/packs/us.ts) |
 | After a use by date | Block | Block | Block | Block |

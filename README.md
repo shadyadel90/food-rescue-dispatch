@@ -11,7 +11,7 @@ Moves surplus bread from bakeries to charities. A baker sends a message in every
 
 ## Run it
 
-You need Node 22.18 or later. The database tests also need the Postgres 16 server programs.
+You need Node 22.18 or later. The database tests and the API also need the Postgres 16 server programs. The browser tests bring a Chromium for Linux. On a Mac, set `CHROMIUM_PATH` to your own Chrome.
 
 ```sh
 npm install
@@ -42,7 +42,7 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 
 Measured on 23 December 2026.
 
-- **Tests:** 226 pass: 160 unit, 38 on Postgres (27 database, 11 API) and 28 in a browser.
+- **Tests:** 232 pass: 163 unit, 41 on Postgres (28 database, 13 API) and 28 in a browser.
 - **Evals:** 48 typed cases, 35 of them held out. Three of six targets are met.
 
 | Held-out measure | Result | Target | |

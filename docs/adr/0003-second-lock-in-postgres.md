@@ -8,7 +8,7 @@ Code has bugs, and someone will one day write a script against the database.
 
 ## Decision
 
-Triggers refuse a dispatch that has no Allow result and no dispatcher's approval for exactly the same facts. Three logins split the power: `frd_app` cannot write rule results, `frd_rules` can only add them, `frd_ai` can only add readings and costs. Results, approvals and history are append only.
+Triggers refuse every step from the offer to the charity up to pickup unless there is an Allow result and a dispatcher's approval for the same facts. Three logins split the power: `frd_app` cannot write rule results, `frd_rules` can only add them, `frd_ai` can only add readings and costs. Results, approvals and history are append only.
 
 ## Rejected
 
