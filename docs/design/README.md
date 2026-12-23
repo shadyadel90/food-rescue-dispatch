@@ -1,6 +1,6 @@
 # Design
 
-- **Canvas:** [Food Rescue Dispatch design](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj). Private to its owner. Five pages: website, dashboard, walkthrough, rules and results, foundations.
+- **Canvas:** [Stillwarm design](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj). Private to its owner. Five pages: website, dashboard, walkthrough, rules and results, foundations.
 - **Frames as files:** `npm run design:frames` draws them from the built page into `design/dist/design-frames`, with an index. Each file stands alone.
 - **Prompts for Google Stitch:** [stitch-prompts.md](stitch-prompts.md).
 - **For a designer taking over:** [the design handoff](../handoffs/design.md).

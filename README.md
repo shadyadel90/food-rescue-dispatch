@@ -1,4 +1,4 @@
-# Food Rescue Dispatch
+# Stillwarm
 
 Moves surplus bread from bakeries to charities. A baker sends a message in everyday Arabic or English. A reader turns it into a draft, a person confirms the facts, and fixed rules answer Allow, Hold or Block. Then a dispatcher approves, a charity accepts, and a volunteer carries it against a four digit code.
 
@@ -87,4 +87,4 @@ Measured on 23 December 2026.
 
 ## Licences
 
-No licence has been chosen for this repository, so all rights are reserved. The page bundles Readex Pro (SIL Open Font License 1.1) and Lucide icons (ISC).
+The repository, packages and settings keep their first name, `food-rescue-dispatch` and `FRD_` ([why](docs/adr/0017-stillwarm.md)). No licence has been chosen for this repository, so all rights are reserved. The page bundles Readex Pro (SIL Open Font License 1.1) and Lucide icons (ISC).
