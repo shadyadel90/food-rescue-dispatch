@@ -286,7 +286,7 @@ struct RulingView: View {
                 ForEach(Array(findings.enumerated()), id: \.offset) { _, finding in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(finding.1).fontWeight(.medium)
-                        Text("\(finding.0.ruleId) \(w("rule.\(finding.0.ruleId)"))").font(.footnote).foregroundStyle(Theme.soft)
+                        Text(w("ruleName", finding.0.ruleId, w("rule.\(finding.0.ruleId)"))).font(.footnote).foregroundStyle(Theme.soft)
                     }
                     .accessibilityElement(children: .combine)
                 }

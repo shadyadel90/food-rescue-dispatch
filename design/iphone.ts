@@ -60,7 +60,7 @@ class Screens {
   stepper(label: string, n: number) { return `<div class="cnt"><span><span class="soft small">${label}</span><br><strong>${this.n(n)}</strong></span><span dir="ltr"><i>−</i><i>+</i></span></div>`; }
   ruling(o: Offer & { says?: { results: string[] } }, says: string[]) {
     const r = o.ruleReport!, bad = r.results.map((x, i) => ({ x, text: says[i] ?? '' })).filter(({ x }) => x.outcome !== 'PASS'), failed = new Set(bad.map(({ x }) => x.ruleId)), passed = new Set(r.results.map((x) => x.ruleId).filter((id) => !failed.has(id)));
-    return `<div class="dec ${r.decision.toLowerCase()}">${icon(SYMBOL[r.decision])}${this.w(`decided.${r.decision}`)}</div>${bad.map(({ x, text }) => `<div><strong style="font-weight:500">${esc(text)}</strong><br><span class="soft small">${x.ruleId} ${this.w(`rule.${x.ruleId}`)}</span></div>`).join('')}<div class="cell"><span>${this.w('passed', this.n(passed.size))}</span><span>${icon('chevron-down')}</span></div>`;
+    return `<div class="dec ${r.decision.toLowerCase()}">${icon(SYMBOL[r.decision])}${this.w(`decided.${r.decision}`)}</div>${bad.map(({ x, text }) => `<div><strong style="font-weight:500">${esc(text)}</strong><br><span class="soft small">${this.w('ruleName', x.ruleId, this.w(`rule.${x.ruleId}`))}</span></div>`).join('')}<div class="cell"><span>${this.w('passed', this.n(passed.size))}</span><span>${icon('chevron-down')}</span></div>`;
   }
   docket(o: Offer, me: Me, form = false) {
     const inked = !form && !!o.confirmedBy, SIGN = [['confirmed', 'facts_confirmed'], ['approved', 'dispatch_approved'], ['accepted', 'charity_accepted'], ['claimed', 'run_claimed'], ['handed', 'pickup_confirmed'], ['received', 'receipt_confirmed']];

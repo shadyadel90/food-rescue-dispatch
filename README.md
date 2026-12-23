@@ -4,10 +4,34 @@ Moves surplus bread from bakeries to charities. A baker sends a message in every
 
 **No setting, role or request lets anyone skip the rules.** The reader can only draft and raise a warning.
 
-- **Demo:** [website, walkthrough and dashboard](https://claude.ai/artifact/WnaLQpuymGod95TpQHrQei) (private to its owner). Or run `npm run demo`.
-- **Design:** [37 frames on a canvas](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj) (private to its owner), and [how it was designed](docs/design/README.md).
+[![Tests](https://github.com/shadyadel90/food-rescue-dispatch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shadyadel90/food-rescue-dispatch/actions/workflows/test.yml)
+
+![The dispatcher's desk: a list of offers, the answer of the rules, and the transfer docket](docs/design/screenshots/dashboard-desktop-en.webp)
+
+| A baker checks the facts | The rules block cream cake | A charity accepts, in Arabic | A volunteer at the door |
+|---|---|---|---|
+| ![The form with the facts that were understood](docs/design/screenshots/flow-1-facts-en.webp) | ![A blocked offer with its three reasons](docs/design/screenshots/flow-2-blocked-en.webp) | ![The charity's screen in Arabic](docs/design/screenshots/flow-3-charity-ar.webp) | ![The code, the count and two questions](docs/design/screenshots/flow-4-handover-en.webp) |
+
+| The website | The desk in Arabic |
+|---|---|
+| ![The website in English](docs/design/screenshots/website-desktop-en.webp) | ![The dispatcher's desk, mirrored](docs/design/screenshots/dashboard-desktop-ar.webp) |
+
+[All 20 pictures](docs/design/screenshots/README.md), with loading, empty, error and offline. They are photographs of the running app on invented data. [How it was designed](docs/design/README.md).
 
 > This is a demo on staged data. No food moves, no message is sent, and the bakeries and charities are invented. The policy packs are configurable demo rules, not legal or food-safety advice.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  M[Baker's message] --> G[Reader] -->|draft only| W
+  P[A person confirms the facts] --> W[Workflow]
+  W <--> R[Rules and country pack]
+  D[Dispatcher approves] --> W --> C[Charity accepts] --> V[Volunteer, with a code]
+  W --> L[(Postgres: row security, safety locks, audit trail)]
+```
+
+More in [the architecture](docs/architecture.md).
 
 ## Run it
 
@@ -37,14 +61,16 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 | Web app for five roles, and its HTTP API | Real, on Postgres. Runs locally or in containers. Not deployed |
 | Notifications, storage, data regions | Interfaces and logic with fakes. No provider is wired in |
 | Voice and photos | Typed transcripts and staged photo notes. No speech or image recognition |
-| iPhone module | **Not compiled and not run** |
+| Audit trail | Real. The database writes it, and a changed or missing entry is found |
+| Admin panel | Real: people, branches, roles and every change made to them |
+| iPhone app for five roles | Written in Swift, **not compiled and not run**. It needs a Mac |
 | Food-safety and legal review | **Not done.** Needed in each country before a pilot |
 
 ## Test and eval results
 
 Measured on 23 December 2026.
 
-- **Tests:** 239 pass: 168 unit, 43 on Postgres (28 database, 15 API) and 28 in a browser.
+- **Tests:** 328 pass: 193 unit, 86 on Postgres and 49 in a browser. 28 more, in Swift, have never run.
 - **Evals:** 48 typed cases, 35 of them held out. Three of six targets are met.
 
 | Held-out measure | Result | Target | |
@@ -71,8 +97,8 @@ Measured on 23 December 2026.
 | [packages/ui](packages/ui) | What the app and the demo draw in the same way |
 | [apps/demo](apps/demo) | Website, walkthrough and dashboard on one page |
 | [evals](evals) | Cases, scoring and the last report |
-| [ios](ios) | Offline outbox in Swift |
-| [design](design) | Draws the design frames from the built page |
+| [ios](ios) | The iPhone app |
+| [design](design) | Draws the design frames and takes the screenshots |
 
 ## Documents
 

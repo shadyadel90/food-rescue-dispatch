@@ -160,3 +160,15 @@ test('an admin adds a branch and corrects it, in Arabic and on a phone', async (
 test('nobody else sees the admin pages, even with the address', async () => {
   const { p } = await signIn('london', 'dispatcher-gb'); await p.goto(`${base}/#people`); await p.reload(); await p.waitForSelector('.app'); assert.equal(await p.locator('.tabs, .manage').count(), 0);
 });
+test('the smallest screens and wider text spacing lose nothing, and the tab says where you are', async () => {
+  for (const [branch, login] of [['london', 'dispatcher-gb'], ['alexandria', 'donor-eg'], ['alexandria', 'admin-eg']] as const) {
+    const { p } = await signIn(branch, login, { phone: true }); await p.setViewportSize({ width: 320, height: 640 });
+    await p.evaluate(() => { for (const e of document.querySelectorAll<HTMLElement>('p, li, a, button, h1, h2, dt, dd')) { e.style.lineHeight = '1.5'; e.style.letterSpacing = document.documentElement.lang === 'ar' ? '0' : '0.12em'; e.style.wordSpacing = '0.16em'; } }); await fits(p, `${login} at 320`);
+    assert.match(await p.title(), /, Stillwarm$/); await p.locator('.slip').first().click(); await p.waitForSelector('#picked'); await fits(p, `${login}, one offer at 320`); assert.equal(await p.title(), `${await p.textContent('#work-h')}, Stillwarm`);
+  }
+});
+test('the whole approval works from the keyboard, with the focus always in sight', async () => {
+  const { p } = await signIn('london', 'dispatcher-gb'), id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'IN_REVIEW' AND state->'confirmedBy'->>'userId' <> (SELECT id::text FROM people WHERE login = 'dispatcher-gb') LIMIT 1")).rows[0]!.id;
+  const until = async (sel: string) => { for (let i = 0; i < 60; i++) { await p.keyboard.press('Tab'); if (await p.evaluate((s) => document.activeElement?.matches(s) ?? false, sel)) { const o = await p.evaluate(() => { const c = getComputedStyle(document.activeElement!), r = document.activeElement!.getBoundingClientRect(); return { w: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0, seen: r.top >= 0 && r.bottom <= innerHeight }; }); assert.ok(o.w && o.seen, sel); return; } } assert.fail(`cannot reach ${sel}`); };
+  await until(`.slip[href="#${id}"]`); await p.keyboard.press('Enter'); await p.waitForSelector('#picked'); await until('[data-act="approve"]'); await p.keyboard.press('Enter'); await heading(p, /Waiting for the charity/); assert.equal(await status(id), 'OFFERED');
+});
