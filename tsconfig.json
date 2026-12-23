@@ -6,5 +6,5 @@
     "noEmit": true, "allowImportingTsExtensions": true, "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true, "skipLibCheck": true, "resolveJsonModule": true, "forceConsistentCasingInFileNames": true
   },
-  "include": ["packages/**/*.ts", "apps/**/*.ts", "evals/**/*.ts", "scripts/**/*.ts"]
+  "include": ["design/**/*.ts", "packages/**/*.ts", "apps/**/*.ts", "evals/**/*.ts", "scripts/**/*.ts"]
 }

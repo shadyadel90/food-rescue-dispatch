@@ -140,6 +140,9 @@ for (const [locale, viewport] of [['ar-EG', DESK], ['ar-EG', PHONE], ['en-GB', D
     assert.deepEqual(found.violations.map((x) => `${x.id} ${x.nodes[0]!.target}`), [], v);
   };
   for (const v of ['home', 'dashboard', 'rules', 'results', 'run']) { await p.evaluate((h) => { location.hash = h; }, v); await p.waitForFunction((h) => document.body.dataset['view'] === h, v); await scan(v); }
-  await act(p, 'read'); await scan('read-back'); await act(p, 'fill'); await act(p, 'confirm'); await scan('check'); await act(p, 'send'); await scan('approval'); await act(p, 'approve'); await act(p, 'accept'); await scan('claim'); await act(p, 'claim'); await scan('handover');
+  await act(p, 'read'); await scan('read-back'); await act(p, 'fill'); await act(p, 'confirm'); await scan('check'); await act(p, 'send'); await scan('approval'); await act(p, 'approve'); await scan('charity'); await act(p, 'accept'); await scan('claim'); await act(p, 'claim'); await scan('handover');
+  await answerDoor(p); await p.fill('#code', (await p.textContent('.phone output'))!.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))); await act(p, 'handover'); await scan('receipt'); await act(p, 'receive', 'received'); await scan('finished');
+  for (const [city, sample] of [['GB', 'best_before'], ['GB', 'fridge']] as const) { await upToCheck(p, city, sample); await scan(sample); await p.emulateMedia({ colorScheme: 'dark' }); await scan(`${sample}, dark`); }
+  for (const v of ['home', 'dashboard', 'rules', 'results']) { await p.evaluate((h) => { location.hash = h; }, v); await p.waitForFunction((h) => document.body.dataset['view'] === h, v); await scan(`${v}, dark`); }
   assert.deepEqual(faults, []);
 });
