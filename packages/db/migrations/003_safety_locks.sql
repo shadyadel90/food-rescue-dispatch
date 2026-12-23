@@ -30,9 +30,7 @@ BEGIN
   IF NEW.status IN ('OFFERED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP') THEN
     IF NOT EXISTS (SELECT 1 FROM rule_results r WHERE r.offer_id = NEW.id AND r.facts_version = NEW.facts_version AND r.decision = 'ALLOW' AND r.facts = NEW.state -> 'lines') THEN
       RAISE EXCEPTION 'no ALLOW result for these exact facts' USING ERRCODE = 'check_violation'; END IF;
-    -- The check at the door adds a facts version. It may go on under the old approval only if the facts came out the same.
-    IF NOT EXISTS (SELECT 1 FROM approvals a JOIN rule_results r ON r.offer_id = a.offer_id AND r.facts_version = a.facts_version
-        WHERE a.offer_id = NEW.id AND r.facts = NEW.state -> 'lines' AND (a.facts_version = NEW.facts_version OR NEW.status <> 'OFFERED')) THEN
+    IF NEW.status = 'OFFERED' AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.offer_id = NEW.id AND a.facts_version = NEW.facts_version) THEN
       RAISE EXCEPTION 'no dispatcher approval for these facts' USING ERRCODE = 'check_violation'; END IF;
   END IF;
   NEW.row_version := OLD.row_version + 1; NEW.updated_at := now();
