@@ -115,5 +115,9 @@ const ar: Catalog = {
 };
 export const CATALOG: Record<Lang, Catalog> = { ar, en };
 export const formatNumber = (lang: Lang) => { const f = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-GB'); return (x: number) => f.format(x); };
-export const describeResult = (r: Pick<RuleResult, 'reason' | 'params'>, lang: Lang): string => CATALOG[lang].reason[r.reason](r.params, CATALOG[lang], formatNumber(lang));
+export const formatDate = (isoDate: string, lang: Lang): string => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
+export function describeResult(r: Pick<RuleResult, 'reason' | 'params'>, lang: Lang): string {
+  const params = typeof r.params['date'] === 'string' ? { ...r.params, date: formatDate(r.params['date'], lang) } : r.params;
+  return CATALOG[lang].reason[r.reason](params, CATALOG[lang], formatNumber(lang));
+}
 export const describeWarning = (w: { code: WarningCode; params: Params }, lang: Lang): string => CATALOG[lang].warning[w.code](w.params, CATALOG[lang], formatNumber(lang));

@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseOffline } from '../src/index.ts';
+const p = (message: string, photos: never[] = []) => parseOffline({ message, photos, locale: 'x' });
+const v = (m: string) => { const e = p(m); const l = e.lines[0]!; return { n: e.lines.length, item: l?.itemCode.value, q: l?.quantity.value, unit: l?.unit.value, fill: l?.fillings.value, day: l?.bakeDay.value, h: l?.bakeHour.value, wrapped: l?.packaged.value, before: e.pickupBeforeHour.value }; };
+test('Egyptian Arabic offer', () => assert.deepEqual(v('عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين. تعالوا قبل تسعة بالليل'), { n: 1, item: 'fino_roll', q: 40, unit: 'piece', fill: [], day: 'today', h: 6, wrapped: true, before: 21 }));
+test('English offer', () => assert.deepEqual(v('We have about 30 plain sourdough loaves, baked at 6 this morning, wrapped. Please collect before 8pm'), { n: 1, item: 'loaf', q: 30, unit: 'piece', fill: [], day: 'today', h: 6, wrapped: true, before: 20 }));
+test('a correction replaces the first number', () => { const q = p('عندي خمسين كرواسون سادة، لأ استنى، خمسة وتلاتين، بعنا خمستاشر').lines[0]!.quantity; assert.equal(q.value, 35); assert.equal(q.corrected, true); assert.match(q.evidence!, /استن/); });
+test('a range stays a range', () => { const l = p('فاضل كام شوال عيش بلدي، ييجوا تلاتين أربعين كده، مش فاكر بالظبط').lines[0]!; assert.deepEqual([l.quantity.value, l.quantity.min, l.quantity.max, l.unit.value], [null, 30, 40, 'sack']); });
+test('two trays, one cheese and one plain, become two lines', () => { const e = p('عندي two trays باتيه، واحدة جبنة وواحدة سادة'); assert.deepEqual(e.lines.map((l) => [l.quantity.value, l.fillings.value]), [[1, ['cheese']], [1, []]]); });
+test('two different items become two lines with their own counts', () => assert.deepEqual(p('20 plain bagels and 12 plain croissants, all baked at 5am today').lines.map((l) => [l.itemCode.value, l.quantity.value, l.bakeHour.value]), [['bagel', 20, 5], ['plain_croissant', 12, 5]]));
+test('a question is not an offer', () => assert.equal(p('هو انتوا فاتحين النهارده؟').intent, 'not_offer'));
+test('unstated facts stay empty', () => { const l = p('عندي فينو').lines[0]!; for (const k of ['quantity', 'fillings', 'bakeDay', 'bakeHour', 'allergens', 'packaged'] as const) assert.equal(l[k].value, null, k); });
+test('sesame bagels do not count as a full allergen list', () => assert.equal(p('10 sesame bagels').lines[0]!.allergens.value, null));
