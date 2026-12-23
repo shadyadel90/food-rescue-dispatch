@@ -28,6 +28,8 @@ Local use only. Nothing is deployed.
 | `quota_exceeded` | The tenant's daily limit | Look at `GET /v1/quota`. Raise the limit only if the use is real |
 | `breaker_open` in the trace | A reader failed three times in a row and is being skipped | Wait. One call is let through after 30 seconds |
 | `handover_locked` | Five wrong codes | A dispatcher sends a new code, after checking who is at the door |
+| `same_person` on approval | This dispatcher stated the facts or recorded the check | A colleague approves |
+| `already_claimed` | Another volunteer took the run first | Pick another. It comes back after 90 minutes if nobody picks it up |
 | `rules_not_allow` on approval | The answer changed since the check, often because of the time | Read the new reason. There is no way round it |
 | No rows, or `violates row-level security policy` | No scope was set for the transaction | Use the client in `packages/db`, never a bare connection |
 | `permission denied` from Postgres | The wrong login for that table | See [packages/db](../../packages/db/README.md) |

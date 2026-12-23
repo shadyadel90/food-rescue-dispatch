@@ -29,6 +29,15 @@ test('facts changed after the approval need a new approval, at every later step'
   await assert.rejects(setFacts(db, a.scope, id, 'PICKED_UP', 2, more), /no dispatcher approval/);
   await addResult(db, a.scope, id, 3, 'ALLOW', [LINE]); await setFacts(db, a.scope, id, 'PICKED_UP', 3, [LINE]); // checked at the door, nothing changed
 });
+test('whoever stated the facts cannot sign the approval', async () => {
+  const id = await reviewed(); await withScope(db.app, a.scope, (c) => c.query("UPDATE offers SET state = state || jsonb_build_object('confirmedBy', jsonb_build_object('userId', $2::text)) WHERE id = $1", [id, a.dispatcher]));
+  await assert.rejects(approve(db, a.scope, id, 1, a.dispatcher), /cannot approve them/);
+});
+test('the timer sees when an offer is due, and nothing in it', async () => {
+  const id = await newOffer(db, a.scope), closed = await newOffer(db, a.scope); await db.owner.query('UPDATE offers SET due_at = now() WHERE id = $1', [id]);
+  const seen = (await db.timer.query('SELECT id FROM offers')).rows.map((r) => r.id); assert.ok(seen.includes(id)); assert.ok(!seen.includes(closed));
+  for (const q of ['SELECT state FROM offers', 'SELECT client_key FROM offers', 'UPDATE offers SET due_at = NULL', 'SELECT 1 FROM people']) await assert.rejects(db.timer.query(q), /permission denied/);
+});
 test('the app role cannot write a rule result, and neither can the model role', async () => {
   const id = await newOffer(db, a.scope);
   for (const r of ['app', 'ai'] as const) await assert.rejects(addResult(db, a.scope, id, 1, 'ALLOW', [LINE], r), /permission denied/);

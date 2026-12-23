@@ -3,14 +3,14 @@ import type { QuotaLimits } from '@frd/ai';
 import { packForCountry, type Offer, type Role } from '@frd/domain';
 import { withScope, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner } from '@frd/platform';
-import { OfferService, PgQuotaStore, type Extractor, type Person, type Pools } from './service.ts';
+import { NOBODY, OfferService, PgQuotaStore, type Extractor, type Person, type Pools } from './service.ts';
 import { isUuid, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number }
 class HttpError extends Error { readonly status: number; constructor(status: number, code: string) { super(code); this.status = status; } }
-const NOBODY = '00000000-0000-0000-0000-000000000000';
+export interface App extends Server { /** Moves what is due. Call it every half minute. */ sweep(): Promise<number> }
 
-export function createApp(o: AppOptions): Server {
+export function createApp(o: AppOptions): App {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true);
   const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret);
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
@@ -91,7 +91,7 @@ export function createApp(o: AppOptions): Server {
     if (!offer) throw new HttpError(404, 'not_found');
     return offer;
   }
-  return createServer((req, res) => {
+  const server = createServer((req, res) => {
     route(req).then(([status, body]) => send(res, status, body), (e: unknown) => {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message });
       if (e instanceof BusyError) return send(res, 503, { error: 'busy' });
@@ -99,6 +99,7 @@ export function createApp(o: AppOptions): Server {
       return send(res, 500, { error: 'internal' });
     });
   });
+  return Object.assign(server, { sweep: () => offers.sweep() });
 }
 /** The code hash is never sent out, not even to the volunteer. */
 function view(o: Offer) { const { handover, ...rest } = o; return { ...rest, handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }

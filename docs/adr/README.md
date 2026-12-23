@@ -16,3 +16,4 @@ One page for each choice that would be hard to reverse. All were made on 23 Dece
 | [0010](0010-one-page-demo.md) | The demo runs the real packages in one page |
 | [0011](0011-offline-outbox.md) | Offers wait in an encrypted outbox on the phone |
 | [0012](0012-audit-chain-in-postgres.md) | The database keeps the audit trail |
+| [0013](0013-two-people-and-a-timer.md) | Two people for each offer, and a timer that sees only dates |

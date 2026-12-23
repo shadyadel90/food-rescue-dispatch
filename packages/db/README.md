@@ -10,12 +10,14 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `004_row_security.sql` | Forced row security and what each login may do |
 | `005_approval_and_quota.sql` | An approval for the same facts at every later step, and booked model calls |
 | `006_audit_trail.sql` | A trail of decisions that nobody can edit, one hash chain for each tenant |
+| `007_timer_and_two_people.sql` | When an offer is due, a login for the timer, and two people for each approval |
 
 | Login | May write |
 |---|---|
 | `frd_app` | Offers, approvals, history, files, notifications and some fields of a person. **Not** rule results |
 | `frd_rules` | Rule results, and nothing else |
 | `frd_ai` | Readings and costs. It may correct the cost of a call, and nothing else |
+| `frd_timer` | Nothing. It sees where an offer is and when it is due |
 | `frd_audit` | Nothing. It reads the audit trail of one tenant |
 
 `npm run test:db` starts a throwaway Postgres. Set `FRD_ADMIN_DATABASE_URL` to use your own **empty** database. It must be a superuser's address on a server with trust authentication, because the three logins have no password. That is for tests only.

@@ -51,6 +51,7 @@ test('a held offer is released by a recorded quality check', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'best_before');
   assert.equal(await heading(p), 'The rules hold this offer'); assert.equal(await p.locator('[data-act="send"]').count(), 0);
   await act(p, 'quality', 'yes'); assert.equal(await heading(p), 'The rules allow this offer');
+  await act(p, 'send'); assert.match((await p.textContent('#main'))!, /a second one has to approve it/); await act(p, 'approve'); assert.equal(await p.locator('[data-act="accept"]').count(), 1);
 });
 test('approving six hours late is refused', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'good'); await act(p, 'send'); await act(p, 'wait'); await act(p, 'approve');

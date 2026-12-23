@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { fits, type Booking, type ExtractResult, type ExtractionInput, type QuotaStore, type QuotaUsage, type Scope } from '@frd/ai';
-import { applyCommand, COUNTRY_PROFILES, createOffer, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
+import { applyCommand, COUNTRY_PROFILES, createOffer, dueNext, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
-export interface Pools { app: Pool; rules: Pool; ai: Pool }
+export interface Pools { app: Pool; rules: Pool; ai: Pool; timer: Pool }
 export interface Person { scope: DbScope; role: Role }
 export type Extractor = { extract(i: ExtractionInput, s: Scope, q: QuotaStore): Promise<ExtractResult> };
 const scopeValues = (s: DbScope) => [s.tenantId, s.regionId, s.countryCode];
@@ -27,6 +27,7 @@ export class PgQuotaStore implements QuotaStore {
   }
 }
 
+export const NOBODY = '00000000-0000-0000-0000-000000000000';
 export interface AuditEntry { seq: number; at: string; action: string; actorKind: string; actorRole: string | null; actorId: string | null; delta: Record<string, unknown>; hash: string }
 interface Site { time_zone: string; donor: { id: string; lat: number; lng: number }; receiver: { id: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
@@ -42,7 +43,7 @@ export class OfferService {
     const first = await withScope(this.#p.app, s, async (c) => {
       const site = await this.#site(c);
       const o = createOffer({ id: randomUUID(), clientKey: input.clientKey, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: s.orgPath, donorId: site.donor.id, receiverId: site.receiver.id, timeZone: site.time_zone, capturedAt, pickupWindowEnd: null });
-      const r = await c.query('INSERT INTO offers (id, tenant_id, region_id, country_code, org_path, client_key, status, state) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (tenant_id, client_key) DO NOTHING', [o.id, ...scopeValues(s), s.orgPath, o.clientKey, o.status, o]);
+      const r = await c.query('INSERT INTO offers (id, tenant_id, region_id, country_code, org_path, client_key, status, state, due_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (tenant_id, client_key) DO NOTHING', [o.id, ...scopeValues(s), s.orgPath, o.clientKey, o.status, o, dueNext(o)?.at ?? null]);
       if (r.rowCount === 1) return { created: true, offer: o };
       return { created: false, offer: (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE client_key = $1', [input.clientKey])).rows[0]?.state ?? null };
     });
@@ -64,6 +65,18 @@ export class OfferService {
     const c = cmd.type === 'claim' || cmd.type === 'reissueCode' ? { ...cmd, codeHash: this.#codes.issue(id).hash } : cmd;
     return this.#run(who.scope, id, c, { kind: 'human', userId: who.scope.userId, role: who.role });
   }
+  /** Expires offers that are over and frees runs that nobody picked up. Safe to run in several processes: the row lock and the workflow decide again. */
+  async sweep(limit = 100): Promise<number> {
+    const due = (await this.#p.timer.query<{ id: string; tenant_id: string; region_id: string; country_code: string; org_path: string }>('SELECT id, tenant_id, region_id, country_code, org_path::text FROM offers WHERE due_at <= $1 ORDER BY due_at LIMIT $2', [this.#iso(), limit])).rows;
+    let moved = 0;
+    for (const d of due) {
+      const s = { tenantId: d.tenant_id, regionId: d.region_id, countryCode: d.country_code, orgPath: d.org_path, userId: NOBODY };
+      const o = await this.get({ scope: s, role: 'admin' }, d.id), next = o && dueNext(o);
+      if (next && (await this.#run(s, d.id, { type: next.command }, { kind: 'system', name: 'timer' }))?.ok) moved++;
+    }
+    return moved;
+  }
+
   /** An attempt that was refused leaves the offer as it is, so it needs its own entry. Codes only, never what was sent. */
   refused(who: Person, id: string, command: string, reason: string): Promise<unknown> { return withScope(this.#p.app, who.scope, (c) => c.query('SELECT audit_refusal($1, $2, $3, $4)', [id, who.role, command, reason])); }
   audit(who: Person, id: string): Promise<AuditEntry[]> {
@@ -80,7 +93,7 @@ export class OfferService {
       if (o === before) return r;
       if (o.factsVersion !== before.factsVersion) await withScope(this.#p.rules, s, (x) => x.query('INSERT INTO rule_results (offer_id, tenant_id, region_id, country_code, facts_version, facts, decision, report, pack_id, pack_version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [id, ...scopeValues(s), o.factsVersion, JSON.stringify(o.lines), o.ruleReport!.decision, o.ruleReport, o.ruleReport!.packId, o.ruleReport!.packVersion]));
       if (o.approval && o.approval.factsVersion === o.factsVersion && before.approval === null) await c.query('INSERT INTO approvals (offer_id, tenant_id, region_id, country_code, facts_version, dispatcher_id) VALUES ($1,$2,$3,$4,$5,$6)', [id, ...scopeValues(s), o.factsVersion, o.approval.dispatcherId]);
-      await c.query('UPDATE offers SET status = $2, facts_version = $3, state = $4 WHERE id = $1', [id, o.status, o.factsVersion, o]);
+      await c.query('UPDATE offers SET status = $2, facts_version = $3, state = $4, due_at = $5 WHERE id = $1', [id, o.status, o.factsVersion, o, dueNext(o)?.at ?? null]);
       for (const e of o.events.slice(before.events.length)) await c.query('INSERT INTO offer_events (offer_id, seq, tenant_id, region_id, country_code, at, type, from_status, to_status, actor_kind, actor, attribution, detail) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [id, e.seq, ...scopeValues(s), e.at, e.type, e.from, e.to, e.actor.kind, e.actor, e.attribution, e.detail]);
       return r;
     });

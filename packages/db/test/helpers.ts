@@ -10,8 +10,8 @@ export async function freshDb() {
   const admin = new pg.Client({ connectionString: base }); await admin.connect(); await admin.query(`CREATE DATABASE ${name}`); await admin.end();
   const u = new URL(base!); u.pathname = `/${name}`; const url = u.toString();
   await migrate(url);
-  const owner = new pg.Pool({ connectionString: url, max: 2 }), app = poolFor(url, 'frd_app'), rules = poolFor(url, 'frd_rules'), ai = poolFor(url, 'frd_ai'), audit = poolFor(url, 'frd_audit');
-  return { url, owner, app, rules, ai, audit, close: () => Promise.all([owner, app, rules, ai, audit].map((p) => p.end())) };
+  const owner = new pg.Pool({ connectionString: url, max: 2 }), app = poolFor(url, 'frd_app'), rules = poolFor(url, 'frd_rules'), ai = poolFor(url, 'frd_ai'), audit = poolFor(url, 'frd_audit'), timer = poolFor(url, 'frd_timer');
+  return { url, owner, app, rules, ai, audit, timer, close: () => Promise.all([owner, app, rules, ai, audit, timer].map((p) => p.end())) };
 }
 export type Db = Awaited<ReturnType<typeof freshDb>>;
 export interface Seeded { scope: DbScope; dispatcher: string; donorPerson: string; donorParty: string; receiver: string }

@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
 
 export interface DbScope { tenantId: string; regionId: string; countryCode: string; orgPath: string; userId: string }
-export type DbRole = 'frd_app' | 'frd_rules' | 'frd_ai' | 'frd_audit';
+export type DbRole = 'frd_app' | 'frd_rules' | 'frd_ai' | 'frd_audit' | 'frd_timer';
 export type Client = pg.PoolClient;
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);

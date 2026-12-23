@@ -106,7 +106,12 @@ export class DemoRun {
   confirm(role: 'donor' | 'dispatcher' = 'donor'): CommandResult { return this.act({ type: 'confirmFacts', lines: structuredClone(this.form) }, role); }
   /** Recorded and signed by the dispatcher, for a passed best before date. */
   qualityCheck(ok: boolean): CommandResult { this.form = this.offer!.lines.map((l) => ({ ...l, qualityInspection: { by: people(this.place.key, 'dispatcher'), at: this.now, ok } })); return this.confirm('dispatcher'); }
-  act(cmd: Command, role: Role): CommandResult { return this.#apply(cmd, { kind: 'human', userId: people(this.place.key, role), role }); }
+  act(cmd: Command, role: Role): CommandResult {
+    const me = people(this.place.key, role);
+    return this.#apply(cmd, { kind: 'human', userId: cmd.type === 'approve' && this.needsColleague ? `${me}-2` : me, role });
+  }
+  /** The dispatcher who stated the facts may not approve them, so the demo hands the approval to a second one. */
+  get needsColleague(): boolean { return this.offer?.confirmedBy?.userId === people(this.place.key, 'dispatcher'); }
   claim(): CommandResult { this.code = newCode(); this.door = { torn: null, spoil: null, counts: {} }; const r = this.act({ type: 'claim', codeHash: 'kept in this page' }, 'volunteer'); return r; }
   reissue(): CommandResult { this.code = newCode(); return this.act({ type: 'reissueCode', codeHash: 'kept in this page' }, 'dispatcher'); }
   handover(code: string, counts: Record<string, number>, spoilage: Spoilage[], packagingDamaged: boolean): CommandResult { return this.act({ type: 'handover', code, counts, spoilage, packagingDamaged }, 'volunteer'); }

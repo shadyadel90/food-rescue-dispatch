@@ -5,16 +5,16 @@ import type { AddressInfo } from 'node:net';
 import { Gateway, MemoryCache, MemoryQuotaStore, MockProvider, ProviderError, type Provider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
 import { withScope } from '@frd/db';
-import { createApp, seedDemo } from '../src/index.ts';
+import { createApp, seedDemo, type App } from '../src/index.ts';
 
 const NOW = Date.parse('2026-12-23T14:00:00Z'); // 16:00 in Cairo, 14:00 in London, 08:00 in Austin
 const T1 = 'عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين. تعالوا قبل تسعة بالليل';
-let db: Db, base: string, close: () => void, demo: Awaited<ReturnType<typeof seedDemo>>; let clock = NOW;
+let db: Db, base: string, app: App, close: () => void, demo: Awaited<ReturnType<typeof seedDemo>>; let clock = NOW;
 const reader = (providers: Provider[] = [new MockProvider()], cache = false) => new Gateway({ providers, cache: cache ? new MemoryCache() : null, clock: () => clock, quota: new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 }) });
 let gateway = reader();
 before(async () => {
   db = await freshDb(); demo = await seedDemo(db.owner, 'demo-password');
-  const app = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, limits: { maxCallsPerDay: 60, maxMicroUsdPerDay: 100_000_000 }, gateway: { extract: (i, s, q) => gateway.extract(i, s, q) } });
+  app = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, limits: { maxCallsPerDay: 60, maxMicroUsdPerDay: 100_000_000 }, gateway: { extract: (i, s, q) => gateway.extract(i, s, q) } });
   const s = app.listen(0, '127.0.0.1'); await new Promise((r) => s.once('listening', r)); base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; close = () => s.close();
 });
 after(async () => { close(); await db.close(); });
@@ -113,6 +113,25 @@ test('the audit trail has every decision and every refused attempt, and only a d
   assert.deepEqual(r.body.entries[3].delta.changed.l1.quantity, [40, 30]); assert.doesNotMatch(JSON.stringify(r.body), /Mona|فينو/);
   assert.equal((await call('GET', `/v1/offers/${id}/audit`, await as('EG', 'donor'))).status, 403); assert.equal((await call('GET', `/v1/offers/${id}/audit`, await as('EG2', 'dispatcher'))).status, 404);
   for (const p of ['EG', 'GB', 'US'] as const) assert.deepEqual((await withScope(db.audit, { ...demo[p], orgPath: 'x', userId: demo[p].tenantId }, (q) => q.query('SELECT * FROM audit_check()'))).rows, []);
+});
+const claimed = async (place: Place) => { const c = await offer(place, '12 plain loaves, baked at 6am today, wrapped. Collect before 8pm'), id = c.body.offer.id; await cmd(place, 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) }); await cmd(place, 'dispatcher', id, { type: 'approve' }); await cmd(place, 'charity', id, { type: 'charityRespond', answer: 'accept_all' }); return id as string; };
+const status = async (place: Place, id: string) => (await call('GET', `/v1/offers/${id}`, await as(place, 'dispatcher'))).body.offer.status;
+test('two volunteers take the same run at the same moment: one gets it, the other is told', async () => {
+  const id = await claimed('GB'), r = await Promise.all(['volunteer', 'volunteer2'].map((v) => cmd('GB', v, id, { type: 'claim' })));
+  assert.deepEqual(r.map((x) => x.status).sort(), [200, 409]); assert.equal(r.find((x) => x.status === 409)!.body.error, 'already_claimed');
+});
+test('the timer frees a run that nobody picked up, then expires the offer, and leaves the rest alone', async () => {
+  const id = await claimed('GB'), other = (await offer('EG', T1)).body.offer.id; await cmd('GB', 'volunteer', id, { type: 'claim' });
+  try {
+    await app.sweep(); assert.equal(await status('GB', id), 'CLAIMED');
+    clock = NOW + 91 * 60_000; await app.sweep(); assert.equal(await status('GB', id), 'ACCEPTED');
+    clock = Date.parse('2026-12-23T20:00:00Z'); await Promise.all([app.sweep(), app.sweep()]); assert.equal(await status('GB', id), 'EXPIRED'); assert.notEqual(await status('EG', other), 'CAPTURED');
+  } finally { clock = NOW; }
+  assert.equal((await db.owner.query("SELECT count(*)::int n FROM offer_events WHERE offer_id=$1 AND type='expired'", [id])).rows[0].n, 1);
+});
+test('a dispatcher who stated the facts needs a colleague to approve', async () => {
+  const c = await offer('EG', T1), id = c.body.offer.id; await cmd('EG', 'dispatcher', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
+  assert.equal((await cmd('EG', 'dispatcher', id, { type: 'approve' })).body.error, 'same_person'); assert.equal((await cmd('EG', 'dispatcher2', id, { type: 'approve' })).body.offer.status, 'OFFERED');
 });
 test('quota is per tenant and is read from Postgres', async () => {
   const q = await call('GET', '/v1/quota', await as('EG', 'admin')); assert.equal(q.status, 200); assert.ok(q.body.used.calls > 0 && Number.isInteger(q.body.used.microUsd)); assert.equal(q.body.simulated, true);
