@@ -11,8 +11,10 @@ const params = new URLSearchParams(location.search), asked = { branch: params.ge
 const savedLang = localStorage.getItem('frd.lang');
 const st: State = {
   lang: savedLang === 'ar' || savedLang === 'en' ? savedLang : navigator.language.startsWith('ar') ? 'ar' : 'en', me: null, now: new Date().toISOString(), load: 'loading', trace: null, offline: !navigator.onLine, seenAt: '',
-  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, busy: false, note: null, error: null, queue: [], draft: '',
+  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, typed: {}, busy: false, note: null, error: null, queue: [], draft: '',
 };
+let turn = 0; // goes up with each sign-in and sign-out, so an answer to the last person never reaches the next one
+let seen = 0; // the version of the facts that is drawn, which can be older than the one in st.offer
 let skew = 0; // the server's clock is the one that counts
 const queueKey = (me: Me) => `frd.outbox.${me.id}`;
 const words = () => WORDS[st.lang];
@@ -30,6 +32,7 @@ function render(focus?: string): void {
   if (st.offline) for (const b of document.querySelectorAll<HTMLButtonElement>('#picked button')) b.disabled = true;
   $('live')!.textContent = (desk.tab === 'offers' ? st.error ?? st.note : desk.error ?? desk.note) ?? '';
   document.title = [(document.querySelector('#work-h') ?? document.querySelector('#main h1'))?.textContent, STRINGS[st.lang].name].filter(Boolean).join(', '); // what a screen reader and the tab say first
+  seen = st.offer?.factsVersion ?? 0;
   if (focus) $(focus)?.focus({ preventScroll: focus !== 'work-h' });
 }
 const BLANK = () => ({ id: '0000', confirmedBy: null, draftLines: [], lines: [] }) as unknown as Offer;
@@ -44,15 +47,15 @@ function say(e: unknown): void {
   st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${s.errors['other']}.${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
 }
 function leave(note: string | null): void {
-  session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], branches: [], log: [], at: null, secret: null, error: null, note: null });
+  turn++; session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], branches: [], log: [], at: null, secret: null, error: null, note: null });
   history.replaceState(null, '', location.pathname + location.search);
 }
 /** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
 function show(o: Offer | null): void {
-  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null } });
+  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null }, typed: {} });
   const from = o ? (o.confirmedBy ? o.lines : o.draftLines) : [];
   st.form = structuredClone(from.length > 0 ? from : [EMPTY_LINE]) as LineFacts[];
-  st.editing = !!o && st.me!.role === 'donor' && ['NEEDS_INFO', 'READ_BACK'].includes(o.status);
+  st.editing = !!o && st.me!.role === 'donor' && ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'].includes(o.status);
 }
 /** The address says what is open: an offer by its id, or a page of the admin and what is chosen on it. */
 async function route(): Promise<void> {
@@ -64,55 +67,64 @@ async function route(): Promise<void> {
 async function pick(id: string | null): Promise<void> {
   st.error = st.note = null;
   if (!id) return show(null);
-  try { show(await api.one(id)); await code(); } catch (e) { show(null); if (e instanceof ApiError && e.status === 404) st.error = words().notHere; else say(e); }
+  const mine = turn;
+  try { const o = await api.one(id); if (mine !== turn) return; show(o); await code(); } catch (e) { if (mine !== turn) return; show(null); if (e instanceof ApiError && e.status === 404) st.error = words().notHere; else say(e); }
 }
 async function code(): Promise<void> { if (st.me?.role === 'donor' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked) st.code = await api.code(st.offer.id).catch(() => null); }
 
 /** Reads the lists again. A form that someone is filling in is left alone, and says so if the offer has moved on. */
 async function refresh(): Promise<boolean> {
   const before = JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length]);
-  const manages = st.me!.role === 'dispatcher' || st.me!.role === 'admin';
+  const mine = turn, manages = st.me!.role === 'dispatcher' || st.me!.role === 'admin';
   const [a, b, t] = await Promise.all([api.list('open'), api.list('closed'), manages ? api.totals() : null]);
+  if (mine !== turn) return false;
   const older = st.closed.filter((o) => !b.offers.some((x) => x.id === o.id) && b.offers.length > 0 && o.capturedAt < b.offers.at(-1)!.capturedAt);
   Object.assign(st, { open: a.offers, closed: [...b.offers, ...older], totals: t, offline: false, seenAt: a.now, load: 'ready', trace: null });
   if (older.length === 0) st.next = b.next;
   skew = Date.parse(a.now) - Date.now();
   const now = [...st.open, ...st.closed].find((o) => o.id === st.id);
-  if (st.offer && now && (now.status !== st.offer.status || now.factsVersion !== st.offer.factsVersion || now.handover?.attempts !== st.offer.handover?.attempts)) { if (st.dirty) st.stale = true; else { const o = await api.one(now.id).catch(() => null); if (o) { show(o); await code(); } } return true; }
+  if (st.offer && now && (now.status !== st.offer.status || now.factsVersion !== st.offer.factsVersion || now.handover?.attempts !== st.offer.handover?.attempts)) { if (st.dirty) st.stale = true; else { const o = await api.one(now.id).catch(() => null); if (o && mine === turn) { show(o); await code(); } } return true; }
   return before !== JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length]);
 }
-async function flush(): Promise<void> {
-  while (st.queue.length > 0) {
+/** One at a time. Two at once would each think they had sent the first, and the second offer would be dropped unsent. */
+let flushing: Promise<void> | null = null;
+const flush = (): Promise<void> => (flushing ??= sendQueue().finally(() => { flushing = null; }));
+async function sendQueue(): Promise<void> {
+  const mine = turn;
+  while (mine === turn && st.queue.length > 0) {
     const first = st.queue[0]!;
     try { await api.submit(first.clientKey, first.message); } catch (e) { if (e instanceof ApiError && (e.code === 'offline' || e.status >= 500 || e.status === 401)) throw e; }
-    st.queue.shift(); keep(); // the same key twice is one offer, so a lost answer does no harm
+    if (mine !== turn) return;
+    st.queue = st.queue.filter((x) => x.clientKey !== first.clientKey); keep(); // the same key twice is one offer, so a lost answer does no harm
   }
 }
 const keep = () => localStorage.setItem(queueKey(st.me!), JSON.stringify(st.queue));
 
 async function start(): Promise<void> {
+  const mine = ++turn;
   if (!session.get()) return render(st.error ? 'branch' : undefined);
   try {
-    st.me = await api.me(); skew = Date.parse(st.me.now) - Date.now();
+    const me = await api.me(); if (mine !== turn) return; st.me = me; skew = Date.parse(st.me.now) - Date.now();
     if (!savedLang && !localStorage.getItem('frd.lang')) st.lang = COUNTRY_PROFILES[st.me.country]?.dir === 'rtl' ? 'ar' : 'en';
     st.queue = JSON.parse(localStorage.getItem(queueKey(st.me)) ?? '[]') as State['queue']; st.note = st.error = null;
     render(); if (st.me.mustChange) return;
-    await flush(); await refresh(); await route();
-  } catch (e) { if (e instanceof ApiError && e.status === 401) leave(words().ended); else { st.load = 'failed'; st.trace = e instanceof ApiError ? e.trace : null; st.offline = e instanceof ApiError && e.code === 'offline'; if (!st.me) return failedEarly(); } }
+    await flush(); await refresh(); if (mine !== turn) return; await route();
+  } catch (e) { if (mine !== turn) return; if (e instanceof ApiError && e.status === 401) leave(words().ended); else { st.load = 'failed'; st.trace = e instanceof ApiError ? e.trace : null; st.offline = e instanceof ApiError && e.code === 'offline'; if (!st.me) return failedEarly(); } }
   render();
 }
 /** Nothing is known yet, not even who this is, so only the message and the button can be drawn. */
 function failedEarly(): void { const w = words(); render(); $('main')!.innerHTML = `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p><div class="actions"><button type="button" class="main" data-act="retry">${w.retry}</button></div></section>`; }
 
-const send = async (c: Command | { type: 'claim' | 'reissueCode' }): Promise<void> => {
-  st.busy = true; st.error = st.note = null; st.asking = false;
-  try { const o = await api.command(st.offer!.id, c); show(o); await code(); } catch (e) { if (e instanceof ApiError && e.offer) { const kept = st.door; show({ ...e.offer }); st.door = kept; } say(e); }
+const send = async (c: Command | { type: 'claim' | 'reissueCode' }): Promise<string | null> => {
+  let no: string | null = null; st.busy = true; st.error = st.note = null; st.asking = false;
+  try { const o = await api.command(st.offer!.id, c, seen); show(o); await code(); } catch (e) { no = e instanceof ApiError ? e.code : 'other'; if (e instanceof ApiError && e.offer) { const { door, typed } = st; show({ ...e.offer }); if (e.code !== 'facts_changed') Object.assign(st, { door, typed: { ...typed, code: '' } }); } say(e); }
   st.busy = false;
   if (st.me && !st.offline) await refresh().catch(say);
+  return no;
 };
 const counts = (prefix: string) => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>(`[id^="${prefix}-"]`)].map((e) => [e.id.slice(prefix.length + 1), /^\d+$/.test(western(e.value)) ? Number(western(e.value)) : -1]));
 
-const ACTS: Record<string, (arg: string) => void | Promise<void>> = {
+const ACTS: Record<string, (arg: string) => unknown> = {
   own: () => { st.ownPassword = true; st.error = null; }, 'own-stop': () => { st.ownPassword = false; st.error = null; },
   lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); },
   out: () => leave(null), retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
@@ -122,8 +134,9 @@ const ACTS: Record<string, (arg: string) => void | Promise<void>> = {
     st.busy = true; st.error = st.note = null; st.queue.push({ clientKey: crypto.randomUUID(), message }); st.draft = ''; keep(); show(null); render();
     const mine = st.queue.at(-1)!;
     try {
-      const waiting = st.queue.slice(0, -1); st.queue = waiting; await flush(); st.queue = [mine]; keep();
-      const { offer } = await api.submit(mine.clientKey, mine.message); st.queue = []; keep();
+      await flushing; // whatever is on its way goes first
+      for (const x of st.queue.filter((q) => q !== mine)) { await api.submit(x.clientKey, x.message); st.queue = st.queue.filter((q) => q !== x); keep(); }
+      const { offer } = await api.submit(mine.clientKey, mine.message); st.queue = st.queue.filter((x) => x.clientKey !== mine.clientKey); keep();
       if (offer) { show(offer); st.note = offer.draftLines.length > 0 ? words().sent : null; history.replaceState(null, '', `#${offer.id}`); } else st.error = words().notOffer;
       await refresh();
     } catch (e) { if (!st.queue.includes(mine)) st.queue.push(mine); if (e instanceof ApiError && e.code !== 'offline' && e.status < 500) { st.queue = st.queue.filter((x) => x !== mine); st.draft = message; } keep(); say(e); if (st.offline) st.error = null; }
@@ -131,7 +144,7 @@ const ACTS: Record<string, (arg: string) => void | Promise<void>> = {
   },
   edit: () => { st.editing = true; st.error = st.note = null; }, stop: () => { show(st.offer); st.editing = false; },
   // A quality check belongs to the facts it was made on, so changed facts need a new one.
-  confirm: async () => { st.dirty = false; const by = st.form.map((l) => ({ ...l, qualityInspection: null })); await send({ type: 'confirmFacts', lines: by }); if (st.error) { st.form = by; st.editing = true; } },
+  confirm: async () => { st.dirty = false; const by = st.form.map((l) => ({ ...l, qualityInspection: null })); const no = await send({ type: 'confirmFacts', lines: by }); if (no && no !== 'facts_changed' && st.offer) { st.form = by; st.editing = true; } },
   resolve: (a) => { const [id, finding] = a.split(':'); return send({ type: 'resolveWarning', warningId: id!, finding: finding as 'confirmed' }); },
   quality: (a) => send({ type: 'confirmFacts', lines: st.offer!.lines.map((l) => ({ ...l, qualityInspection: { ok: a === 'yes' } as LineFacts['qualityInspection'] })) }),
   approve: () => send({ type: 'approve' }), accept: () => send({ type: 'charityRespond', answer: 'accept_all' }), 'accept-part': () => send({ type: 'charityRespond', answer: 'accept_part', quantities: counts('take') }), decline: () => send({ type: 'charityRespond', answer: 'decline' }),
@@ -156,13 +169,14 @@ document.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement | HTMLSelectElement, key = el.dataset['f'] ?? (/^l\d+\./.test(el.name) ? el.name : null);
   if (el.id === 'branch') asked.branch = el.value; else if (el.id === 'login') asked.login = el.value; else if (el.id === 'message') st.draft = el.value;
   else if (el.name === 'door.torn') { st.door.torn = el.value === 'true'; st.dirty = true; } else if (el.name === 'door.spoil') { st.door.spoil = el.value === 'true'; st.dirty = true; }
+  else if (/^(code|take-|got-)/.test(el.id)) { st.typed[el.id] = el.value; st.dirty = true; }
   else if (key && st.offer) {
     st.dirty = true; const page = view(st, st.offer); edit(page, key, el);
     const line = key.split('.')[0]!;
     if (key.endsWith('.exhausted') && (el as HTMLInputElement).checked) document.querySelectorAll<HTMLInputElement>(`[data-f="${line}.allergen"]`).forEach((x) => { x.checked = false; });
     if (key.endsWith('.allergen')) $(`${line}-a-none`)!.checked = false;
     $('said')!.innerHTML = readBackText(page); $('docket')!.innerHTML = docket(page);
-  } else if (/^(code|take-|got-)/.test(el.id)) st.dirty = true;
+  }
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const form = (e.target as Element).id; if (st.busy) return;

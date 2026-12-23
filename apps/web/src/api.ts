@@ -31,7 +31,8 @@ export const api = {
   list: (state: 'open' | 'closed', before?: string) => json<{ offers: Offer[]; next: string | null; now: string }>('GET', `/v1/offers?state=${state}${before ? `&before=${encodeURIComponent(before)}` : ''}`),
   one: async (id: string) => (await json<{ offer: Offer }>('GET', `/v1/offers/${id}`)).offer,
   submit: (clientKey: string, message: string) => json<{ offer: Offer | null }>('POST', '/v1/offers', { clientKey, message, photos: [] }),
-  command: async (id: string, c: Command | { type: 'claim' | 'reissueCode' }) => (await json<{ offer: Offer }>('POST', `/v1/offers/${id}/commands`, c)).offer,
+  /** `seen` is the version of the facts on the screen. The server refuses a judgement about older ones. */
+  command: async (id: string, c: Command | { type: 'claim' | 'reissueCode' }, seen: number) => (await json<{ offer: Offer }>('POST', `/v1/offers/${id}/commands`, { ...c, seen })).offer,
   code: async (id: string) => (await json<{ code: string }>('GET', `/v1/offers/${id}/handover-code`)).code,
   totals: async () => (await json<{ totals: { day: string; status: Status; n: number }[] }>('GET', '/v1/totals?days=14')).totals,
   ownPassword: (old: string, fresh: string) => json('POST', '/v1/me/password', { old, fresh }),

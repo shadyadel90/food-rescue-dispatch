@@ -32,6 +32,12 @@ struct OfferView: View {
                     history(offer, w)
                 }
                 .padding()
+            } else if model.error != nil {
+                VStack(spacing: 12) {
+                    Notice(model: model)
+                    Button(w("retry")) { model.error = nil; Task { await load() } }.buttonStyle(QuietButton())
+                }
+                .padding()
             } else { ProgressView().padding(.top, 80) }
         }
         .background(Theme.background)
@@ -40,7 +46,7 @@ struct OfferView: View {
         .task { await load() }
         .onChange(of: model.lang) { Task { await load() } }
         .onChange(of: model.seenAt) { news() }
-        .onDisappear { model.error = nil; model.note = nil }
+        .onDisappear { if model.phase == .ready { model.error = nil; model.note = nil } } // after a sign-out the note says why
         .disabled(model.isBusy)
     }
 
@@ -54,7 +60,7 @@ struct OfferView: View {
         offer = new
         isDirty = false; isStale = false; isAsking = false; torn = nil; spoiled = nil; typed = ""
         form = new.shown.isEmpty ? [.empty()] : new.shown
-        isEditing = model.me?.role == .donor && [.needsInfo, .readBack].contains(new.status)
+        isEditing = model.me?.role == .donor && [.captured, .needsInfo, .readBack].contains(new.status)
         counts = Dictionary(uniqueKeysWithValues: new.travelling.map { ($0.id, $0.most) })
         code = nil
         if let me = model.me, new.step(for: me) == .showCode { code = await model.handoverCode(id) }
@@ -62,16 +68,20 @@ struct OfferView: View {
     /// A form that someone is filling in is never drawn over. It says that the offer has moved on.
     private func news() {
         guard let offer, let now = (model.openOffers + model.closedOffers).first(where: { $0.id == id }) else { return }
-        guard now.status != offer.status || now.factsVersion != offer.factsVersion || now.handover != offer.handover else { return }
-        if isDirty || isEditing { isStale = true } else { Task { await load() } }
+        if now.status != offer.status || now.factsVersion != offer.factsVersion || now.handover != offer.handover || now.claim != offer.claim {
+            if isDirty || isEditing { isStale = true } else { Task { await load() } }
+        } else if let me = model.me, offer.step(for: me) == .showCode {
+            // A new code changes nothing in the list, and the first try to read it may have failed.
+            Task { if let fresh = await model.handoverCode(id) { code = fresh } }
+        }
     }
     private func run(_ command: Command) {
         Task {
             let kept = (form, torn, spoiled, counts)
-            guard let new = await model.run(command, on: id) else { return }
+            guard let seen = offer?.factsVersion, let new = await model.run(command, on: id, seen: seen) else { return }
             await show(new)
             // After a refusal, what the person typed is still there. Only a wrong code is cleared.
-            if model.error != nil, case .confirmFacts = command { form = kept.0; isEditing = true }
+            if model.error != nil, !model.factsMoved, case .confirmFacts = command { form = kept.0; isEditing = true }
             if new.status == .claimed { (torn, spoiled, counts) = (kept.1, kept.2, kept.3) }
         }
     }
@@ -79,7 +89,7 @@ struct OfferView: View {
     // MARK: What this person can do now
 
     @ViewBuilder private func step(_ offer: Offer, _ me: Me, _ w: Words) -> some View {
-        let f = model.formats
+        let f = model.formats, place = offer.place ?? me.place
         switch offer.step(for: me) {
         case .wait(let key): Text(w(key))
         case .closed: Text(w.has("over.\(offer.status.rawValue)") ? w("over.\(offer.status.rawValue)") : w("status.\(offer.status.rawValue)"))
@@ -99,8 +109,8 @@ struct OfferView: View {
         case .approve:
             RulingView(model: model, offer: offer)
             travels(offer, w, f)
-            Fact(name: w("dropoff"), value: f.at(me.place.dropoffAt, now: model.now))
-            Fact(name: w("closes"), value: f.clock(me.place.closes))
+            Fact(name: w("dropoff"), value: f.at(place.dropoffAt, now: model.now))
+            Fact(name: w("closes"), value: f.clock(place.closes))
             Text(w("approveHint")).font(.footnote).foregroundStyle(Theme.soft)
             Button(w("approve")) { run(.approve) }.buttonStyle(MainButton())
             edit(w)
@@ -109,15 +119,15 @@ struct OfferView: View {
             Text(w("needsColleague")).foregroundStyle(Theme.hold)
         case .answer:
             Text(w("accepting")).font(.title2.weight(.semibold))
-            Fact(name: w("dropoff"), value: f.at(me.place.dropoffAt, now: model.now))
+            Fact(name: w("dropoff"), value: f.at(place.dropoffAt, now: model.now))
             ForEach(offer.travelling) { Fact(name: w("docket.allergens"), value: f.allergens($0.line)) }
             countSteppers(offer, f) { f.item($0) }
             Button(isWhole(offer) ? w("accept") : w("acceptPart")) { run(isWhole(offer) ? .accept : .acceptPart(counts)) }.buttonStyle(MainButton())
             Button(w("decline")) { run(.decline) }.buttonStyle(QuietButton())
         case .take:
-            Fact(name: w("pickup"), value: model.donor(offer) + f.separator + f.at(me.place.pickupAt, now: model.now))
-            Fact(name: w("dropoff"), value: model.receiver(offer) + f.separator + f.at(me.place.dropoffAt, now: model.now))
-            Fact(name: w("distance"), value: f.distance(me.place.meters))
+            Fact(name: w("pickup"), value: model.donor(offer) + f.separator + f.at(place.pickupAt, now: model.now))
+            Fact(name: w("dropoff"), value: model.receiver(offer) + f.separator + f.at(place.dropoffAt, now: model.now))
+            Fact(name: w("distance"), value: f.distance(place.meters))
             travels(offer, w, f)
             Button(w("claim")) { run(.claim) }.buttonStyle(MainButton())
         case .showCode:

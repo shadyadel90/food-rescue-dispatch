@@ -79,7 +79,6 @@ public struct APIClient: Sendable {
         await session.save(answer.token)
     }
     public func signOut() async { await session.save(nil) }
-    public func isSignedIn() async -> Bool { await session.token() != nil }
 
     public func me() async throws -> Me { try await call("GET", "v1/me") }
     public func changePassword(old: String, fresh: String) async throws {
@@ -93,8 +92,8 @@ public struct APIClient: Sendable {
     }
     private struct One: Decodable { let offer: Offer }
     public func offer(_ id: String, _ lang: Lang) async throws -> Offer { try await (call("GET", "v1/offers/\(id)", query: ["lang": lang.rawValue]) as One).offer }
-    public func run(_ command: Command, on id: String, _ lang: Lang) async throws -> Offer {
-        try await (call("POST", "v1/offers/\(id)/commands", query: ["lang": lang.rawValue], body: command) as One).offer
+    public func run(_ command: Command, on id: String, seen: Int, _ lang: Lang) async throws -> Offer {
+        try await (call("POST", "v1/offers/\(id)/commands", query: ["lang": lang.rawValue], body: SeenCommand(command, seen: seen)) as One).offer
     }
     public func handoverCode(_ id: String) async throws -> String {
         struct Answer: Decodable { let code: String }

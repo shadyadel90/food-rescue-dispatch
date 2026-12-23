@@ -1,13 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { QuotaLimits } from '@frd/ai';
-import { canSee, describeResult, describeWarning, packForCountry, type Lang, type Offer, type Role } from '@frd/domain';
+import { canSee, JUDGES, describeResult, describeWarning, packForCountry, type Lang, type Offer, type Role } from '@frd/domain';
 import { missingMigrations, withScope, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log } from '@frd/platform';
-import { NOBODY, OfferService, PgQuotaStore, type Extractor, type Person, type Pools } from './service.ts';
+import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
-import { isCommand, isPath, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parseCommand, parseOffer, parseSession } from './validate.ts';
+import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
@@ -25,13 +25,11 @@ export function createApp(o: AppOptions): App {
   const offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor });
 
   /** The token says who and where. The role and the branch are read from the database on every request. */
-  async function person(req: IncomingMessage): Promise<Person & { name: string; mustChange: boolean }> {
-    const t = tokens.verify((req.headers.authorization ?? '').replace(/^Bearer /, ''));
-    if (!t) throw new HttpError(401, 'sign_in_needed');
+  async function person(t: Record<string, string>): Promise<Person & { name: string; mustChange: boolean }> {
     const wide = { tenantId: t['tenantId']!, regionId: t['regionId']!, countryCode: t['countryCode']!, orgPath: t['orgPath']!, userId: t['userId']! };
     const p = await withScope(o.pools.app, wide, async (c) => (await c.query<{ role: Role; org_path: string; display_name: string; must_change: boolean }>('SELECT role, org_path::text, display_name, must_change FROM people WHERE id = $1 AND anonymized_at IS NULL AND closed_at IS NULL AND session_no::text = $2', [wide.userId, t['session'] ?? ''])).rows[0]);
     if (!p) throw new HttpError(401, 'sign_in_needed');
-    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, name: p.display_name, mustChange: p.must_change };
+    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, session: t['session']!, name: p.display_name, mustChange: p.must_change };
   }
   /** Ten wrong passwords for one login, then a wait. Held in memory, so each process counts for itself. */
   const misses = new Map<string, { n: number; until: number }>(), LIMIT = 10, WAIT = 15 * 60_000;
@@ -62,17 +60,21 @@ export function createApp(o: AppOptions): App {
     const file = req.method === 'GET' ? o.web?.get(pathname) : undefined;
     if (file) { seen.route = `GET ${pathname}`; return [200, new Raw(file.type, file.body, WEB_HEADERS)]; }
     if (at === 'POST /v1/sessions') { seen.route = at; return [201, await signIn(await json(req))]; }
-    const who = await person(req);
+    const t = tokens.verify((req.headers.authorization ?? '').replace(/^Bearer /, ''));
+    if (!t) throw new HttpError(401, 'sign_in_needed');
+    // The whole request first, then who sent it. Someone who sends slowly must not outlast their account.
+    const sent = req.method === 'POST' || req.method === 'PATCH' ? await raw(req) : '', body = () => parsed(sent);
+    const who = await person(t);
     seen.who = who;
     if (parts[1] === 'offers' && isUuid(parts[2] ?? '')) seen.offer = parts[2]!;
     if (ROUTES.has(at)) seen.route = at;
     if (who.mustChange && at !== 'GET /v1/me' && at !== 'POST /v1/me/password') throw new HttpError(403, 'password_change_needed');
-    if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, req);
+    if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, body);
     const lang = q.get('lang') === 'ar' ? 'ar' : q.get('lang') === 'en' ? 'en' : null;
     switch (at) {
       case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), reader: simulated() ? 'offline' : 'live' }];
       case 'POST /v1/me/password': {
-        const p = parseOwnPassword(await json(req));
+        const p = parseOwnPassword(body());
         if (!p) throw new HttpError(400, 'password_too_short');
         const r = await admin.ownPassword(who, p.old, p.fresh);
         if (r !== 'ok') throw new HttpError(409, r);
@@ -94,12 +96,13 @@ export function createApp(o: AppOptions): App {
       }
       case 'POST /v1/offers': {
         if (who.role !== 'donor' && who.role !== 'dispatcher') throw new HttpError(403, 'role_not_permitted');
-        const input = parseOffer(await json(req));
+        const input = parseOffer(body());
         if (!input) throw new HttpError(400, 'not_valid');
         const r = await offers.submit(who, input);
+        if (r === 'no_branch') throw new HttpError(409, 'no_branch');
         return [r.created ? 201 : 200, { offer: r.offer && view(r.offer), trace: r.trace, ...(r.offer ? {} : { reason: 'not_an_offer' }) }];
       }
-      case 'GET /v1/offers/:id': return [200, { offer: view(await mine(who, parts[2]!), lang) }];
+      case 'GET /v1/offers/:id': { const offer = await mine(who, parts[2]!); return [200, { offer: view(offer, lang, await offers.place(who, offer)) }]; }
       case 'GET /v1/offers/:id/handover-code': {
         const offer = await mine(who, parts[2]!);
         if (who.role !== 'donor') throw new HttpError(403, 'role_not_permitted');
@@ -114,20 +117,22 @@ export function createApp(o: AppOptions): App {
       }
       case 'POST /v1/offers/:id/commands': {
         const offer = await mine(who, parts[2]!, false);
-        const body = await json(req), cmd = parseCommand(body, { userId: who.scope.userId, role: who.role, at: new Date(now()).toISOString() });
-        if (!cmd) {
-          const type = (body as { type?: unknown } | null)?.type;
+        const { seen, rest } = takeSeen(body()), cmd = parseCommand(rest, { userId: who.scope.userId, role: who.role, at: new Date(now()).toISOString() });
+        // Whoever judges the facts says which version was on their screen.
+        if (!cmd || (JUDGES.includes(cmd.type) && seen === undefined)) {
+          const type = (rest as { type?: unknown } | null)?.type;
           await offers.refused(who, parts[2]!, isCommand(type) ? type : 'unknown', 'not_valid');
           throw new HttpError(400, 'not_valid');
         }
         // Someone who may not see the offer may not move it either, and the refusal shows them nothing of it.
         // Taking a run is let through, so that a volunteer who was a second late reads that someone else has it.
         if (cmd.type !== 'claim' && !canSee(offer, who.role, who.scope.userId)) { await offers.refused(who, parts[2]!, cmd.type, 'role_not_permitted'); throw new HttpError(403, 'role_not_permitted'); }
-        const r = await offers.command(who, parts[2]!, cmd);
+        const r = await offers.command(who, parts[2]!, cmd, seen);
         if (!r) throw new HttpError(404, 'not_found');
-        if (r.ok) return [200, { offer: view(r.offer, lang) }];
+        const place = canSee(r.offer, who.role, who.scope.userId) ? await offers.place(who, r.offer) : undefined;
+        if (r.ok) return [200, { offer: view(r.offer, lang, place) }];
         await offers.refused(who, parts[2]!, cmd.type, r.error.code);
-        return [r.error.code === 'role_not_permitted' ? 403 : 409, { error: r.error.code, detail: r.error.detail ?? {}, ...(canSee(r.offer, who.role, who.scope.userId) ? { offer: view(r.offer, lang) } : {}) }];
+        return [r.error.code === 'role_not_permitted' ? 403 : 409, { error: r.error.code, detail: r.error.detail ?? {}, ...(canSee(r.offer, who.role, who.scope.userId) ? { offer: view(r.offer, lang, place) } : {}) }];
       }
       case 'GET /v1/quota': {
         if (who.role !== 'admin' && who.role !== 'dispatcher') throw new HttpError(403, 'role_not_permitted');
@@ -146,7 +151,7 @@ export function createApp(o: AppOptions): App {
     } catch (error) { log('not ready', { error }); return [503, { ready: false, reason: 'database' }]; }
   }
   /** Everything an admin manages. The role is checked here, and again by row security as each query runs. */
-  async function adminRoute(at: string, id: string, who: Person, req: IncomingMessage): Promise<[number, unknown]> {
+  async function adminRoute(at: string, id: string, who: Person, body: () => unknown): Promise<[number, unknown]> {
     if (!ROUTES.has(at)) throw new HttpError(404, 'not_found');
     if (who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
     const need = <T>(x: T | null): T => { if (x === null) throw new HttpError(400, 'not_valid'); return x; }, found = (ok: boolean): [number, unknown] => { if (!ok) throw new HttpError(404, 'not_found'); return [200, { ok }]; };
@@ -155,12 +160,12 @@ export function createApp(o: AppOptions): App {
     try {
       switch (at) {
         case 'GET /v1/admin/people': return [200, { people: await admin.people(who) }];
-        case 'POST /v1/admin/people': return [201, await admin.addPerson(who, need(parsePerson(await json(req))))];
-        case 'PATCH /v1/admin/people/:id': return found(await admin.changePerson(who, id, need(parsePersonChange(await json(req)))));
-        case 'POST /v1/admin/people/:id/password': { const password = await admin.newPassword(who, id); if (!password) throw new HttpError(404, 'not_found'); return [200, { password }]; }
+        case 'POST /v1/admin/people': return [201, await admin.addPerson(who, need(parsePerson(body())))];
+        case 'PATCH /v1/admin/people/:id': return found(await admin.changePerson(who, id, need(parsePersonChange(body()))));
+        case 'POST /v1/admin/people/:id/password': { if (id === who.scope.userId) throw new HttpError(409, 'own_account'); const password = await admin.newPassword(who, id); if (!password) throw new HttpError(404, 'not_found'); return [200, { password }]; }
         case 'GET /v1/admin/branches': return [200, { branches: await admin.branches(who) }];
-        case 'POST /v1/admin/branches': return [201, { path: await admin.addBranch(who, need(parseBranch(await json(req)))) }];
-        case 'PATCH /v1/admin/branches/:id': return found(await admin.changeBranch(who, id, need(parseBranchChange(await json(req)))));
+        case 'POST /v1/admin/branches': return [201, { path: await admin.addBranch(who, need(parseBranch(body()))) }];
+        case 'PATCH /v1/admin/branches/:id': return found(await admin.changeBranch(who, id, need(parseBranchChange(body()))));
         default: return [200, { entries: await admin.log(who) }];
       }
     } catch (e) { const word = adminRefusal(e); if (word) throw new HttpError(word === 'not_valid' ? 400 : 409, word); throw e; }
@@ -178,6 +183,7 @@ export function createApp(o: AppOptions): App {
     res.on('finish', () => log('request', { trace_id: trace, method: req.method, route: seen.route, status: res.statusCode, ms: Math.round(performance.now() - started), tenant_id: seen.who?.scope.tenantId, user_id: seen.who?.scope.userId, role: seen.who?.role, offer_id: seen.offer }));
     route(req, seen).then(([status, body]) => send(res, status, body), (error: unknown) => {
       if (error instanceof HttpError) return send(res, error.status, { error: error.message });
+      if (error instanceof SignedOutError) return send(res, 401, { error: 'sign_in_needed' });
       if (error instanceof BusyError) return send(res, 503, { error: 'busy' });
       log('request failed', { trace_id: trace, route: seen.route, error });
       return send(res, 500, { error: 'internal', trace_id: trace });
@@ -190,12 +196,14 @@ const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src
 const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** The code hash is never sent out, not even to the volunteer. */
 /** With a language, the rule results and warnings also come as sentences, so the iPhone app explains a rule in the same words. */
-function view(o: Offer, lang: Lang | null = null) { const { handover, ...rest } = o; return { ...rest, ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }
+function view(o: Offer, lang: Lang | null = null, place?: Place) { const { handover, codeTries: _, ...rest } = o; return { ...rest, ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }
 function send(res: ServerResponse, status: number, body: unknown): void {
   if (body instanceof Raw) { res.writeHead(status, { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-type': body.type, ...body.headers }).end(body.body); return; }
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(body)); }
-async function json(req: IncomingMessage): Promise<unknown> {
+async function raw(req: IncomingMessage): Promise<string> {
   const parts: Buffer[] = []; let size = 0;
   for await (const p of req as AsyncIterable<Buffer>) { size += p.length; if (size > 100_000) throw new HttpError(413, 'too_large'); parts.push(p); }
-  try { return JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { throw new HttpError(400, 'not_json'); }
+  return Buffer.concat(parts).toString('utf8');
 }
+function parsed(s: string): unknown { try { return JSON.parse(s); } catch { throw new HttpError(400, 'not_json'); } }
+const json = async (req: IncomingMessage): Promise<unknown> => parsed(await raw(req));

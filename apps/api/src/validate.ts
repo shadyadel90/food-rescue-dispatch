@@ -29,6 +29,11 @@ const isInstant = (s: string) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.t
 const isDate = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s));
 const counts = (v: unknown) => v === undefined || Object.entries(v as object).every(([k, n]) => /^l\d{1,2}$/.test(k) && Number.isInteger(n) && (n as number) >= 0);
 
+/** The version of the facts that was on the screen travels beside the command. Anything but a whole number stays in place and is refused as an unknown field. */
+export function takeSeen(b: unknown): { seen?: number; rest: unknown } {
+  const { seen, ...rest } = (b ?? {}) as Record<string, unknown>;
+  return Number.isInteger(seen) && (seen as number) >= 0 ? { seen: seen as number, rest } : { rest: b };
+}
 export function parseCommand(b: unknown, by: { userId: string; role: string; at: string }): Command | null {
   const type = (b as { type?: unknown } | null)?.type;
   const schema = typeof type === 'string' && Object.hasOwn(COMMANDS, type) ? COMMANDS[type as Command['type']] : undefined;

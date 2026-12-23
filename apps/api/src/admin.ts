@@ -61,7 +61,9 @@ export class AdminService {
     });
   }
   log(who: Person): Promise<AdminEntry[]> {
-    return withScope(this.#pool, who.scope, async (c) => (await c.query<AdminEntry>(`SELECT at, action, actor_id AS "actorId", delta FROM audit_log WHERE offer_id IS NULL AND actor_kind = 'human' ORDER BY seq DESC LIMIT 50`)).rows);
+    // An admin of one branch reads about that branch, and about what they did themselves.
+    return withScope(this.#pool, who.scope, async (c) => (await c.query<AdminEntry>(`SELECT at, action, actor_id AS "actorId", delta FROM audit_log a WHERE offer_id IS NULL AND actor_kind = 'human'
+      AND (actor_id = $1 OR in_org((delta ->> 'branch')::ltree) OR EXISTS (SELECT 1 FROM people p WHERE p.id = (a.delta ->> 'person')::uuid)) ORDER BY seq DESC LIMIT 50`, [who.scope.userId])).rows);
   }
   /** The old password is asked for again, so an open screen is not enough to take an account over. */
   async ownPassword(who: Person, old: string, fresh: string): Promise<'ok' | 'wrong_password' | 'same_password'> {
@@ -69,8 +71,9 @@ export class AdminService {
     if (!row?.password_hash || !(await this.#hasher.verify(row.password_hash, old))) return 'wrong_password';
     if (old === fresh) return 'same_password';
     const hash = await this.#hasher.hash(fresh);
-    await withScope(this.#pool, who.scope, (c) => c.query('UPDATE people SET password_hash = $2, must_change = false WHERE id = $1', [who.scope.userId, hash]));
-    return 'ok';
+    // Only while the old password is still the one that was checked. An admin may have set a new one since.
+    const done = await withScope(this.#pool, who.scope, (c) => c.query('UPDATE people SET password_hash = $2, must_change = false WHERE id = $1 AND password_hash = $3', [who.scope.userId, hash, row.password_hash]));
+    return done.rowCount === 1 ? 'ok' : 'wrong_password';
   }
 }
 /** What the database said, as a word for the page. Anything else is a fault and stays one. */

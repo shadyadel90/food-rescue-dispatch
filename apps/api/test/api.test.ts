@@ -1,10 +1,12 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Gateway, MemoryCache, MemoryQuotaStore, MockProvider, ProviderError, type Provider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
 import { withScope } from '@frd/db';
+import { JUDGES, type Command } from '@frd/domain';
 import { jsonLog } from '@frd/platform';
 import { createApp, seedDemo, type App } from '../src/index.ts';
 
@@ -26,7 +28,9 @@ const call = async (method: string, path: string, token: string | null, body?: u
 const tokens = new Map<string, string>();
 const as = async (place: Place, role: string) => { const k = `${place}-${role}`; if (!tokens.has(k)) { const d = demo[place]; const r = await call('POST', '/v1/sessions', null, { tenantId: d.tenantId, regionId: d.regionId, countryCode: d.countryCode, login: `${role}-${place.toLowerCase()}`, password: 'demo-password' }); assert.equal(r.status, 201, JSON.stringify(r.body)); tokens.set(k, r.body.token); } return tokens.get(k)!; };
 const offer = async (place: Place, message: string, o: object = {}) => call('POST', '/v1/offers', await as(place, 'donor'), { clientKey: randomUUID(), message, photos: [], ...o });
-const cmd = async (place: Place, role: string, id: string, c: object) => call('POST', `/v1/offers/${id}/commands`, await as(place, role), c);
+const cmd = async (place: Place, role: string, id: string, c: object) => call('POST', `/v1/offers/${id}/commands`, await as(place, role), await looking(id, c));
+/** What a screen that is up to date sends. A test of an old screen gives its own `seen`. */
+const looking = async (id: string, c: object) => (JUDGES.includes((c as { type: Command['type'] }).type) && !('seen' in c) ? { ...c, seen: (await db.owner.query<{ v: number }>('SELECT facts_version::int AS v FROM offers WHERE id = $1', [id])).rows[0]?.v ?? 0 } : c);
 const fill = (l: object, o: object = {}) => ({ ...l, allergens: ['gluten_wheat'], packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], needsChilling: false, ...o });
 
 test('full run over HTTP in three countries, stored in Postgres', async () => {
@@ -132,9 +136,10 @@ test('the timer frees a run that nobody picked up, then expires the offer, and l
 });
 test('one offer that cannot be moved does not hold up the others, and the fault is reported', async () => {
   const bad = (await offer('EG2', T1)).body.offer.id, good = (await offer('GB', '12 plain loaves, baked at 6am today, wrapped')).body.offer.id;
-  await db.owner.query("UPDATE parties SET kind = 'donor' WHERE kind = 'receiver' AND org_path = 'eg.alexandria.smouha'"); await db.owner.query("UPDATE offers SET due_at = '2026-12-01' WHERE id = $1", [bad]);
+  const party = async (to: string) => db.owner.query("UPDATE offers SET state = jsonb_set(state, '{receiverId}', to_jsonb($2::text)) WHERE id = $1", [bad, to]), was = (await db.owner.query("SELECT state ->> 'receiverId' AS r FROM offers WHERE id = $1", [bad])).rows[0].r;
+  await party(randomUUID()); await db.owner.query("UPDATE offers SET due_at = '2026-12-01' WHERE id = $1", [bad]);
   try { lines.length = 0; clock = NOW + 26 * 3_600_000; await app.sweep(); assert.equal((await db.owner.query('SELECT status FROM offers WHERE id = $1', [good])).rows[0].status, 'EXPIRED'); assert.ok(lines.some((l) => l.includes('could not move') && l.includes(bad))); lines.length = 0; await app.sweep(); assert.equal(lines.filter((l) => l.includes('could not move')).length, 0); }
-  finally { clock = NOW; await db.owner.query("UPDATE parties SET kind = 'receiver' WHERE nonprofit AND org_path = 'eg.alexandria.smouha'"); }
+  finally { clock = NOW; await party(was); }
 });
 test('the timer puts right a due time that is too early', async () => {
   const id = (await offer('GB', '12 plain loaves, baked at 6am today, wrapped')).body.offer.id; await db.owner.query("UPDATE offers SET due_at = '2026-12-01' WHERE id = $1", [id]);
@@ -245,4 +250,65 @@ test('sign-in: wrong password and wrong tenant look the same', async () => {
 test('an approval too late in the day is refused by the clock', async () => {
   const c = await offer('EG', T1); const id = c.body.offer.id; await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
   clock = Date.parse('2026-12-23T20:00:00Z'); try { const r = await cmd('EG', 'dispatcher', id, { type: 'approve' }); assert.equal(r.status, 409); assert.equal(r.body.error, 'rules_not_allow'); assert.equal(r.body.offer.status, 'BLOCKED'); } finally { clock = NOW; }
+});
+/** A new person who has already chosen a password. */
+const joins = async (place: Place, role: string, branch: string) => {
+  const login = `${role}-${randomUUID().slice(0, 8)}`, d = demo[place], inn = async (password: string) => call('POST', '/v1/sessions', null, { tenantId: d.tenantId, regionId: d.regionId, countryCode: d.countryCode, login, password });
+  const made = await call('POST', '/v1/admin/people', await as(place, 'admin'), { name: 'Invented Person', login, role, branch }); assert.equal(made.status, 201, JSON.stringify(made.body));
+  await call('POST', '/v1/me/password', (await inn(made.body.password)).body.token, { old: made.body.password, fresh: 'a longer password' }); return { id: made.body.id as string, inn, token: (await inn('a longer password')).body.token as string };
+};
+/** Sends the first byte and waits, like a phone on a bad line. */
+const slowly = (path: string, token: string, body: object) => {
+  const b = JSON.stringify(body), u = new URL(base + path); let finish = () => {};
+  const answer = new Promise<{ status: number; body: any }>((ok, no) => { const q = httpRequest(u, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-length': Buffer.byteLength(b) } }, (r) => { let s = ''; r.on('data', (x) => { s += x; }); r.on('end', () => ok({ status: r.statusCode!, body: JSON.parse(s) })); }); q.on('error', no); q.write(b.slice(0, 1)); finish = () => q.end(b.slice(1)); });
+  return { answer, finish: () => finish() };
+};
+const inReview = async (place: Place, o: object = {}) => { const c = await offer(place, '30 plain loaves, baked at 6 this morning, wrapped'), id = c.body.offer.id as string; const r = await cmd(place, 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l, o)) }); return { id, offer: r.body.offer }; };
+const commandAs = async (token: string, id: string, c: object) => call('POST', `/v1/offers/${id}/commands`, token, await looking(id, c));
+
+test('someone who works above the branches gets the rules of the offer’s own charity', async () => {
+  const boss = await as('US', 'admin'), east = { donor: { name: 'Invented Oven', lat: 30.26, lng: -97.72 }, receiver: { name: 'Invented Pantry', lat: 30.27, lng: -97.7, closes: '20:00', nonprofit: false } }, own = (await call('GET', '/v1/me', await as('US', 'donor'))).body.branch;
+  const was = (await db.owner.query("SELECT name, lat, lng, nonprofit, to_char(closes_local, 'HH24:MI') AS closes FROM parties WHERE org_path = $1 ORDER BY kind", [own])).rows;
+  await call('PATCH', `/v1/admin/branches/${own}`, boss, east); assert.equal((await call('POST', '/v1/admin/branches', boss, { code: 'west', donor: { name: 'AAA bakery', lat: 30.26, lng: -97.75 }, receiver: { name: 'AAA charity', lat: 30.27, lng: -97.76, closes: '23:00', nonprofit: true } })).status, 201);
+  await db.owner.query("UPDATE llm_costs SET day = '2026-12-01' WHERE country_code = 'US'"); // an earlier test used up the day
+  const wide = await joins('US', 'dispatcher', 'us.austin'), c = await offer('US', '20 plain bagels, baked at 5am today, wrapped'), r = await commandAs(wide.token, c.body.offer.id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
+  assert.equal(r.body.offer?.status, 'ON_HOLD', JSON.stringify(r)); assert.ok(r.body.offer.ruleReport.results.some((x: { reason: string }) => x.reason === 'nonprofit_unknown')); assert.equal(r.body.offer.place.receiver, 'Invented Pantry'); assert.equal(r.body.offer.place.closes, '20:00');
+  assert.equal((await call('POST', '/v1/offers', wide.token, { clientKey: randomUUID(), message: '20 plain bagels', photos: [] })).body.error, 'no_branch');
+  const side = (x: { name: string; lat: number; lng: number }) => ({ name: x.name, lat: x.lat, lng: x.lng }); await call('PATCH', `/v1/admin/branches/${own}`, boss, { donor: side(was[0]), receiver: { ...side(was[1]), closes: was[1].closes, nonprofit: was[1].nonprofit } });
+});
+test('a branch below another one changes nothing for the people above it', async () => {
+  const below = await as('EG2', 'admin'), before = (await call('GET', '/v1/me', await as('EG2', 'donor'))).body.place;
+  assert.equal((await call('POST', '/v1/admin/branches', below, { code: 'corner', donor: { name: 'AAA', lat: 31.2, lng: 29.9 }, receiver: { name: 'AAA', lat: 31.2, lng: 29.9, closes: '23:59', nonprofit: true } })).status, 201);
+  const now = (await call('GET', '/v1/me', await as('EG2', 'donor'))).body.place; assert.deepEqual([now.donor, now.receiver, now.closes], [before.donor, before.receiver, before.closes]);
+});
+test('nobody approves or overwrites facts that they have not seen', async () => {
+  const { id, offer: old } = await inReview('GB'); await cmd('GB', 'donor', id, { type: 'confirmFacts', lines: old.lines.map((l: object) => fill(l, { allergens: ['gluten_wheat', 'milk'] })) });
+  let r = await cmd('GB', 'dispatcher', id, { type: 'approve', seen: old.factsVersion }); assert.equal(r.status, 409); assert.equal(r.body.error, 'facts_changed'); assert.deepEqual(r.body.offer.lines[0].allergens, ['gluten_wheat', 'milk']);
+  r = await cmd('GB', 'dispatcher', id, { type: 'confirmFacts', lines: old.lines, seen: old.factsVersion }); assert.equal(r.body.error, 'facts_changed');
+  for (const seen of [undefined, -1, '1', 1.5]) assert.equal((await cmd('GB', 'dispatcher', id, { type: 'approve', seen })).status, 400, String(seen));
+  assert.equal((await cmd('GB', 'dispatcher', id, { type: 'approve' })).body.offer.status, 'OFFERED');
+});
+test('a closed account cannot finish a request that it had already begun', async () => {
+  const { id, offer: o } = await inReview('GB'), x = await joins('GB', 'dispatcher', o.orgPath), q = slowly(`/v1/offers/${id}/commands`, x.token, { type: 'approve', seen: o.factsVersion }); await new Promise((ok) => setTimeout(ok, 150));
+  assert.equal((await call('PATCH', `/v1/admin/people/${x.id}`, await as('GB', 'admin'), { closed: true })).status, 200); q.finish(); assert.equal((await q.answer).status, 401);
+  assert.equal((await db.owner.query('SELECT status FROM offers WHERE id = $1', [id])).rows[0].status, 'IN_REVIEW');
+});
+test('an admin’s new password always wins over a change that was under way', async () => {
+  for (let i = 0; i < 4; i++) {
+    const x = await joins('GB', 'volunteer', 'gb.london.hackney'), boss = await as('GB', 'admin'), own = call('POST', '/v1/me/password', x.token, { old: 'a longer password', fresh: 'somebody elses password' }); await new Promise((ok) => setTimeout(ok, i * 40));
+    const reset = await call('POST', `/v1/admin/people/${x.id}/password`, boss); await own; assert.equal(reset.status, 200); assert.equal((await x.inn('somebody elses password')).status, 401); assert.equal((await x.inn(reset.body.password)).status, 201);
+  }
+  const boss = await as('GB', 'admin'), me = (await call('GET', '/v1/me', boss)).body.id; assert.equal((await call('POST', `/v1/admin/people/${me}/password`, boss)).body.error, 'own_account');
+});
+test('opening an account and making its owner an admin in one step writes both, for the right admins', async () => {
+  const boss = await as('EG', 'admin'), below = await as('EG2', 'admin'), x = await joins('EG', 'volunteer', 'eg.alexandria.sidi_gaber'); await call('PATCH', `/v1/admin/people/${x.id}`, boss, { closed: true });
+  assert.equal((await call('PATCH', `/v1/admin/people/${x.id}`, boss, { closed: false, role: 'admin' })).status, 200); const { entries } = (await call('GET', '/v1/admin/log', boss)).body;
+  assert.equal(entries[0].action, 'account_opened'); assert.deepEqual(entries[0].delta.changed.role, ['volunteer', 'admin']); assert.doesNotMatch(JSON.stringify((await call('GET', '/v1/admin/log', below)).body), new RegExp(x.id)); await call('PATCH', `/v1/admin/people/${x.id}`, boss, { closed: true });
+});
+test('a message whose reading broke is read again when it is sent again', async () => {
+  const clientKey = randomUUID(), whole = gateway; gateway = { extract: async () => { throw new Error('the process stopped'); } } as unknown as Gateway;
+  try { assert.equal((await offer('GB', '30 plain loaves, baked at 6 this morning, wrapped', { clientKey })).status, 500); } finally { gateway = whole; }
+  const found = async () => (await db.owner.query('SELECT id, status, counted FROM offers WHERE client_key = $1', [clientKey])).rows[0]; assert.deepEqual([(await found()).status, (await found()).counted], ['NEEDS_INFO', true], 'the baker can type the facts in, and the offer is in the lists');
+  await db.owner.query("UPDATE offers SET state = jsonb_set(state, '{status}', '\"CAPTURED\"') WHERE client_key = $1", [clientKey]); // as after a restart, when nothing could be written
+  const again = await offer('GB', '30 plain loaves, baked at 6 this morning, wrapped', { clientKey }); assert.equal(again.status, 200); assert.equal(again.body.offer.draftLines[0].quantity, 30);
 });

@@ -1,5 +1,5 @@
 import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
-import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, numberBox, readBackText, resolver, ruleRows, SITE, verdict, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, numberBox, readBackText, resolver, ruleRows, SITE, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Me } from './api.ts';
 import { WORDS, type Words } from './words.ts';
@@ -8,7 +8,7 @@ export interface State {
   lang: Lang; me: Me | null; now: string; load: 'loading' | 'ready' | 'failed'; trace: string | null; offline: boolean; seenAt: string;
   open: Offer[]; closed: Offer[]; next: string | null; totals: { day: string; status: Status; n: number }[] | null;
   id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean; ownPassword: boolean;
-  door: { torn: boolean | null; spoil: boolean | null }; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
+  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
 }
 export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null };
 const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
@@ -17,11 +17,14 @@ const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
 const DECIDED: Status[] = ['IN_REVIEW', 'ON_HOLD', 'BLOCKED'];
 const WHERE: Partial<Record<Status, IconName>> = { OFFERED: 'hand', ACCEPTED: 'clock', CLAIMED: 'store', PICKED_UP: 'bike', RECEIVED: 'check', DECLINED: 'circleX', REJECTED: 'circleX', EXPIRED: 'clock', CANCELLED: 'circleX' };
 
+/** Someone who works above the branches sees offers of several, and each has its own bakery, charity and times. */
+const placeOf = (st: State, o: Offer): Me['place'] => (o as Offer & { place?: Me['place'] }).place ?? st.me!.place;
 export function view(st: State, o: Offer): Page {
-  const p = st.me!.place, both = (x: string) => ({ ar: x, en: x });
+  const p = placeOf(st, o), both = (x: string) => ({ ar: x, en: x });
   return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(st.me!.parties[o.donorId ?? ''] ?? p.donor), receiver: both(st.me!.parties[o.receiverId ?? ''] ?? p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };
 }
 const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
+const box = (st: State, id: string, max: number, f: Fmt): string => { const t = st.typed[id]; return numberBox(id, t === undefined ? max : /^\d+$/.test(western(t)) ? Number(western(t)) : null, f); };
 const actions = (...xs: string[]) => `<div class="actions">${xs.join('')}</div>`;
 
 /** The server never says which field is wrong, so the message belongs to all of them. */
@@ -100,16 +103,16 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
     if (role === 'admin') return ruling(o, f);
     if (role === 'donor') return `${ruling(o, f)}${o.status === 'IN_REVIEW' ? `<p>${w.waits.dispatcher}</p>` : ''}${actions(button('edit', s.changeFacts, o.status === 'ON_HOLD' ? 'main' : 'quiet', 'clipboard'))}${withdraw}`;
     if (o.status === 'ON_HOLD') return `${ruling(o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${check ? `<div><p>${s.quality}</p>${button('quality', s.qualityOk, 'quiet', undefined, 'yes')}${button('quality', s.qualityBad, 'quiet', undefined, 'no')}</div>` : ''}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
-    const p = st.me!.place;
-    return `${ruling(o, f)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st)]])}
+    const p = placeOf(st, o);
+    return `${ruling(o, f)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st, o)]])}
       ${needsColleague(o, me) ? `<p class="hold">${w.colleague}</p>` : `<p>${s.approveHint}</p>${actions(button('approve', s.approve, 'main', 'check'), button('edit', s.changeFacts))}`}${withdraw}`;
   }
-  if (o.status === 'OFFERED') return role !== 'charity' ? wait(w.waits.charity, withdraw) : `${title(s.accepting)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.docket.allergens, [...new Set(travelling(o, f).map((x) => esc(f.allergens(x.l))))].join('<br>')], [s.dropoff, f.at(st.me!.place.dropoffAt, st.now)]])}
-    <div class="counts">${travelling(o, f).map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${numberBox(`take-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div>${actions(button('accept', s.accept, 'main', 'check'), button('accept-part', s.acceptPart), button('decline', s.decline))}`;
+  if (o.status === 'OFFERED') return role !== 'charity' ? wait(w.waits.charity, withdraw) : `${title(s.accepting)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.docket.allergens, [...new Set(travelling(o, f).map((x) => esc(f.allergens(x.l))))].join('<br>')], [s.dropoff, f.at(placeOf(st, o).dropoffAt, st.now)]])}
+    <div class="counts">${travelling(o, f).map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${box(st, `take-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div>${actions(button('accept', s.accept, 'main', 'check'), button('accept-part', s.acceptPart), button('decline', s.decline))}`;
   if (o.status === 'ACCEPTED') {
-    const p = st.me!.place;
+    const p = placeOf(st, o);
     return role !== 'volunteer' ? wait(w.waits.volunteer, withdraw) : `${title(s.claim)}<div class="route"><span>${icon('store')}<strong>${esc(p.donor)}</strong>${s.pickup} ${f.at(p.pickupAt, st.now)}</span><span class="way">${formatDistance(p.meters, st.me!.country, f.locale)}</span><span>${icon('hand')}<strong>${esc(p.receiver)}</strong>${s.dropoff} ${f.at(p.dropoffAt, st.now)}</span></div>
-      ${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.closes, closes(st)]])}${actions(button('claim', s.claim, 'main', 'bike'))}`;
+      ${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.closes, closes(st, o)]])}${actions(button('claim', s.claim, 'main', 'bike'))}`;
   }
   if (o.status === 'CLAIMED') {
     const h = o.handover!;
@@ -117,15 +120,15 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
     if (role === 'dispatcher') return wait(h.locked ? s.locked : w.settled, actions(button('reissue', s.reissue, h.locked ? 'main' : 'quiet', 'headset'), button('release', w.release)));
     if (role !== 'volunteer') return wait(w.settled);
     if (h.locked) return wait(s.locked);
-    return `${title(s.handover)}<div class="door-app"><div><label class="field" for="code">${s.code}</label><input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" ${h.attempts > 0 ? 'aria-describedby="left" aria-invalid="true"' : ''}>${h.attempts > 0 ? `<p id="left" class="bad">${s.wrong(f.n(MAX_CODE_ATTEMPTS - h.attempts))}</p>` : ''}</div>
-      <div class="counts">${travelling(o, f).map((x) => `<div><label for="got-${x.l.lineId}">${esc(s.count(f.item(x.l)))}</label>${numberBox(`got-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div></div>
+    return `${title(s.handover)}<div class="door-app"><div><label class="field" for="code">${s.code}</label><input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" value="${esc(st.typed['code'] ?? '')}" ${h.attempts > 0 ? 'aria-describedby="left" aria-invalid="true"' : ''}>${h.attempts > 0 ? `<p id="left" class="bad">${s.wrong(f.n(MAX_CODE_ATTEMPTS - h.attempts))}</p>` : ''}</div>
+      <div class="counts">${travelling(o, f).map((x) => `<div><label for="got-${x.l.lineId}">${esc(s.count(f.item(x.l)))}</label>${box(st, `got-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div></div>
       <div class="asks">${yesNo('door.torn', s.torn, st.door.torn, f)}${yesNo('door.spoil', s.doorSpoil, st.door.spoil, f)}</div>${actions(button('handover', s.handover, 'main', 'check'), button('release', w.release))}`;
   }
   // Picked up.
   if (role !== 'charity') return wait(w.travelling);
   return `${title(s.receiptAsk)}${plan([[s.carried, travelling(o, f).map((x) => esc(`${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: o.handover!.counts![x.l.lineId]! })}`)).join('<br>')]])}${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}${off ? `<p class="note">${w.needsNet}</p>` : ''}`;
 }
-const closes = (st: State) => { const [h, m] = (st.me!.place.closes ?? '').split(':').map(Number); return st.me!.place.closes ? new Intl.DateTimeFormat(st.lang === 'ar' ? 'ar-EG' : st.me!.country === 'US' ? 'en-US' : 'en-GB', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h, m))) : ''; };
+const closes = (st: State, o: Offer) => { const at = placeOf(st, o).closes, [h, m] = (at ?? '').split(':').map(Number); return at ? new Intl.DateTimeFormat(st.lang === 'ar' ? 'ar-EG' : st.me!.country === 'US' ? 'en-US' : 'en-GB', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h, m))) : ''; };
 function facts(st: State, page: Page, f: Fmt, w: Words): string {
   const o = st.offer!, unread = o.draftLines.length === 0 && !o.confirmedBy, open = o.warnings.filter((x) => x.resolvedBy === null);
   return `${title(unread ? w.byHand : f.s.readback)}<div id="said" aria-live="polite">${readBackText(page)}</div>

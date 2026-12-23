@@ -25,6 +25,10 @@ export interface Offer {
   approval: { dispatcherId: string; at: string; factsVersion: number } | null;
   charity: { userId: string; at: string; quantities: Record<string, number> } | null;
   claim: { volunteerId: string; at: string } | null;
+  /** Wrong codes from runs that were given back, so giving a run back buys no new tries. */
+  codeTries?: number;
+  /** The message was a question or a greeting. No list or total counts it. */
+  notOffer?: true;
   handover: { codeHash: string; attempts: number; locked: boolean; counts: Record<string, number> | null; at: string | null } | null;
   receipt: { userId: string; at: string; result: 'received' | 'rejected' } | null;
   events: OfferEvent[];
@@ -43,7 +47,7 @@ export type Command =
   | { type: 'reissueCode'; codeHash: string }
   | { type: 'handover'; code: string; counts: Record<string, number>; spoilage: Spoilage[]; packagingDamaged: boolean }
   | { type: 'receive'; result: 'received' | 'rejected' }
-  | { type: 'expire' }
+  | { type: 'expire'; notOffer?: true }
   | { type: 'cancel' };
 
 export interface CommandContext {
@@ -52,8 +56,10 @@ export interface CommandContext {
   receiver: { id: string; nonprofit: boolean | null } | null;
   /** Compares against the stored hash. The code itself never enters the offer. */
   verifyCode: (code: string, hash: string) => boolean;
+  /** The version of the facts on the person's screen. A judgement about older facts is refused. */
+  seen?: number;
 }
-export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'same_person' | 'already_claimed' | 'not_due' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer';
+export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'same_person' | 'facts_changed' | 'already_claimed' | 'not_due' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer';
 export interface CommandError { code: CommandErrorCode; status: Status; detail?: Record<string, unknown> }
 /** A refusal still returns the offer, because some refusals change it, such as a counted wrong code. */
 export type CommandResult = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
@@ -76,6 +82,8 @@ const PERMIT: Record<Command['type'], { who: readonly Kind[]; when: readonly Sta
   expire: { who: ['system', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
   cancel: { who: ['donor', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
 };
+/** Commands that judge the facts, so they need the facts that stand now. */
+export const JUDGES: readonly Command['type'][] = ['confirmFacts', 'resolveWarning', 'approve'];
 export const MODEL_COMMANDS = (Object.keys(PERMIT) as Command['type'][]).filter((c) => PERMIT[c].who.includes('model'));
 
 export function createOffer(i: Pick<Offer, 'id' | 'clientKey' | 'tenantId' | 'regionId' | 'countryCode' | 'orgPath' | 'donorId' | 'receiverId' | 'timeZone' | 'capturedAt' | 'pickupWindowEnd'>): Offer {
@@ -91,6 +99,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
   if (!permit.who.includes(kind)) return refuse(actor.kind === 'model' ? 'model_not_permitted' : 'role_not_permitted');
   if (cmd.type === 'claim' && current.status === 'CLAIMED') return refuse('already_claimed');
   if (!permit.when.includes(current.status)) return refuse('wrong_status');
+  if (ctx.seen !== undefined && ctx.seen !== current.factsVersion && JUDGES.includes(cmd.type)) return refuse('facts_changed');
   if (actor.kind === 'system' && actor.name === 'timer') {
     const due = dueNext(current);
     if (!due || due.command !== cmd.type || Date.parse(ctx.now) < Date.parse(due.at)) return refuse('not_due');
@@ -125,7 +134,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       // A person has now stated the field that a data warning was about. Suspected spoilage needs a finding instead.
       for (const w of o.warnings) if (w.resolvedBy === null && !needsDispatcher(w.code) && settled(w.code, o.lines.find((l) => l.lineId === w.lineId))) { w.resolvedBy = userId; w.finding = 'corrected'; }
       if (kind !== 'dispatcher') for (const l of o.lines) {
-        const changed = softened(o.draftLines.find((d) => d.lineId === l.lineId), l, o.countryCode);
+        const changed = softened(o.draftLines.find((d) => d.lineId === l.lineId), l, o.countryCode) ?? laterThanRead(o, l);
         if (changed) addWarning(o, 'safety_fact_changed', l.lineId, { field: changed }, 'system');
       }
       // A line that was left out, or came back under another name, is a changed fact too.
@@ -177,11 +186,13 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
     }
     case 'claim':
       o.claim = { volunteerId: userId, at: ctx.now };
-      o.handover = { codeHash: cmd.codeHash, attempts: 0, locked: false, counts: null, at: null };
+      o.handover = { codeHash: cmd.codeHash, attempts: o.codeTries ?? 0, locked: (o.codeTries ?? 0) >= MAX_CODE_ATTEMPTS, counts: null, at: null };
       o.status = 'CLAIMED';
       return done('run_claimed');
     case 'releaseClaim':
       if (actor.kind === 'human' && actor.role === 'volunteer' && o.claim?.volunteerId !== userId) return refuse('not_your_run');
+      if (kind === 'volunteer' && o.handover!.locked) return refuse('handover_locked');
+      o.codeTries = kind === 'dispatcher' ? 0 : o.handover!.attempts; // a dispatcher has looked at who is at the door
       o.claim = null; o.handover = null; o.status = 'ACCEPTED';
       return done('claim_released');
     case 'reissueCode':
@@ -223,7 +234,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       o.status = cmd.result === 'received' ? 'RECEIVED' : 'REJECTED';
       return done(cmd.result === 'received' ? 'receipt_confirmed' : 'receipt_rejected');
     }
-    case 'expire': o.status = 'EXPIRED'; return done('expired');
+    case 'expire': o.status = 'EXPIRED'; if (cmd.notOffer) o.notOffer = true; return done('expired');
     case 'cancel': o.status = 'CANCELLED'; return done('cancelled');
   }
 }
@@ -292,6 +303,11 @@ function softened(draft: LineFacts | undefined, l: LineFacts | null, country: st
   if ((draft.fillings ?? []).some((f) => pack.blockedFillings.includes(f) && !(l?.fillings ?? []).includes(f))) return 'fillings';
   if (draft.itemCode !== null && !pack.allowedItems.includes(draft.itemCode) && l?.itemCode !== draft.itemCode) return 'itemCode';
   return null;
+}
+/** One label was read and another was not. A date after the one that was read has to be looked at by a dispatcher. */
+function laterThanRead(o: Offer, l: LineFacts): string | null {
+  const read = o.warnings.find((w) => w.code === 'label_unreadable' && w.lineId === l.lineId)?.params['read'];
+  return typeof read === 'string' && (!l.printedDate?.date || l.printedDate.date > read) ? 'printedDate' : null;
 }
 function settled(code: WarningCode, l: LineFacts | undefined): boolean {
   if (!l) return false;

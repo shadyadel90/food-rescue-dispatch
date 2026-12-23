@@ -16,6 +16,22 @@ public enum Command: Sendable, Equatable {
     case cancel
 }
 
+/// A command with the version of the facts that was on the screen. The server refuses a judgement about older facts.
+public struct SeenCommand: Encodable, Sendable {
+    public let command: Command
+    public let seen: Int
+    public init(_ command: Command, seen: Int) {
+        self.command = command
+        self.seen = seen
+    }
+    private enum Key: String, CodingKey { case seen }
+    public func encode(to encoder: any Encoder) throws {
+        try command.encode(to: encoder)
+        var c = encoder.container(keyedBy: Key.self)
+        try c.encode(seen, forKey: .seen)
+    }
+}
+
 extension Command: Encodable {
     private enum Key: String, CodingKey { case type, lines, warningId, finding, answer, quantities, code, counts, spoilage, packagingDamaged, result }
 

@@ -29,6 +29,8 @@ public struct RootView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(10))
                 if Task.isCancelled { return }
+                // Opened without a signal, the app does not know yet who this is, so it starts again.
+                if model.phase == .ready && model.me == nil { await model.start(); continue }
                 await model.sync()
                 await model.refresh()
             }

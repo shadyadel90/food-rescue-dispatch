@@ -50,6 +50,7 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       const photo = (p: Partial<PhotoObservation>): PhotoObservation[] => [{ photoId: 'p1', kind: 'label', text: null, readable: true, count: null, suspectedSpoilage: [], ...p }];
       const photos = kind === 'count' ? photo({ kind: 'product', count: count - 12 }) : kind === 'expired' ? photo({ text: `USE BY ${yesterday}` }) : kind === 'old' ? photo({ text: `BEST BEFORE ${yesterday}` }) : [];
       const made = await offers.submit(who('donor'), { clientKey: `sample-${key}-${n}`, message, photos });
+      if (made === 'no_branch') throw new Error(`${key} is not a branch`);
       let f = made.offer!; const id = f.id;
       if (until !== 'draft') {
         const lines = f.draftLines.map((l): LineFacts => ({ ...l, unit: l.unit ?? 'piece', quantity: l.quantity ?? count, fillings: l.fillings ?? [], allergens: kind === 'unknown' ? null : l.allergens ?? ['gluten_wheat'], allergenCheckExhausted: kind === 'unknown', packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, needsChilling: l.needsChilling ?? kind === 'filled', spoilage: [] }));

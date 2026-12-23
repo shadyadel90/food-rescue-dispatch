@@ -69,11 +69,13 @@ jobs:
       contents: write # to make the tag and the release
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false # packages from the internet run below, and must not find the token
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts && npm rebuild esbuild
       - run: npm run demo:build
       - run: npm run up
       - run: sh scripts/check-containers.sh
@@ -85,6 +87,7 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TITLE: ${{ github.event.head_commit.message }}
         run: |
           version="v$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").${{ github.run_number }}"

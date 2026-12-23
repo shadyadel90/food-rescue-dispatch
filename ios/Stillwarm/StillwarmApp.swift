@@ -21,14 +21,19 @@ extension Lang {
 extension AppModel.Services {
     /// The server's address is the build setting STILLWARM_SERVER.
     static var live: Self {
-        guard let text = Bundle.main.object(forInfoDictionaryKey: "StillwarmServer") as? String, let server = URL(string: text) else {
-            preconditionFailure("Set STILLWARM_SERVER in the build settings of the Stillwarm target")
+        guard let text = Bundle.main.object(forInfoDictionaryKey: "StillwarmServer") as? String, let server = URL(string: text),
+              server.scheme == "https" || ["localhost", "127.0.0.1"].contains(server.host ?? "") else {
+            preconditionFailure("Set STILLWARM_SERVER in the build settings of the Stillwarm target to an https address")
         }
         let session = KeychainSession()
         return Self(client: APIClient(baseURL: server, session: session), session: session, transport: HTTPTransport(baseURL: server)) { userId in
             // Without a safe place to keep it, an offer is not taken down at all. The screen then says so.
             guard let key = try? OutboxKey.load(service: "stillwarm.outbox"),
-                  let folder = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
+                  var folder = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
+            folder.appendPathComponent("outbox", isDirectory: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true // its key never leaves this iPhone, so a copy on the next one could not be opened
+            guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil, (try? folder.setResourceValues(values)) != nil else { return nil }
             return try? EncryptedOutboxStore(path: folder.appendingPathComponent("outbox-\(userId).db").path, key: key)
         }
     }
