@@ -15,4 +15,4 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `frd_rules` | Rule results, and nothing else |
 | `frd_ai` | Readings and costs, and nothing else |
 
-`npm run test:db` starts a throwaway Postgres. Set `FRD_ADMIN_DATABASE_URL` to use your own **empty** database.
+`npm run test:db` starts a throwaway Postgres. Set `FRD_ADMIN_DATABASE_URL` to use your own **empty** database. It must be a superuser's address on a server with trust authentication, because the three logins have no password. That is for tests only.

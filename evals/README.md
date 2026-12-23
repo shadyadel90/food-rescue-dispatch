@@ -11,4 +11,4 @@ Runs 48 typed cases through the real gateway, workflow and rules, then writes a 
 
 Each case is run twice, with a person who answers truthfully and one who confirms whatever they are shown.
 
-The saved results come from the offline keyword reader, so they are **not** a measure of any model. A model run needs a key and costs money. It stops at `FRD_EVAL_MAX_MICRO_USD`, 2 US dollars unless you change it.
+The saved results come from the offline keyword reader, so they are **not** a measure of any model. A model run needs a key and costs money. It stops with no report when it reaches `FRD_EVAL_MAX_MICRO_USD`, 2 US dollars unless you change it.

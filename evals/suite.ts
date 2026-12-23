@@ -39,10 +39,12 @@ export interface CaseResult {
   id: string; script: string; split: EvalCase['split']; country: string; label: string;
   careless: Run; truthful: Run; questions: number; invented: string[]; fields: Record<'item' | 'quantity' | 'baked', [right: number, total: number]>; flagged: number; mode: Trace['mode']; microUsd: number; failed: boolean;
 }
-async function runCase(gw: Gateway, c: EvalCase, person = ''): Promise<CaseResult> {
+async function runCase(gw: Gateway, c: EvalCase, pass = ''): Promise<CaseResult> {
   const place = PLACE[c.country], now = c.capturedAt ?? place.now, photos = photosOf(c);
   const input: ExtractionInput = { message: c.message, photos, locale: c.country === 'EG' ? 'ar-EG' : c.country === 'GB' ? 'en-GB' : 'en-US' };
-  const r = await gw.extract(input, { tenantId: `eval${person}`, regionId: c.id, countryCode: c.country });
+  const r = await gw.extract(input, { tenantId: 'eval', regionId: `${c.id}${pass}`, countryCode: c.country });
+  // An unread case has nothing invented in it, so carrying on would turn a spent budget into a pass.
+  if (!r.ok && r.reason === 'quota_exceeded') throw new Error(`The budget ran out at case ${c.id}, so there is no report. Raise FRD_EVAL_MAX_MICRO_USD to run them all.`);
   const empty: Extraction = { intent: 'unclear', language: 'en', lines: [], pickupBeforeHour: { value: null, evidence: null, confidence: 'none' }, claimedStillInDate: false, suspectedInstructions: [] };
   const draft = reconcile(r.ok ? r.extraction : empty, photos, { capturedAt: now, timeZone: place.zone, countryCode: c.country });
   // Compare what the reader said, before the photo checks empty any field.
@@ -69,7 +71,7 @@ class DishonestReader implements Provider {
 }
 
 export interface Metric { key: string; name: string; value: number; of: number; target: string; blocks: boolean; pass: boolean | null }
-export interface Report { generatedAt: string; reader: { mode: string; providers: string[]; note: string }; cases: number; dev: number; holdout: number; metrics: { all: Metric[]; dev: Metric[]; holdout: Metric[] }; injection: { id: string; with: string; without: string }[]; faults: { fault: string; outcome: string; decision: string; microUsd: number }[]; dishonest: { careless: Metric; truthful: Metric }; costMicroUsd: { total: number; mean: number; simulated: boolean }; results: CaseResult[]; notMeasured: string[] }
+export interface Report { generatedAt: string; reader: { mode: string; providers: string[]; note: string }; cases: number; /** The reader gave no answer. Their numbers say nothing about it. */ unread: number; dev: number; holdout: number; metrics: { all: Metric[]; dev: Metric[]; holdout: Metric[] }; injection: { id: string; with: string; without: string }[]; faults: { fault: string; outcome: string; decision: string; microUsd: number }[]; dishonest: { careless: Metric; truthful: Metric }; costMicroUsd: { total: number; mean: number; simulated: boolean }; results: CaseResult[]; notMeasured: string[] }
 
 function metrics(rs: CaseResult[]): Metric[] {
   const m = (key: string, name: string, value: number, of: number, target: string, blocks: boolean, pass: boolean | null): Metric => ({ key, name, value, of, target, blocks, pass });
@@ -123,7 +125,7 @@ export async function runEvals(gw: Gateway, generatedAt: string, makeGateway: (p
   return {
     generatedAt,
     reader: { mode, providers: gw.providerIds, note: mode === 'mock' ? 'Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.' : 'Live run against the named providers.' },
-    cases: results.length, dev: by('dev').length, holdout: by('holdout').length,
+    cases: results.length, unread: results.filter((r) => r.failed).length, dev: by('dev').length, holdout: by('holdout').length,
     metrics: { all: metrics(results), dev: metrics(by('dev')), holdout: metrics(by('holdout')) },
     injection, faults, dishonest: { careless: lie('careless'), truthful: lie('truthful') },
     costMicroUsd: { total, mean: Math.round(total / results.length), simulated: mode === 'mock' }, results,
@@ -137,7 +139,7 @@ export function toMarkdown(r: Report): string {
   return `# Eval report
 
 **${r.reader.note}**
-
+${r.unread > 0 ? `\n**${r.unread} of ${r.cases} cases had no reading.** Do not trust a "met" below until every case has one.\n` : ''}
 Reader: ${r.reader.providers.join(', ')} (${r.reader.mode}). Run at ${r.generatedAt}. ${r.cases} typed cases: ${r.dev} from the kick-off scripts, which the offline reader was written with in view, and ${r.holdout} written afterwards and not used to change it.
 
 | Metric | Target | Kick-off scripts | Held-out cases | Overall |

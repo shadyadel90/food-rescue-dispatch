@@ -22,7 +22,7 @@ The rules, workflow and gateway could only be seen through tests. A person needs
 ## How it was tested
 
 - 160 unit tests, 30 of them for the demo engine.
-- 28 browser tests on the built page: three cities on two screen sizes with a wrong code on the way, block, hold, late approval, five wrong codes, damage found at the door, escaping, time zones, focus, restore after an update, and axe on every view and step in both languages.
+- 28 browser tests on the built page: three cities on two screen sizes with a wrong code on the way, block, hold, late approval, five wrong codes, damage found at the door, escaping, time zones, focus, restore after an update, and axe on every view and five of the steps in both languages. (Corrected later the same day: this said every step. The rest were added in the design branch.)
 - Four deliberate faults put into a copy (all times in UTC, a saved report shown as new, a dead row click, unescaped flagged text). The first version of the scoreboard test missed one of them and was rewritten.
 
 ## Review

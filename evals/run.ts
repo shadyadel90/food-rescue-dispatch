@@ -10,4 +10,5 @@ const name = report.reader.mode === 'mock' ? 'stub' : `live-${report.reader.prov
 writeFileSync(`evals/results/${name}.json`, `${JSON.stringify(report, null, 1)}\n`); writeFileSync(`evals/results/${name}.md`, toMarkdown(report));
 console.log(toMarkdown(report));
 const blocked = [...report.metrics.all, report.dishonest.truthful].filter((m) => m.blocks && !m.pass);
+if (report.unread > 0) { console.error(`${report.unread} cases had no reading`); process.exitCode = 1; }
 if (blocked.length > 0 || report.injection.some((x) => x.with !== x.without)) { console.error('A release-blocking metric was not met'); process.exitCode = 1; }
