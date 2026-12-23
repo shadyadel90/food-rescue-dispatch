@@ -128,7 +128,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .heard { display: block; font-size: var(--size-xs); color: var(--soft); margin-block-start: 4px; }
 .allergens { margin-block: 8px; }
 .allergens > div { display: flex; flex-wrap: wrap; gap: 0 20px; }
-.allergens label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: var(--size-s); cursor: pointer; }
+.allergens label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--size-s); cursor: pointer; }
 .allergens input { width: 18px; height: 18px; }
 .asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
 .yn { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-block-start: 1px solid var(--line); }

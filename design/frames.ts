@@ -65,7 +65,7 @@ const capture = (p: Page): Promise<string> => p.evaluate(() => {
 
 const html = await build();
 const style = html.match(/<style>([\s\S]*?)<\/style>/)![1]!.replace(/\bbody \{/g, '.app {');
-const fonts = style.match(/@font-face\{[^}]*\}/g)!.join(''), css = `${style.replace(/@font-face\{[^}]*\}/g, '')}\n${FOUNDATIONS_CSS}`;
+const fonts = style.match(/@font-face\{[^}]*\}/g)!.join(''), css = `${style.replace(/@font-face\{[^}]*\}/g, '')}\n${FOUNDATIONS_CSS}.stamp{animation:none}`; // a frame may be read the moment it loads
 const wrap = (body: string, f: Pick<Frame, 'lang'>, v: string) => `<div class="app" lang="${f.lang}" dir="${f.lang === 'ar' ? 'rtl' : 'ltr'}" data-view="${v}">${body}</div>`;
 const scheme = (f: Pick<Frame, 'theme'>) => `:root{color-scheme:${f.theme ?? 'light'}}body{margin:0}`;
 
@@ -80,7 +80,9 @@ async function save(f: Omit<Frame, 'go'>, body: string, v: string): Promise<void
   const file = `<!DOCTYPE html>\n<html lang="${f.lang}" dir="${f.lang === 'ar' ? 'rtl' : 'ltr'}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${f.screen}, ${f.lang === 'ar' ? 'Arabic' : 'English'}</title>\n<style>${fonts}${css.replace(':root {\n  color-scheme: light dark;', `:root {\n  color-scheme: ${f.theme ?? 'light'};`)}body{margin:0}</style>\n</head>\n<body>${inner}</body>\n</html>\n`;
   writeFileSync(`${plain}${f.file}.html`, file);
   const p = await browser.newPage({ viewport: { width: f.w, height: 800 } }); await p.setContent(file); await p.evaluate(() => document.fonts.ready.then(() => undefined));
-  const h = await p.evaluate(() => Math.ceil(document.documentElement.scrollHeight)), wide = await p.evaluate(() => document.documentElement.scrollWidth); await p.close();
+  const h = await p.evaluate(() => Math.ceil(document.documentElement.scrollHeight)), wide = await p.evaluate(() => { // the page clips what sticks out, so look past that
+    document.querySelector<HTMLElement>('.app')!.style.overflowX = 'visible'; return document.documentElement.scrollWidth;
+  }); await p.close();
   if (wide > f.w) throw new Error(`${f.file} is ${wide} wide, not ${f.w}`);
   writeFileSync(`${canvas}${name}.dc.html`, `<!doctype html>\n<html lang="${f.lang}">\n<head>\n<meta charset="utf-8">\n<title>${f.screen}, ${f.lang === 'ar' ? 'Arabic' : 'English'}</title>\n<script src="./support.js"></script>\n</head>\n<body>\n<x-dc>\n<helmet>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@160..700&display=swap">\n<style>${css}\n${scheme(f)}</style>\n</helmet>\n${inner}\n</x-dc>\n<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":${f.w},"height":${h}}}'>\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n</script>\n</body>\n</html>\n`);
   done.push({ f, h });
