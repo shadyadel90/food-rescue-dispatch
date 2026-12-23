@@ -1,0 +1,1 @@
+{"name":"@frd/platform","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts"},"dependencies":{"@node-rs/argon2":"^2.2.2","blurhash":"^2.0.5","h3-js":"^4.5.0"}}

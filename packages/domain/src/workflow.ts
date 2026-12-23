@@ -1,0 +1,257 @@
+import { packForCountry } from './packs/index.ts';
+import { evaluateRules, type RuleReport } from './rules.ts';
+import type { Actor, LineFacts, Role, Spoilage, Warning, WarningCode } from './types.ts';
+
+export const STATUSES = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'BLOCKED', 'IN_REVIEW', 'OFFERED', 'DECLINED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'] as const;
+export type Status = (typeof STATUSES)[number];
+export const FINAL: readonly Status[] = ['BLOCKED', 'DECLINED', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'];
+export const MAX_CODE_ATTEMPTS = 5;
+
+export interface OfferEvent { seq: number; at: string; actor: Actor; type: string; from: Status; to: Status; attribution: 'HUMAN' | 'SYSTEM' | 'AI_AGENT' | 'AI_AGENT_ASSISTED'; detail: Record<string, unknown> }
+export interface Offer {
+  id: string; clientKey: string; tenantId: string; regionId: string; countryCode: string; orgPath: string;
+  donorId: string; receiverId: string | null; timeZone: string; capturedAt: string; pickupWindowEnd: string | null;
+  status: Status;
+  /** Proposed by a reader. Shown to a person, never given to the rules. */
+  draftLines: LineFacts[];
+  draftedBy: Extract<Actor, { kind: 'model' }> | null;
+  /** Confirmed by a person. The only facts the rules read. */
+  lines: LineFacts[];
+  confirmedBy: { userId: string; at: string } | null;
+  factsVersion: number;
+  warnings: Warning[];
+  questionsAsked: number;
+  ruleReport: RuleReport | null;
+  approval: { dispatcherId: string; at: string; factsVersion: number } | null;
+  charity: { userId: string; at: string; quantities: Record<string, number> } | null;
+  claim: { volunteerId: string; at: string } | null;
+  handover: { codeHash: string; attempts: number; locked: boolean; counts: Record<string, number> | null; at: string | null } | null;
+  receipt: { userId: string; at: string; result: 'received' | 'rejected' } | null;
+  events: OfferEvent[];
+}
+
+export type Command =
+  | { type: 'recordExtraction'; lines: LineFacts[]; warnings: { code: WarningCode; lineId: string | null; params: Record<string, string | number> }[]; questions: number; pickupWindowEnd?: string | null }
+  | { type: 'extractionFailed'; reason: string }
+  | { type: 'confirmFacts'; lines: LineFacts[] }
+  | { type: 'raiseWarning'; code: WarningCode; lineId: string | null; params: Record<string, string | number> }
+  | { type: 'resolveWarning'; warningId: string; finding?: Warning['finding'] }
+  | { type: 'approve' }
+  | { type: 'charityRespond'; answer: 'accept_all' | 'accept_part' | 'decline'; quantities?: Record<string, number> }
+  | { type: 'claim'; codeHash: string }
+  | { type: 'releaseClaim' }
+  | { type: 'reissueCode'; codeHash: string }
+  | { type: 'handover'; code: string; counts: Record<string, number>; spoilage: Spoilage[]; packagingDamaged: boolean }
+  | { type: 'receive'; result: 'received' | 'rejected' }
+  | { type: 'expire' }
+  | { type: 'cancel' };
+
+export interface CommandContext {
+  now: string;
+  plan: { pickupAt: string; dropoffAt: string; receiverClosesAt: string | null };
+  receiver: { id: string; nonprofit: boolean | null } | null;
+  /** Compares against the stored hash. The code itself never enters the offer. */
+  verifyCode: (code: string, hash: string) => boolean;
+}
+export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer';
+export interface CommandError { code: CommandErrorCode; status: Status; detail?: Record<string, unknown> }
+/** A refusal still returns the offer, because some refusals change it, such as a counted wrong code. */
+export type CommandResult = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
+
+type Kind = Role | 'system' | 'model';
+/** Who may do what, and when. There is no entry that skips the rules, for any role. */
+const PERMIT: Record<Command['type'], { who: readonly Kind[]; when: readonly Status[] }> = {
+  recordExtraction: { who: ['model', 'dispatcher', 'system'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'] },
+  extractionFailed: { who: ['system'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'] },
+  confirmFacts: { who: ['donor', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW'] },
+  raiseWarning: { who: ['model', 'system', 'donor', 'dispatcher', 'volunteer', 'charity'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
+  resolveWarning: { who: ['donor', 'dispatcher'], when: ['NEEDS_INFO', 'READ_BACK', 'ON_HOLD'] },
+  approve: { who: ['dispatcher'], when: ['IN_REVIEW'] },
+  charityRespond: { who: ['charity'], when: ['OFFERED'] },
+  claim: { who: ['volunteer'], when: ['ACCEPTED'] },
+  releaseClaim: { who: ['volunteer', 'dispatcher'], when: ['CLAIMED'] },
+  reissueCode: { who: ['dispatcher'], when: ['CLAIMED'] },
+  handover: { who: ['volunteer'], when: ['CLAIMED'] },
+  receive: { who: ['charity'], when: ['PICKED_UP'] },
+  expire: { who: ['system', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
+  cancel: { who: ['donor', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
+};
+export const MODEL_COMMANDS = (Object.keys(PERMIT) as Command['type'][]).filter((c) => PERMIT[c].who.includes('model'));
+
+export function createOffer(i: Pick<Offer, 'id' | 'clientKey' | 'tenantId' | 'regionId' | 'countryCode' | 'orgPath' | 'donorId' | 'receiverId' | 'timeZone' | 'capturedAt' | 'pickupWindowEnd'>): Offer {
+  packForCountry(i.countryCode); // fail now, not at the safety check
+  return { ...i, status: 'CAPTURED', draftLines: [], draftedBy: null, lines: [], confirmedBy: null, factsVersion: 0, warnings: [], questionsAsked: 0, ruleReport: null, approval: null, charity: null, claim: null, handover: null, receipt: null, events: [] };
+}
+
+export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: CommandContext): CommandResult {
+  const permit = Object.hasOwn(PERMIT, cmd.type) ? PERMIT[cmd.type] : undefined;
+  const refuse = (code: CommandErrorCode, offer: Offer = current, detail?: Record<string, unknown>): CommandResult => ({ ok: false, offer, error: { code, status: offer.status, ...(detail ? { detail } : {}) } });
+  if (!permit) return refuse('unknown_command');
+  const kind: Kind = actor.kind === 'human' ? actor.role : actor.kind;
+  if (!permit.who.includes(kind)) return refuse(actor.kind === 'model' ? 'model_not_permitted' : 'role_not_permitted');
+  if (!permit.when.includes(current.status)) return refuse('wrong_status');
+
+  const o = structuredClone(current);
+  const from = o.status;
+  const userId = actor.kind === 'human' ? actor.userId : '';
+  const done = (type: string, detail: Record<string, unknown> = {}, assisted = false): CommandResult => {
+    log(o, from, type, actor, ctx.now, detail, assisted);
+    return { ok: true, offer: o };
+  };
+  const check = () => runRules(o, ctx);
+
+  switch (cmd.type) {
+    case 'recordExtraction': {
+      o.draftLines = structuredClone(cmd.lines);
+      if (actor.kind === 'model') o.draftedBy = actor;
+      for (const w of cmd.warnings) addWarning(o, w.code, w.lineId, w.params, actor.kind);
+      if (cmd.pickupWindowEnd) o.pickupWindowEnd = cmd.pickupWindowEnd;
+      o.questionsAsked += cmd.questions;
+      o.status = cmd.questions > 0 || cmd.lines.length === 0 ? 'NEEDS_INFO' : 'READ_BACK';
+      return done('extraction_recorded', { lines: cmd.lines.length, warnings: cmd.warnings.map((w) => w.code) });
+    }
+    case 'extractionFailed':
+      o.status = 'NEEDS_INFO';
+      return done('extraction_failed', { reason: cmd.reason });
+    case 'confirmFacts': {
+      o.lines = structuredClone(cmd.lines);
+      o.confirmedBy = { userId, at: ctx.now };
+      // A person has now stated the field that a data warning was about. Suspected spoilage needs a finding instead.
+      for (const w of o.warnings) if (w.resolvedBy === null && !needsDispatcher(w.code) && settled(w.code, o.lines.find((l) => l.lineId === w.lineId))) { w.resolvedBy = userId; w.finding = 'corrected'; }
+      if (kind !== 'dispatcher') for (const l of o.lines) {
+        const changed = softened(o.draftLines.find((d) => d.lineId === l.lineId), l, o.countryCode);
+        if (changed) addWarning(o, 'safety_fact_changed', l.lineId, { field: changed }, 'system');
+      }
+      check();
+      return done('facts_confirmed', { factsVersion: o.factsVersion, decision: o.ruleReport!.decision }, o.draftedBy !== null);
+    }
+    case 'raiseWarning':
+      addWarning(o, cmd.code, cmd.lineId, cmd.params, actor.kind);
+      if (o.confirmedBy) check();
+      return done('warning_raised', { code: cmd.code });
+    case 'resolveWarning': {
+      const w = o.warnings.find((x) => x.id === cmd.warningId && x.resolvedBy === null);
+      if (!w) return refuse('warning_not_found');
+      if (needsDispatcher(w.code) && kind !== 'dispatcher') return refuse('role_not_permitted');
+      if (isSpoilage(w.code)) {
+        if (cmd.finding !== 'confirmed' && cmd.finding !== 'not_present') return refuse('finding_required');
+        if (cmd.finding === 'confirmed') {
+          const sign = (w.code === 'possible_mould' ? 'mould' : (w.params['sign'] ?? 'damage')) as Spoilage;
+          for (const l of o.lines) if (w.lineId === null || l.lineId === w.lineId) l.spoilage = [...new Set([...(l.spoilage ?? []), sign])];
+        }
+      }
+      w.resolvedBy = userId; w.finding = cmd.finding ?? 'corrected';
+      if (o.confirmedBy) check();
+      return done('warning_resolved', { code: w.code, finding: w.finding });
+    }
+    case 'approve': {
+      check(); // the clock has moved since the last check
+      if (o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'approval_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
+      o.approval = { dispatcherId: userId, at: ctx.now, factsVersion: o.factsVersion };
+      o.status = 'OFFERED';
+      return done('dispatch_approved', { factsVersion: o.factsVersion, lines: allowedLineIds(o) }, o.draftedBy !== null);
+    }
+    case 'charityRespond': {
+      if (cmd.answer === 'decline') { o.status = 'DECLINED'; return done('charity_declined'); }
+      const q: Record<string, number> = {};
+      for (const id of allowedLineIds(o)) {
+        const max = o.lines.find((l) => l.lineId === id)!.quantity!;
+        const n = cmd.answer === 'accept_all' ? max : cmd.quantities?.[id] ?? 0;
+        if (!Number.isFinite(n) || n < 0 || n > max) return refuse('count_not_valid');
+        if (n > 0) q[id] = n;
+      }
+      if (Object.keys(q).length === 0) return refuse('count_not_valid');
+      o.charity = { userId, at: ctx.now, quantities: q };
+      o.status = 'ACCEPTED';
+      return done('charity_accepted', { quantities: q });
+    }
+    case 'claim':
+      o.claim = { volunteerId: userId, at: ctx.now };
+      o.handover = { codeHash: cmd.codeHash, attempts: 0, locked: false, counts: null, at: null };
+      o.status = 'CLAIMED';
+      return done('run_claimed');
+    case 'releaseClaim':
+      if (actor.kind === 'human' && actor.role === 'volunteer' && o.claim?.volunteerId !== userId) return refuse('not_your_run');
+      o.claim = null; o.handover = null; o.status = 'ACCEPTED';
+      return done('claim_released');
+    case 'reissueCode':
+      o.handover = { codeHash: cmd.codeHash, attempts: 0, locked: false, counts: null, at: null };
+      return done('code_reissued');
+    case 'handover': {
+      if (o.claim?.volunteerId !== userId) return refuse('not_your_run');
+      const h = o.handover!;
+      if (h.locked) return refuse('handover_locked');
+      const ids = Object.keys(o.charity!.quantities);
+      const valid = ids.every((id) => { const n = cmd.counts[id]; return Number.isFinite(n) && n! >= 0 && n! <= o.charity!.quantities[id]!; })
+        && Object.keys(cmd.counts).every((id) => ids.includes(id)) && ids.some((id) => cmd.counts[id]! > 0);
+      if (!valid) return refuse('count_not_valid');
+      if (!ctx.verifyCode(cmd.code, h.codeHash)) {
+        h.attempts += 1; h.locked = h.attempts >= MAX_CODE_ATTEMPTS;
+        log(o, from, 'code_rejected', actor, ctx.now, { attempts: h.attempts });
+        return refuse(h.locked ? 'handover_locked' : 'wrong_code', o, { attemptsLeft: MAX_CODE_ATTEMPTS - h.attempts });
+      }
+      // What the volunteer sees at the door is a new confirmed fact, so the rules run once more.
+      for (const l of o.lines) if (ids.includes(l.lineId)) {
+        l.spoilage = [...new Set([...(l.spoilage ?? []), ...cmd.spoilage])];
+        l.packagingDamaged = l.packagingDamaged || cmd.packagingDamaged;
+      }
+      check();
+      if (o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'pickup_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
+      h.counts = { ...cmd.counts }; h.at = ctx.now;
+      o.status = 'PICKED_UP';
+      return done('pickup_confirmed', { counts: cmd.counts });
+    }
+    case 'receive': {
+      const missing = [['donor', o.donorId], ['receiver', o.receiverId], ['items', o.lines.length > 0], ['count', o.handover?.counts], ['time', o.handover?.at]].filter(([, v]) => !v).map(([k]) => k);
+      if (missing.length > 0) return refuse('record_incomplete', current, { missing }); // R11
+      o.receipt = { userId, at: ctx.now, result: cmd.result };
+      o.status = cmd.result === 'received' ? 'RECEIVED' : 'REJECTED';
+      return done(cmd.result === 'received' ? 'receipt_confirmed' : 'receipt_rejected');
+    }
+    case 'expire': o.status = 'EXPIRED'; return done('expired');
+    case 'cancel': o.status = 'CANCELLED'; return done('cancelled');
+  }
+}
+
+/** Lines the last report allowed. Blocked lines never travel with the plain ones. */
+export const allowedLineIds = (o: Offer): string[] => (o.ruleReport?.lines ?? []).filter((l) => l.decision === 'ALLOW').map((l) => l.lineId);
+
+function runRules(o: Offer, ctx: CommandContext): void {
+  o.factsVersion += 1;
+  o.approval = null;
+  o.ruleReport = evaluateRules(o.lines, packForCountry(o.countryCode), {
+    now: ctx.now, timeZone: o.timeZone, pickupAt: ctx.plan.pickupAt, dropoffAt: ctx.plan.dropoffAt, receiverClosesAt: ctx.plan.receiverClosesAt,
+    pickupWindowEnd: o.pickupWindowEnd, openWarnings: o.warnings.filter((w) => w.resolvedBy === null), receiver: ctx.receiver, confirmedByHuman: o.confirmedBy !== null,
+  });
+  o.status = o.ruleReport.decision === 'ALLOW' ? 'IN_REVIEW' : o.ruleReport.decision === 'HOLD' ? 'ON_HOLD' : 'BLOCKED';
+}
+const isSpoilage = (c: WarningCode) => c === 'possible_mould' || c === 'possible_spoilage';
+/** These need someone other than the person offering the food to look at the photo. */
+const needsDispatcher = (c: WarningCode) => isSpoilage(c) || c === 'safety_fact_changed';
+/** Did the donor edit out something the reader saw that would have blocked the line? A misread is possible, so a dispatcher decides. */
+function softened(draft: LineFacts | undefined, l: LineFacts, country: string): string | null {
+  if (!draft) return null;
+  const pack = packForCountry(country);
+  if (draft.printedDate?.date && (l.printedDate?.date !== draft.printedDate.date || l.printedDate.kind !== draft.printedDate.kind)) return 'printedDate';
+  if ((draft.fillings ?? []).some((f) => pack.blockedFillings.includes(f) && !(l.fillings ?? []).includes(f))) return 'fillings';
+  if (draft.itemCode !== null && !pack.allowedItems.includes(draft.itemCode) && l.itemCode !== draft.itemCode) return 'itemCode';
+  return null;
+}
+function settled(code: WarningCode, l: LineFacts | undefined): boolean {
+  if (!l) return false;
+  switch (code) {
+    case 'quantity_conflict': case 'quantity_range': return l.quantity !== null;
+    case 'unit_unclear': return l.unit !== null;
+    case 'bake_time_ambiguous': return l.bakedAt !== null;
+    case 'label_unreadable': return l.printedDate?.kind !== 'unreadable';
+    default: return true;
+  }
+}
+function addWarning(o: Offer, code: WarningCode, lineId: string | null, params: Record<string, string | number>, openedBy: Actor['kind']): void {
+  if (o.warnings.some((w) => w.code === code && w.lineId === lineId && w.resolvedBy === null)) return;
+  o.warnings.push({ id: `w${o.warnings.length + 1}`, code, lineId, params, openedBy, resolvedBy: null, finding: null });
+}
+function log(o: Offer, from: Status, type: string, actor: Actor, at: string, detail: Record<string, unknown>, assisted = false): void {
+  const attribution = actor.kind === 'model' ? 'AI_AGENT' : actor.kind === 'system' ? 'SYSTEM' : assisted ? 'AI_AGENT_ASSISTED' : 'HUMAN';
+  o.events.push({ seq: o.events.length + 1, at, actor, type, from, to: o.status, attribution, detail: assisted && o.draftedBy ? { ...detail, draftedBy: `${o.draftedBy.provider}/${o.draftedBy.model}` } : detail });
+}
