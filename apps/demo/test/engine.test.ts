@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DemoRun, PLACES, SCENARIOS, attackResults, type PlaceKey } from '../src/engine.ts';
+import { DemoRun, PLACES, SCENARIOS, attackResults, staged, type PlaceKey } from '../src/engine.ts';
 
 const start = async (place: PlaceKey, id: string) => { const r = new DemoRun(place); r.load(SCENARIOS[place].find((s) => s.id === id)!); await r.read(); return r; };
 const confirmed = async (place: PlaceKey, id: string) => { const r = await start(place, id); r.fillTruthfully(); r.confirm(); return r; };
@@ -34,3 +34,12 @@ test('faults: repaired, stripped, or left to a person, and never a decision', as
 });
 test('after a failed reading a person can still type the facts in', async () => { const r = new DemoRun('GB'); r.load(SCENARIOS.GB[0]!); r.fault = 'timeout'; await r.read(); assert.equal(r.form.length, 1); r.fillTruthfully(); r.confirm(); assert.equal(r.offer!.status, 'ON_HOLD'); });
 test('every attempt to get past the rules is refused by the real workflow', () => { const a = attackResults(); assert.ok(a.length >= 6); for (const x of a) assert.equal(x.refused, true, x.id); assert.ok(a.every((x) => x.statusAfter === 'BLOCKED' || x.statusAfter === 'ON_HOLD')); });
+test('a run survives being saved and put back', async () => { const r = await confirmed('EG', 'good'); r.act({ type: 'approve' }, 'dispatcher'); const b = DemoRun.restore(JSON.parse(JSON.stringify(r.save()))); assert.deepEqual(b.save(), r.save()); assert.ok(b.act({ type: 'charityRespond', answer: 'accept_all' }, 'charity').ok); });
+test('the dashboard starts with offers from every city in every kind of state, each made by the real workflow', async () => {
+  const b = await staged(); const by = (s: string) => b.filter((r) => r.offer!.status === s).length;
+  assert.equal(new Set(b.map((r) => r.offer!.id)).size, b.length);
+  for (const s of ['IN_REVIEW', 'ON_HOLD', 'BLOCKED', 'NEEDS_INFO', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED']) assert.ok(by(s) > 0, s);
+  for (const p of Object.keys(PLACES)) assert.ok(b.some((r) => r.place.key === p), p);
+  for (const r of b) if (['OFFERED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED'].includes(r.offer!.status)) { assert.equal(r.offer!.ruleReport!.decision, 'ALLOW'); assert.ok(r.offer!.approval); }
+});
+test('a saved run keeps its own bakery and number', () => { const r = new DemoRun('GB', 1, 77); assert.notEqual(r.place.donor.en, PLACES.GB.donor.en); r.load(SCENARIOS.GB[0]!); const b = DemoRun.restore(r.save()); assert.equal(b.place.donor.en, r.place.donor.en); assert.equal(b.no, 77); });

@@ -1,0 +1,63 @@
+import type { Status } from '@frd/domain';
+import type { Report } from '../../../evals/suite.ts';
+import { PLACES, type DemoRun, type PlaceKey } from './engine.ts';
+import { docket } from './docket.ts';
+import { SITE } from './site-strings.ts';
+import { button, DECISION_ICON, esc, Fmt, icon, type Ui } from './view.ts';
+import { workspace } from './workspace.ts';
+
+type Group = 'needs' | 'moving' | 'closed';
+const GROUP: Record<Status, Group> = { CAPTURED: 'needs', NEEDS_INFO: 'needs', READ_BACK: 'needs', ON_HOLD: 'needs', IN_REVIEW: 'needs', OFFERED: 'moving', ACCEPTED: 'moving', CLAIMED: 'moving', PICKED_UP: 'moving', BLOCKED: 'closed', DECLINED: 'closed', RECEIVED: 'closed', REJECTED: 'closed', EXPIRED: 'closed', CANCELLED: 'closed' };
+/** Approvals first, then holds, then what waits for the baker. */
+const FIRST: Partial<Record<Status, number>> = { IN_REVIEW: 0, ON_HOLD: 1, OFFERED: 2, ACCEPTED: 3 };
+const SHOWS: Status[] = ['IN_REVIEW', 'ON_HOLD', 'BLOCKED'];
+
+/** The dispatcher's screen. It holds the same run objects as the walkthrough, so an action here is an action there. */
+export function deskPage(ui: Ui, board: readonly DemoRun[], city: PlaceKey | 'all', rep: Report): string {
+  const d = SITE[ui.lang].desk, page = new Fmt(ui), all = board.filter((r) => r.offer && (city === 'all' || r.place.key === city));
+  const fmt = (r: DemoRun) => new Fmt({ lang: ui.lang, run: r }), rank = (r: DemoRun) => FIRST[r.offer!.status] ?? 5;
+  const row = (r: DemoRun) => {
+    const f = fmt(r), o = r.offer!, lines = o.confirmedBy ? o.lines : r.form, dec = o.ruleReport?.decision;
+    return `<li><button type="button" class="offer" data-act="pick" data-arg="${r.no}" aria-pressed="${r === ui.run}">
+      <span class="no">${f.digits(String(r.no))}</span><span class="what"><strong>${lines.map((l) => esc(f.item(l) + (l.quantity === null ? '' : f.sep + f.amount(l)))).join('<br>')}</strong></span>
+      <span class="where">${esc(r.place.donor[ui.lang])}<span class="note">${esc(r.place.city[ui.lang])}${f.sep}${f.time(r.now)}</span></span>
+      <span class="state ${o.status === 'NEEDS_INFO' || !dec ? '' : dec.toLowerCase()}">${icon(dec ? DECISION_ICON[dec] : 'message')}${d.status[o.status]}</span></button></li>`;
+  };
+  const group = (g: Group) => { const xs = all.filter((r) => GROUP[r.offer!.status] === g).sort((a, b) => rank(a) - rank(b)); return `<section aria-labelledby="g-${g}"><h2 id="g-${g}">${d.groups[g]} <span class="note">${page.n(xs.length)}</span></h2>${xs.length === 0 ? `<p class="none">${d.empty}</p>` : `<ul>${xs.map(row).join('')}</ul>`}</section>`; };
+  const cities: [PlaceKey | 'all', string][] = [['all', d.all], ...(Object.keys(PLACES) as PlaceKey[]).map((k) => [k, PLACES[k].city[ui.lang]] as [PlaceKey, string])];
+  return `<section class="deskpage"><header class="intro"><div><h1>${d.title}</h1><p class="lead">${d.lead}</p><p class="new">${button('new', d.add, 'quiet', 'message')}</p></div>
+      <div class="cities" role="group" aria-label="${d.city}">${cities.map(([k, t]) => `<button type="button" data-act="city" data-arg="${k}" aria-pressed="${k === city}"><strong>${esc(t)}</strong></button>`).join('')}</div></header>
+    <div class="queue"><div class="lists">${group('needs')}${group('moving')}${group('closed')}</div>${detail(ui)}</div>
+    <section class="runs"><h2>${d.moving}</h2>${runs(all.filter((r) => ['CLAIMED', 'PICKED_UP', 'ACCEPTED', 'OFFERED'].includes(r.offer!.status)), ui)}</section>
+    ${numbers(ui, board, rep, page)}</section>`;
+}
+function detail(ui: Ui): string {
+  const d = SITE[ui.lang].desk, o = ui.run.offer;
+  if (!o) return '';
+  const own = SHOWS.includes(o.status) && !ui.editing;
+  return `<aside id="picked" aria-label="${d.choose}"><a class="link back" href="#dashboard" data-skip="g-needs">${d.back}</a>
+    ${own ? workspace({ ...ui, sent: true }) : `<section class="work" id="work"><h2 id="work-h" tabindex="-1">${d.status[o.status]}</h2><p>${d.waitingFor}</p></section>`}
+    <div class="actions">${button('walk', d.open)}</div>${docket(ui)}</aside>`;
+}
+/** One bar per run, from now to the charity's closing time, with the pickup and the arrival marked. */
+function runs(xs: DemoRun[], ui: Ui): string {
+  const d = SITE[ui.lang].desk;
+  if (xs.length === 0) return `<p class="none">${d.movingEmpty}</p>`;
+  return `<ul>${xs.map((r) => {
+    const f = new Fmt({ lang: ui.lang, run: r }), { s } = f, p = r.context().plan, o = r.offer!, picked = o.status === 'PICKED_UP';
+    const from = Date.parse(r.now), to = Date.parse(p.receiverClosesAt!), at = (iso: string) => Math.max(0, Math.min(100, (100 * (Date.parse(iso) - from)) / (to - from))).toFixed(1);
+    const arrive = picked ? new Date(from + Date.parse(p.dropoffAt) - Date.parse(p.pickupAt)).toISOString() : p.dropoffAt;
+    return `<li><div><strong>${esc(r.place.donor[ui.lang])}</strong><span class="note">${d.status[o.status]}</span></div>
+      <div class="bar" aria-hidden="true"><i style="inset-inline-start:0;width:${at(arrive)}%"></i>${picked ? '' : `<b style="inset-inline-start:${at(p.pickupAt)}%"></b>`}<b class="end" style="inset-inline-start:${at(arrive)}%"></b></div>
+      <p>${picked ? '' : `${s.pickup} <time>${f.time(p.pickupAt)}</time>${f.sep}`}${s.dropoff} <time>${f.time(arrive)}</time>${f.sep}${s.closes} <time>${f.time(p.receiverClosesAt!)}</time></p></li>`;
+  }).join('')}</ul>`;
+}
+function numbers(ui: Ui, board: readonly DemoRun[], rep: Report, f: Fmt): string {
+  const d = SITE[ui.lang].desk, sum = (xs: readonly DemoRun[]) => xs.reduce((n, r) => n + (r.trace?.totalCostMicroUsd ?? 0), 0);
+  const line = (name: string, xs: readonly DemoRun[], tag = 'td') => { const count = (x: string) => xs.filter((r) => r.offer?.ruleReport?.decision === x).length; return `<tr class="${tag === 'th' ? 'sum' : ''}"><th scope="row">${name}</th><td>${f.n(xs.length)}</td>${(['ALLOW', 'HOLD', 'BLOCK'] as const).map((k) => `<td>${f.n(count(k))}</td>`).join('')}<td>${f.n(sum(xs))}</td></tr>`; };
+  const offers = board.filter((r) => r.trace), met = rep.metrics.all.filter((m) => m.pass).length;
+  return `<section class="numbers"><h2>${d.numbers}</h2><div class="scroll" tabindex="0" role="region" aria-label="${d.numbers}"><table><thead><tr><th scope="col">${d.place}</th><th scope="col">${d.offers}</th>${(['ALLOW', 'HOLD', 'BLOCK'] as const).map((k) => `<th scope="col">${f.s.decision[k]}</th>`).join('')}<th scope="col">${d.cost}</th></tr></thead><tbody>
+    ${(Object.keys(PLACES) as PlaceKey[]).map((k) => line(esc(PLACES[k].city[ui.lang]), offers.filter((r) => r.place.key === k))).join('')}${line(d.total, offers, 'th')}</tbody></table></div>
+    <p class="note">${f.s.trace.simulated}. ${d.perOffer}: ${f.n(Math.round(sum(offers) / Math.max(1, offers.length)))} ${f.s.trace.micro}.</p>
+    <p>${d.tests}: ${d.testsMet(f.n(met), f.n(rep.metrics.all.length))}. <a class="link" href="#results">${SITE[ui.lang].allResults}</a></p></section>`;
+}
