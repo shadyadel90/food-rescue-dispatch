@@ -25,7 +25,7 @@ A country in the European Union already has a pack. It needs step 1, and steps 4
 3. Add the pack's words to `apps/demo/src/strings.ts`, in both languages: its name under `packs`, its open points under `open`, and any new note. **The Rules view breaks without them, and the type check does not notice.** The browser tests do.
 4. If dates there are written month first, change `reconcile.ts`, which does that for the US only.
 5. For eval cases, add the country to `evals/cases.ts` and `PLACE` in `evals/suite.ts`. Write at least three cases.
-6. To show it in the demo and the API's demo logins, add it to `PLACES` in `apps/demo/src/engine.ts` and to `apps/api/src/seed.ts`.
+6. To show it in the demo, add it to `PLACES` in `apps/demo/src/engine.ts`. For the API's logins and sample data, add it to `apps/api/src/seed.ts` and `sample.ts`.
 7. Have a qualified person in that country approve the pack before any real food moves.
 
 A language other than Arabic or English is more work: the reading schema, the offline reader, `reasons.ts` and every string file know only those two.

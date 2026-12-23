@@ -13,8 +13,15 @@ test('printed dates in Arabic digits, English and the US order', () => {
   assert.deepEqual(parsePrintedDate('BEST BEFORE 24 DEC 2026', 'GB'), { kind: 'best_before', date: '2026-12-24' });
   assert.deepEqual(parsePrintedDate('USE BY 04/03/2027', 'GB'), { kind: 'use_by', date: '2027-03-04' });
   assert.deepEqual(parsePrintedDate('USE BY 04/03/2027', 'US'), { kind: 'use_by', date: '2027-04-03' });
+  assert.deepEqual(parsePrintedDate('USE BY 2026-12-22', 'GB'), { kind: 'use_by', date: '2026-12-22' }); assert.deepEqual(parsePrintedDate('USE BY 2026-12-22', 'US'), { kind: 'use_by', date: '2026-12-22' });
   assert.equal(parsePrintedDate('BEST BEFORE 31/02/2027', 'GB'), null);
   assert.equal(parsePrintedDate('فينو سادة', 'EG'), null);
+});
+test('a label that was seen but not understood is held for a person, never taken as no label', () => {
+  for (const labels of [['USE BY 22 Dez 2026'], ['USE BY'], ['USE BY 24/12/2026', 'smudged 2/']]) {
+    const d = reconcile(ex([line()]), labels.map((text, i) => photo({ photoId: `p${i}`, kind: 'label', text })), cap);
+    assert.deepEqual(d.lines[0]!.printedDate, { kind: 'unreadable', date: null }); assert.ok(d.warnings.some((w) => w.code === 'label_unreadable'));
+  }
 });
 test('a bake time needs both a day and an hour', () => {
   assert.equal(resolveBakeTime('today', 6, 0, cap.capturedAt, cap.timeZone).at, '2026-12-23T04:00:00.000Z');

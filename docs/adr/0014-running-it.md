@@ -4,7 +4,7 @@
 
 ## Why a decision was needed
 
-`npm run api:dev` makes a database, uses the owner's login and prints the password. That is right for a laptop and wrong anywhere else.
+`npm run app` makes a database, uses the owner's login and prints the password. That is right for a laptop and wrong anywhere else.
 
 ## Decision
 

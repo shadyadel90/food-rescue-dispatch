@@ -18,7 +18,9 @@ npm install
 npm run demo        # http://localhost:4173
 npm test            # types, boundaries, unit, database and browser tests
 npm run evals       # exits with 1 on purpose, see below
-npm run api:dev     # HTTP API on a throwaway Postgres, prints demo logins
+npm run app         # the API on a throwaway Postgres with sample data, prints the logins
+npm run seed:demo   # makes the sample data, prints what is in it, then deletes it
+npm run up          # the API and Postgres 16 in containers, and keeps the data
 ```
 
 No key is needed. Without one, an offline keyword reader takes the place of a model and every screen says so. To use a model, copy `.env.example` and follow the [runbook](docs/handoffs/runbook.md).

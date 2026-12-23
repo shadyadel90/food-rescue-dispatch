@@ -14,7 +14,7 @@ export const US_PACK: PolicyPack = {
     { label: 'FDA, sesame as the ninth major food allergen', url: 'https://www.fda.gov/food/food-allergies/faster-act-sesame-ninth-major-food-allergen', supports: 'The list of nine allergens', checkedOn: '2026-12-23' },
   ],
   unconfirmed: [
-    'Texas and Austin health rules were not checked.',
+    'Texas and Austin pages were read for docs/country-notes.md, in part as unofficial copies.',
     'Blocking after a use by date, and holding after best before, are demo choices.',
     'The Act also covers some direct donations by businesses. The nonprofit check is a stricter demo choice.',
   ],

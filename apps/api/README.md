@@ -1,6 +1,6 @@
 # API
 
-`npm run api:dev` starts a throwaway Postgres, creates demo people and prints their logins and password. It listens on this machine only. `npm run up` starts the API and Postgres 16 in containers and keeps the data.
+`npm run app` starts a throwaway Postgres, creates demo people and prints their logins and password. It listens on this machine only. `npm run up` starts the API and Postgres 16 in containers and keeps the data.
 
 | Request | Who | What it does |
 |---|---|---|

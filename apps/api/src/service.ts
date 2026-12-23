@@ -43,7 +43,7 @@ export class OfferService {
     const first = await withScope(this.#p.app, s, async (c) => {
       const site = await this.#site(c);
       const o = createOffer({ id: randomUUID(), clientKey: input.clientKey, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: s.orgPath, donorId: site.donor.id, receiverId: site.receiver.id, timeZone: site.time_zone, capturedAt, pickupWindowEnd: null });
-      const r = await c.query('INSERT INTO offers (id, tenant_id, region_id, country_code, org_path, client_key, status, state, due_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (tenant_id, client_key) DO NOTHING', [o.id, ...scopeValues(s), s.orgPath, o.clientKey, o.status, o, dueNext(o)?.at ?? null]);
+      const r = await c.query('INSERT INTO offers (id, tenant_id, region_id, country_code, org_path, client_key, status, state, due_at, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (tenant_id, client_key) DO NOTHING', [o.id, ...scopeValues(s), s.orgPath, o.clientKey, o.status, o, dueNext(o)?.at ?? null, capturedAt]);
       if (r.rowCount === 1) return { created: true, offer: o };
       return { created: false, offer: (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE client_key = $1', [input.clientKey])).rows[0]?.state ?? null };
     });

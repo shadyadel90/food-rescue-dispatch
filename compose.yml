@@ -18,6 +18,7 @@ services:
       FRD_ADMIN_DATABASE_URL: postgres://frd_owner:${FRD_OWNER_PASSWORD}@db:5432/frd
       FRD_LOGIN_PASSWORD: ${FRD_LOGIN_PASSWORD:?run npm run up}
       FRD_DEMO_PASSWORD: ${FRD_DEMO_PASSWORD:-}
+      FRD_SECRET: ${FRD_SECRET}
     depends_on: { db: { condition: service_healthy } }
   api:
     image: food-rescue-dispatch
