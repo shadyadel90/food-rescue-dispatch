@@ -6,8 +6,8 @@
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 163 |
-| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 41 |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 168 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 43 |
 | `npm run test:e2e` | The built page in Chromium, on two screen sizes and in two languages | 28 |
 | `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
 
@@ -39,6 +39,8 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | A model cannot confirm, approve or dispatch | `workflow.test.ts`: `the model can only record an extraction or raise a warning`. `safety-locks.test.ts`: `the model role can add a reading and a cost…` |
 | Nobody can skip a rule | `rules.test.ts`: `there is no override input`. `api.test.ts`: `no request can override a BLOCK or a HOLD`. In the browser: `every attempt to get past the rules is refused on screen` |
 | Approval uses the rules as they stand now | `workflow.test.ts`: `approval runs the rules again`. `api.test.ts`: `an approval too late in the day is refused by the clock` |
+| Damage at the door stops the pickup | `workflow.test.ts`: `damage at the door stops the pickup even when another line…`. `api.test.ts`: `damage found at the door is recorded…` |
+| Calls at the same moment stay inside the daily limit | `gateway.test.ts` and `api.test.ts`: `… cannot pass the daily limit together` |
 | Changed facts need a new approval | `safety-locks.test.ts`: `facts changed after the approval need a new approval, at every later step` |
 | A spent budget never looks like a pass | `evals/suite.test.ts`: `a run that reaches its budget stops with no report…` |
 | One group never sees another's offers | `isolation.test.ts`, eleven of its 13 tests |
