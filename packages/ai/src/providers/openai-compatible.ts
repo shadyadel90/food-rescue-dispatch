@@ -1,7 +1,7 @@
 import type { Price } from '../meter.ts';
 import { repairMessage } from '../prompt.ts';
 import { forProvider } from '../schema.ts';
-import { ProviderError, type Provider, type ProviderReply, type ProviderRequest } from '../types.ts';
+import { httpFailure, ProviderError, type Provider, type ProviderReply, type ProviderRequest } from '../types.ts';
 
 interface ChatReply { choices?: { finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
 
@@ -27,7 +27,7 @@ export class OpenAICompatibleProvider implements Provider {
     } catch (e) {
       throw (e as Error).name === 'AbortError' ? new ProviderError('timeout', 'The provider took too long') : new ProviderError('network', 'Could not reach the provider');
     }
-    if (!res.ok) throw new ProviderError('http', `The provider answered ${res.status}`);
+    if (!res.ok) throw new ProviderError(httpFailure(res.status), `The provider answered ${res.status}`);
     const body = (await res.json()) as ChatReply;
     const c = body.choices?.[0];
     if (c?.message?.refusal) throw new ProviderError('refusal', 'The provider declined');

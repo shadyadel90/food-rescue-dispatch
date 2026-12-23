@@ -7,19 +7,22 @@ export function costMicroUsd(u: { inputTokens: number; outputTokens: number }, p
 
 export interface QuotaLimits { maxCallsPerDay: number; maxMicroUsdPerDay: number }
 export interface QuotaUsage { calls: number; microUsd: number }
+/** `used` is what was booked before this call. `settle` replaces the worst case with the real cost. */
+export interface Booking { ok: boolean; used: QuotaUsage; limits: QuotaLimits; settle(microUsd: number): Promise<void> }
 export interface QuotaStore {
-  limits(tenantId: string): Promise<QuotaLimits>;
   usage(tenantId: string, day: string): Promise<QuotaUsage>;
-  add(tenantId: string, day: string, microUsd: number): Promise<void>;
+  /** Books one call at its worst-case cost before it is made, so calls at the same moment cannot pass the limit together. */
+  book(tenantId: string, day: string, worstCaseMicroUsd: number): Promise<Booking>;
 }
+export const fits = (used: QuotaUsage, limits: QuotaLimits, microUsd: number): boolean => used.calls < limits.maxCallsPerDay && used.microUsd + microUsd <= limits.maxMicroUsdPerDay;
 export class MemoryQuotaStore implements QuotaStore {
   readonly #limits: QuotaLimits;
   readonly #used = new Map<string, QuotaUsage>();
   constructor(limits: QuotaLimits) { this.#limits = limits; }
-  async limits() { return this.#limits; }
   async usage(tenantId: string, day: string) { return this.#used.get(`${tenantId}|${day}`) ?? { calls: 0, microUsd: 0 }; }
-  async add(tenantId: string, day: string, microUsd: number) {
-    const u = await this.usage(tenantId, day);
-    this.#used.set(`${tenantId}|${day}`, { calls: u.calls + 1, microUsd: u.microUsd + microUsd });
+  async book(tenantId: string, day: string, worst: number): Promise<Booking> {
+    const key = `${tenantId}|${day}`, used = this.#used.get(key) ?? { calls: 0, microUsd: 0 }, ok = fits(used, this.#limits, worst); // no await between reading and writing
+    if (ok) this.#used.set(key, { calls: used.calls + 1, microUsd: used.microUsd + worst });
+    return { ok, used, limits: this.#limits, settle: async (cost) => { const now = this.#used.get(key)!; this.#used.set(key, { ...now, microUsd: now.microUsd - worst + cost }); } };
   }
 }
