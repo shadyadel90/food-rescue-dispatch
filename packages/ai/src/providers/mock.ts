@@ -1,5 +1,5 @@
 import { parseOffline } from '../offline-reader.ts';
-import { ProviderError, type Provider, type ProviderReply, type ProviderRequest } from '../types.ts';
+import { httpFailure, ProviderError, type Provider, type ProviderReply, type ProviderRequest } from '../types.ts';
 
 export type MockFault = 'broken_json' | 'smuggled_decision' | 'invented_allergens' | 'always_broken' | 'timeout';
 
