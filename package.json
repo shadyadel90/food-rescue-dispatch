@@ -14,8 +14,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "check:boundaries": "node scripts/check-boundaries.ts",
     "test:unit": "node --test \"packages/{domain,ai,platform}/test/*.test.ts\" \"apps/demo/test/*.test.ts\" \"scripts/*.test.ts\"",
+    "test:e2e": "node --test apps/demo/e2e/demo.e2e.ts",
     "test:db": "node scripts/with-postgres.ts node --test --test-concurrency=1 \"packages/db/test/*.test.ts\" \"apps/api/test/*.test.ts\"",
-    "test": "npm run typecheck && npm run check:boundaries && npm run test:unit && npm run test:db",
+    "test": "npm run typecheck && npm run check:boundaries && npm run test:unit && npm run test:db && npm run test:e2e",
     "evals": "node evals/run.ts",
     "demo:build": "node apps/demo/build.ts",
     "demo": "node apps/demo/build.ts --serve",
@@ -25,10 +26,13 @@
     "@fontsource-variable/readex-pro": "^5.3.1",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@sparticuz/chromium": "^158.0.1",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "lucide-static": "^1.96.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.1.2"
   }
 }

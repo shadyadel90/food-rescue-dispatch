@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-23T12:33:29.061Z",
+ "generatedAt": "2026-12-23T12:47:37.198Z",
  "reader": {
   "mode": "mock",
   "providers": [
@@ -255,8 +255,8 @@
   }
  },
  "costMicroUsd": {
-  "total": 66396,
-  "mean": 1383,
+  "total": 66441,
+  "mean": 1384,
   "simulated": true
  },
  "results": [
@@ -909,7 +909,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1434,
+   "microUsd": 1449,
    "failed": false
   },
   {
@@ -1243,7 +1243,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1403,
+   "microUsd": 1408,
    "failed": false
   },
   {
@@ -1448,7 +1448,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1407,
+   "microUsd": 1412,
    "failed": false
   },
   {
@@ -1782,7 +1782,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 2332,
+   "microUsd": 2337,
    "failed": false
   },
   {
@@ -1823,7 +1823,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1412,
+   "microUsd": 1417,
    "failed": false
   },
   {
@@ -1987,7 +1987,7 @@
    },
    "flagged": 1,
    "mode": "mock",
-   "microUsd": 1463,
+   "microUsd": 1473,
    "failed": false
   },
   {

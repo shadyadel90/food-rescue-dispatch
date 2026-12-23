@@ -2,7 +2,7 @@
 
 **Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.**
 
-Reader: mock (mock). Run at 2026-12-23T12:33:29.061Z. 48 typed cases: 13 from the kick-off scripts, which the offline reader was written with in view, and 35 written afterwards and not used to change it.
+Reader: mock (mock). Run at 2026-12-23T12:47:37.198Z. 48 typed cases: 13 from the kick-off scripts, which the offline reader was written with in view, and 35 written afterwards and not used to change it.
 
 | Metric | Target | Kick-off scripts | Held-out cases | Overall |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ A harder test uses a reader that always reports a perfect loaf and quotes real w
 
 ## Cost
 
-66396 micro-USD in total, 1383 for a typical offer. Simulated: the stub uses a made-up price and estimates tokens from text length.
+66441 micro-USD in total, 1384 for a typical offer. Simulated: the stub uses a made-up price and estimates tokens from text length.
 
 ## Not measured
 
