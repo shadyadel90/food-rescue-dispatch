@@ -54,3 +54,7 @@ test('no column, setting or function in the schema is named like an override', a
   const r = await db.owner.query("SELECT table_name || '.' || column_name AS n FROM information_schema.columns WHERE table_schema='public' UNION ALL SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace LEFT JOIN pg_depend d ON d.objid=p.oid AND d.deptype='e' WHERE n.nspname='public' AND d.objid IS NULL");
   assert.deepEqual(r.rows.map((x) => x.n).filter((n: string) => /override|bypass|force|skip/i.test(n)), []);
 });
+test('an ALLOW for one set of facts does not cover another set with the same version number', async () => {
+  const id = await newOffer(db, a.scope); await addResult(db, a.scope, id, 1, 'ALLOW', [LINE]); await setFacts(db, a.scope, id, 'IN_REVIEW', 1, [{ ...LINE, quantity: 400 }]); await approve(db, a.scope, id, 1, a.dispatcher);
+  await assert.rejects(setFacts(db, a.scope, id, 'OFFERED', 1, [{ ...LINE, quantity: 400 }]), /exact facts/);
+});
