@@ -21,7 +21,7 @@ before(async () => {
 after(async () => { close(); await db.close(); });
 
 const DOWN: Provider = { id: 'down', model: 'x', mode: 'live', price: { inputMicroUsdPerMTok: 1, outputMicroUsdPerMTok: 1 }, complete: async () => { throw new ProviderError('timeout', 'x'); } };
-type Place = 'EG' | 'GB' | 'US' | 'EG2';
+type Place = 'EG' | 'GB' | 'DE' | 'US' | 'EG2';
 const call = async (method: string, path: string, token: string | null, body?: unknown) => { const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) }); return { status: r.status, body: await r.json() as any }; };
 const tokens = new Map<string, string>();
 const as = async (place: Place, role: string) => { const k = `${place}-${role}`; if (!tokens.has(k)) { const d = demo[place]; const r = await call('POST', '/v1/sessions', null, { tenantId: d.tenantId, regionId: d.regionId, countryCode: d.countryCode, login: `${role}-${place.toLowerCase()}`, password: 'demo-password' }); assert.equal(r.status, 201, JSON.stringify(r.body)); tokens.set(k, r.body.token); } return tokens.get(k)!; };
@@ -159,6 +159,42 @@ test('each request leaves one line with its trace id, and nothing a person typed
   assert.deepEqual(seen.map((l) => [l.method, l.route, l.status]), [['POST', 'POST /v1/offers', 201], ['GET', 'GET /v1/offers/:id', 200], ['GET', 'unmatched', 404], ['GET', 'unmatched', 401]]);
   assert.equal(seen[0].trace_id, trace); assert.equal(seen[1].offer_id, o.id); assert.equal(seen[1].tenant_id, demo.EG.tenantId); assert.equal(seen[1].role, 'donor');
   assert.doesNotMatch(lines.join('\n'), /رغيف|0100123|mona|abc|donor-eg|password/);
+});
+test('people sign in with the short name of their branch, and a wrong branch reads like a wrong password', async () => {
+  const inn = (branch: string, login: string, password = 'demo-password') => call('POST', '/v1/sessions', null, { branch, login, password });
+  const r = await inn(' Alexandria', 'Donor-EG '); assert.equal(r.status, 201); const me = (await call('GET', '/v1/me', r.body.token)).body;
+  assert.equal(me.role, 'donor'); assert.equal(me.country, 'EG'); assert.equal(me.place.timeZone, 'Africa/Cairo'); assert.equal(me.place.receiver, 'جمعية المائدة'); assert.ok(me.place.meters > 0);
+  for (const [b, l, p] of [['nowhere', 'donor-eg'], ['london', 'donor-eg'], ['alexandria', 'nobody'], ['alexandria', 'donor-eg', 'wrong']] as const) assert.deepEqual(await inn(b, l, p), { status: 401, body: { error: 'sign_in_failed' } });
+});
+test('ten wrong passwords close a login for a while, and only that one', async () => {
+  const inn = (login: string, password: string) => call('POST', '/v1/sessions', null, { branch: 'berlin', login, password });
+  for (let i = 0; i < 10; i++) assert.equal((await inn('charity-de', 'wrong')).status, 401);
+  assert.equal((await inn('charity-de', 'demo-password')).status, 429); assert.equal((await inn('donor-de', 'demo-password')).status, 201);
+  try { clock = NOW + 16 * 60_000; assert.equal((await inn('charity-de', 'demo-password')).status, 201); } finally { clock = NOW; }
+});
+test('each role lists only what it needs, page by page', async () => {
+  const id = (await offer('GB', '20 plain rolls, baked at 6am today, wrapped')).body.offer.id, list = async (role: string, more = '') => (await call('GET', `/v1/offers${more}`, await as('GB', role))).body as { offers: { id: string; status: string; events: unknown[] }[]; next: string | null };
+  const has = async (role: string, x: string) => (await list(role)).offers.some((o) => o.id === x);
+  assert.deepEqual(await Promise.all(['donor', 'dispatcher', 'admin', 'charity', 'volunteer'].map((r) => has(r, id))), [true, true, true, false, false]);
+  for (const role of ['charity', 'volunteer']) { assert.equal((await call('GET', `/v1/offers/${id}`, await as('GB', role))).status, 404); const r = await cmd('GB', role, id, { type: 'cancel' }); assert.equal(r.status, 403); assert.equal(r.body.offer, undefined); }
+  const run = await claimed('GB'); assert.equal((await status('GB', run)), 'ACCEPTED'); assert.equal(await has('volunteer', run), true); await cmd('GB', 'volunteer', run, { type: 'claim' }); assert.equal(await has('volunteer', run), true); assert.equal(await has('volunteer2', run), false); assert.equal(await has('charity', run), true);
+  const late = await cmd('GB', 'volunteer2', run, { type: 'claim' }); assert.equal(late.body.error, 'already_claimed'); assert.equal(late.body.offer, undefined);
+  assert.deepEqual((await list('dispatcher')).offers.find((o) => o.id === run)!.events, []);
+  assert.equal((await call('GET', '/v1/offers?before=1;DROP', await as('GB', 'donor'))).status, 400);
+});
+test('a long list comes in pages, with nothing twice and nothing missing', async () => {
+  const t = await as('DE', 'donor'); for (let i = 0; i < 53; i++) { clock = NOW + Math.floor(i / 3) * 1000; await call('POST', '/v1/offers', t, { clientKey: randomUUID(), message: 'nine plain rolls', photos: [] }); } clock = NOW;
+  const a = (await call('GET', '/v1/offers', t)).body, b = (await call('GET', `/v1/offers?before=${a.next}`, t)).body;
+  assert.equal(a.offers.length, 50); assert.equal(b.offers.length, 3); assert.equal(b.next, null); assert.equal(new Set([...a.offers, ...b.offers].map((o: { id: string }) => o.id)).size, 53);
+});
+test('totals and the spreadsheet are for dispatchers and admins, and hold no names', async () => {
+  const get = (path: string, t: string) => fetch(base + path, { headers: { authorization: `Bearer ${t}` } });
+  for (const role of ['donor', 'volunteer', 'charity']) for (const p of ['/v1/totals', '/v1/offers.csv']) assert.equal((await get(p, await as('GB', role))).status, 403);
+  const t = await as('GB', 'dispatcher'), { totals } = await (await get('/v1/totals?days=2', t)).json() as { totals: { day: string; status: string; n: number }[] };
+  const n = (await db.owner.query("SELECT count(*)::int n FROM offers WHERE country_code = 'GB' AND state->'lines' <> '[]'")).rows[0].n; assert.ok(totals.reduce((s, x) => s + x.n, 0) >= n);
+  const r = await get('/v1/offers.csv?days=2', t), text = await r.text(); assert.match(r.headers.get('content-type')!, /text\/csv/); assert.match(r.headers.get('content-disposition')!, /offers-2-days\.csv/);
+  assert.ok(text.startsWith('day,offer,status') || text.startsWith('\uFEFFday,offer,status')); assert.ok(text.trim().split('\r\n').length > n, text.slice(0, 400)); assert.doesNotMatch(text, /Demo|Bakehouse|Pantry/);
+  assert.equal((await get('/v1/totals?days=9999', t)).status, 400);
 });
 test('quota is per tenant and is read from Postgres', async () => {
   const q = await call('GET', '/v1/quota', await as('EG', 'admin')); assert.equal(q.status, 200); assert.ok(q.body.used.calls > 0 && Number.isInteger(q.body.used.microUsd)); assert.equal(q.body.simulated, true);

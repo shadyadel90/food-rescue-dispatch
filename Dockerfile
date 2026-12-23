@@ -1,17 +1,27 @@
-# Node runs the TypeScript as it is, so there is no build stage for the API.
+# Node runs the API's TypeScript as it is. Only the web page needs a build.
+FROM node:22-alpine AS web
+WORKDIR /srv
+COPY package.json package-lock.json ./
+COPY packages packages
+COPY apps apps
+RUN npm ci --ignore-scripts && npm rebuild esbuild && node apps/web/build.ts
+
 FROM node:22-alpine
 ENV NODE_ENV=production
 WORKDIR /srv
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/demo/package.json apps/demo/
+COPY apps/web/package.json apps/web/
 COPY packages/ai/package.json packages/ai/
 COPY packages/db/package.json packages/db/
 COPY packages/domain/package.json packages/domain/
 COPY packages/platform/package.json packages/platform/
+COPY packages/ui/package.json packages/ui/
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY packages packages
 COPY apps/api apps/api
+COPY --from=web /srv/apps/web/dist apps/web/dist
 # The files stay owned by root, so the process cannot change its own code.
 USER node
 EXPOSE 8787

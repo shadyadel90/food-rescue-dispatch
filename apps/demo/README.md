@@ -13,10 +13,11 @@ npm run test:e2e     # drives the built page in Chromium
 | File | What it draws |
 |---|---|
 | `home.ts` | Website |
-| `workspace.ts`, `docket.ts`, `trace.ts` | Walkthrough, the paper docket and the reader's trace |
+| `workspace.ts`, `trace.ts` | Walkthrough and the reader's trace |
 | `desk.ts` | Dashboard |
 | `pages.ts` | Rule packs and test results |
-| `strings.ts`, `site-strings.ts` | Every word, in Arabic and English |
+
+The docket, the facts form, the styles and every word are in [packages/ui](../../packages/ui), because the web app uses them too.
 
 Anything a person typed goes through `esc` before it reaches the page.
 

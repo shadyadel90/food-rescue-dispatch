@@ -182,7 +182,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .docket header { display: flex; justify-content: space-between; align-items: baseline; padding-block-end: 10px; border-block-end: 2px solid var(--ink); }
 .docket header h2 { font-size: 1.125rem; font-weight: 600; }
 .docket header p { font-size: var(--size-s); font-variant-numeric: tabular-nums; }
-.docket dl { display: grid; grid-template-columns: 40% minmax(0, 1fr); font-size: var(--size-s); line-height: 1.55; padding-block: 8px; border-block-end: 1px solid var(--line); }
+.docket dl { display: grid; grid-template-columns: 40% minmax(0, 1fr); column-gap: 8px; font-size: var(--size-s); line-height: 1.55; padding-block: 8px; border-block-end: 1px solid var(--line); }
 .docket dt, .docket dd { padding-block: 3px; }
 .docket dt { color: var(--soft); font-size: var(--size-xs); padding-block-start: 5px; }
 .docket .none { padding-block: 28px; text-align: center; color: var(--soft); font-size: var(--size-s); border-block-end: 1px solid var(--line); }

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { gatewayFromEnv, limitsFromEnv } from '@frd/ai/node';
 import { migrate, poolFor } from '@frd/db';
+import { files } from '../../web/build.ts';
 import { createApp, sampleOffers, seedDemo } from './index.ts';
 
 /** Local use only, on a database that is deleted afterwards. It makes demo people and offers, and prints the password.
@@ -17,7 +18,16 @@ const pools = { app: poolFor(url, 'frd_app'), rules: poolFor(url, 'frd_rules'), 
 await sampleOffers({ owner, pools, demo, secret, now: now() });
 await owner.end();
 const gateway = gatewayFromEnv(), mode = gateway.providerIds;
-const app = createApp({ pools, secret, now, gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock' });
+const app = createApp({ web: await files(), pools, secret, now, gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock' });
 setInterval(() => { app.sweep().catch((e: unknown) => console.error('The timer failed', e)); }, 30_000).unref();
 const port = Number(process.env['PORT'] ?? 8787);
-app.listen(port, '127.0.0.1', () => { console.log(`API on http://127.0.0.1:${port}, reader: ${mode.join(', then ')}\nDemo password: ${password}\nLogins: donor-eg, dispatcher-eg, dispatcher2-eg, volunteer-eg, charity-eg, admin-eg, and the same with -gb, -de and -us\n${JSON.stringify(demo, null, 2)}`); });
+app.listen(port, '127.0.0.1', () => { console.log(`
+Open http://127.0.0.1:${port}   Password for everyone: ${password}
+
+Branch      Logins
+alexandria  donor-eg, dispatcher-eg, dispatcher2-eg, charity-eg, volunteer-eg, admin-eg
+london      the same with -gb
+berlin      the same with -de
+austin      the same with -us
+
+Reader: ${mode.join(', then ')}. The clock starts at 14:00 UTC. Ctrl+C stops it and deletes the data.`); });

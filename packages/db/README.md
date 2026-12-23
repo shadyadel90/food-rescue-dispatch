@@ -13,6 +13,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `007_timer_and_two_people.sql` | When an offer is due, a login for the timer, and two people for each approval |
 | `008_readiness.sql` | Lets the API see which migrations are in |
 | `009_second_review.sql` | Closes what a review found: no silent status change, no event in another person's name, a wiped chain is noticed |
+| `010_branch_codes.sql` | A short name for each branch, so that people can sign in |
 
 | Login | May write |
 |---|---|

@@ -1,4 +1,4 @@
-import { CATALOG, COUNTRY_PROFILES, formatDate, formatNumber, localParts, addDays, type Lang, type LineFacts, type Offer, type RuleReport, type Unit } from '@frd/domain';
+import { CATALOG, COUNTRY_PROFILES, formatDate, formatNumber, localParts, addDays, type Lang, type Extraction, type LineFacts, type Offer, type Question, type RuleReport, type Unit } from '@frd/domain';
 import bike from 'lucide-static/icons/bike.svg';
 import check from 'lucide-static/icons/check.svg';
 import chevron from 'lucide-static/icons/chevron-down.svg';
@@ -17,8 +17,7 @@ import scan from 'lucide-static/icons/scan-text.svg';
 import shield from 'lucide-static/icons/shield-check.svg';
 import store from 'lucide-static/icons/store.svg';
 import warn from 'lucide-static/icons/triangle-alert.svg';
-import type { DemoRun, PlaceKey } from './engine.ts';
-import { STRINGS, type Strings, type ViewId } from './strings.ts';
+import { STRINGS, type Strings } from './strings.ts';
 
 const ICONS = { bike, check, chevron, circleCheck, circlePause, circleX, clipboard, clock, hand, headset, message, phone, play, restart, scan, shield, store, warn };
 export type IconName = keyof typeof ICONS;
@@ -27,15 +26,20 @@ export const icon = (n: IconName, cls = ''): string => ICONS[n].replace(/<!--.*?
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const DECISION_ICON = { ALLOW: 'circleCheck', HOLD: 'circlePause', BLOCK: 'circleX' } as const;
 
-export interface Ui { view: ViewId; lang: Lang; run: DemoRun; sample: string; busy: boolean; error: string | null; tried: string[]; bread: Bread }
-export interface Bread { date: 'none' | 'use_by' | 'best_before' | 'unspecified'; hours: number; filling: string; nonprofit: 'yes' | 'unknown' }
+export type PlaceKey = 'EG' | 'GB' | 'DE' | 'US';
+/** What the shared parts need to know about an offer. The demo fills it from memory, and the app from the API. */
+export interface RunView {
+  readonly place: { key: PlaceKey; timeZone: string; donor: Record<Lang, string>; receiver: Record<Lang, string> };
+  readonly no: number | string; now: string; form: LineFacts[]; questions: Question[]; extraction: Extraction | null; offer: Offer | null; editing: boolean;
+}
+export interface Page { lang: Lang; run: RunView }
 
 const FEW_AR: Record<Unit, string> = { piece: 'قطع', box: 'علب', bag: 'أكياس', tray: 'صواني', kg: 'كجم' };
 
 /** Everything that depends on the language or the city, in one place. */
 export class Fmt {
   readonly s: Strings; readonly lang: Lang; readonly n: (x: number) => string; readonly c: (typeof CATALOG)[Lang]; readonly place: PlaceKey; readonly zone: string; readonly locale: string;
-  constructor(ui: Pick<Ui, 'lang' | 'run'>) {
+  constructor(ui: { lang: Lang; run: { place: { key: PlaceKey; timeZone: string } } }) {
     this.lang = ui.lang; this.s = STRINGS[ui.lang]; this.n = formatNumber(ui.lang); this.c = CATALOG[ui.lang]; this.place = ui.run.place.key; this.zone = ui.run.place.timeZone;
     this.locale = ui.lang === 'ar' ? 'ar-EG' : COUNTRY_PROFILES[this.place]!.defaultLocale === 'en-US' ? 'en-US' : 'en-GB';
   }

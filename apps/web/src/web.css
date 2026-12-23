@@ -1,0 +1,49 @@
+/* The app: a list of slips on one side, the open docket on the other. Everything else comes from @frd/ui. */
+.me { color: var(--soft); font-size: var(--size-s); }
+#net { background: var(--sink); border-inline-start: 4px solid var(--hold); max-width: 1136px; margin: 16px auto 0; padding: 12px 16px; font-size: var(--size-s); }
+input.text { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); }
+[dir='rtl'] input.text { text-align: right; }
+.sign { max-width: 380px; margin-block: 56px 72px; display: grid; gap: 20px; }
+.sign h1 { font-size: var(--size-l); } .sign .note { margin-block-start: 4px; }
+.sign button { margin-block-start: 4px; }
+.app { padding-block: 32px 56px; } .app > h1 { font-size: 1.75rem; }
+.split-view { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 56px; align-items: start; margin-block-start: 24px; }
+.split-view .lists { gap: 32px; }
+.compose { display: grid; gap: 12px; }
+.compose label { display: grid; gap: 2px; } .compose textarea { font-size: 1.0625rem; }
+.queued { display: flex; align-items: center; gap: 8px; color: var(--hold); font-size: var(--size-s); font-weight: 500; }
+.slip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 10px; margin-inline: -10px; border-block-start: 1px solid var(--line); color: inherit; text-decoration: none; font-size: var(--size-s); line-height: 1.5; }
+.slip .what { font-weight: 500; } .slip time { color: var(--soft); } .slip .state { grid-column: 1 / -1; align-items: center; } .slip .state .icon { margin: 0; }
+.slip .state:not(.allow, .hold, .block) { color: var(--soft); }
+.slip:hover { background: var(--sink); }
+.slip[aria-current] { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--accent); border-color: transparent; border-radius: 6px; }
+.closed summary { font-size: 1.125rem; font-weight: 600; }
+.picked { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 300px; gap: 24px 48px; align-items: start; }
+#picked { border: 0; padding: 0; } #picked .docket { margin: 0; } #picked .back { display: none; } #top [data-act='out'] { border-color: transparent; color: var(--soft); padding-inline: 8px; } .picked .work { grid-column: 1; } .picked .paper { grid-column: 2; grid-row: 1 / span 2; }
+.none-picked { padding-block: 40px; color: var(--soft); }
+.log { grid-column: 1; border-block-start: 1px solid var(--line); }
+.log li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 12px; padding-block: 6px; font-size: var(--size-s); }
+.ok, .stale { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ok { color: var(--allow); font-weight: 500; }
+.stale { background: var(--sink); padding: 8px 12px; border-radius: 6px; }
+.aside { border-block-start: 1px solid var(--line); padding-block-start: 12px; } .aside button { color: var(--soft); border-color: transparent; padding-inline: 0; } .aside button:hover { background: none; text-decoration: underline; }
+.sure { border-block-start: 1px solid var(--line); padding-block-start: 12px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; } .sure p { flex-basis: 100%; font-weight: 500; } .sure button:first-of-type { color: var(--block); border-color: currentColor; }
+.door-app { display: flex; flex-wrap: wrap; gap: 20px 32px; }
+.picked .phone { max-width: 260px; } .picked .facts, .picked .asks { grid-template-columns: minmax(0, 1fr); } .picked .passed ul { columns: 1; }
+.wait { padding-block: 48px 72px; } .wait h1 { font-size: 1.75rem; } .wait p { margin-block-start: 8px; }
+.ghosts { max-width: 340px; margin-block-start: 28px; display: grid; gap: 14px; } .ghosts i { height: 46px; background: var(--sink); border-radius: 6px; }
+.totals { border-block-start: 1px solid var(--line); margin-block-start: 48px; padding-block-start: 28px; }
+.totals header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; } .totals h2 { font-size: 1.125rem; font-weight: 600; }
+.totals table { margin-block-start: 12px; font-variant-numeric: tabular-nums; } .totals :is(td, th) { padding-block: 9px; } .totals tbody th { white-space: nowrap; }
+.totals td:nth-child(2) { width: 34%; } .bar-cell { display: flex; align-items: center; gap: 12px; padding-inline-end: 24px; } .count { min-width: 2ch; }
+.load { flex: 1; } .load i { display: block; height: 10px; background: color-mix(in oklab, var(--accent), var(--bg) 72%); } .load b { display: block; height: 100%; background: var(--accent); }
+
+@media (max-width: 1100px) { .picked { grid-template: none / minmax(0, 1fr); } .picked .paper { grid-column: 1; grid-row: auto; max-width: 400px; } .split-view { gap: 40px; } }
+@media (max-width: 760px) {
+  .split-view { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  /* One thing at a time: the list, or the offer. */
+  [data-picked='true'] .lists, [data-picked='true'] .totals, [data-picked='true'] .app > .lead { display: none; }
+  [data-picked='true'] .app > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .none-picked { display: none; } #picked .back { display: inline-flex; } .app { padding-block-start: 20px; } .split-view { margin-block-start: 16px; }
+  .totals td:nth-child(2) { width: auto; } .load { display: none; } .totals table { min-width: 560px; }
+  #net { margin-inline: 16px; } .sign { margin-block-start: 32px; max-width: none; }
+}

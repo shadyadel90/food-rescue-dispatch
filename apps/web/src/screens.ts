@@ -1,0 +1,148 @@
+import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
+import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, numberBox, readBackText, resolver, ruleRows, SITE, verdict, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import type { Me } from './api.ts';
+import { WORDS, type Words } from './words.ts';
+
+export interface State {
+  lang: Lang; me: Me | null; now: string; load: 'loading' | 'ready' | 'failed'; trace: string | null; offline: boolean; seenAt: string;
+  open: Offer[]; closed: Offer[]; next: string | null; totals: { day: string; status: Status; n: number }[] | null;
+  id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean;
+  door: { torn: boolean | null; spoil: boolean | null }; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
+}
+export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null };
+const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
+
+/** The colours of a result belong to offers where the result is the news. Later, the news is where the food is. */
+const DECIDED: Status[] = ['IN_REVIEW', 'ON_HOLD', 'BLOCKED'];
+const WHERE: Partial<Record<Status, IconName>> = { OFFERED: 'hand', ACCEPTED: 'clock', CLAIMED: 'store', PICKED_UP: 'bike', RECEIVED: 'check', DECLINED: 'circleX', REJECTED: 'circleX', EXPIRED: 'clock', CANCELLED: 'circleX' };
+
+/** Is this offer waiting for the person who is signed in? */
+export function isMine(o: Offer, role: Role, me: string): boolean {
+  switch (role) {
+    case 'donor': return [...DRAFT, 'ON_HOLD', 'CLAIMED'].includes(o.status);
+    case 'dispatcher': return ['IN_REVIEW', 'ON_HOLD'].includes(o.status) || (o.status === 'CLAIMED' && !!o.handover?.locked);
+    case 'charity': return o.status === 'OFFERED' || o.status === 'PICKED_UP';
+    case 'volunteer': return o.claim?.volunteerId === me && o.status === 'CLAIMED';
+    default: return false;
+  }
+}
+export function view(st: State, o: Offer): Page {
+  const p = st.me!.place, both = (x: string) => ({ ar: x, en: x });
+  return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(p.donor), receiver: both(p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };
+}
+const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
+const actions = (...xs: string[]) => `<div class="actions">${xs.join('')}</div>`;
+
+export function signIn(st: State, o: { branch: string; login: string }): string {
+  const w = WORDS[st.lang];
+  return `<form class="sign" id="sign" novalidate><h1>${w.signIn}</h1>
+    ${st.error ? `<p class="error" id="sign-error">${icon('warn')}${esc(st.error)}</p>` : st.note ? `<p>${esc(st.note)}</p>` : ''}
+    <div><label class="field" for="branch">${w.branch}</label><input id="branch" class="text" dir="ltr" autocomplete="organization" autocapitalize="none" spellcheck="false" aria-describedby="branch-hint" value="${esc(o.branch)}"><p class="note" id="branch-hint">${w.branchHint}</p></div>
+    <div><label class="field" for="login">${w.login}</label><input id="login" class="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(o.login)}"></div>
+    <div><label class="field" for="password">${w.password}</label><input id="password" class="text" dir="ltr" type="password" autocomplete="current-password"></div>
+    <button type="submit" class="main" ${st.busy ? 'disabled' : ''}>${w.signIn}</button></form>`;
+}
+export function top(st: State): string {
+  const w = WORDS[st.lang], f = STR(st);
+  return `<a class="skip" href="#main" data-skip>${f.skip}</a><span class="name">${f.name}</span>
+    ${st.me ? `<p class="me">${esc(st.me.role === 'donor' ? st.me.place.donor : st.me.role === 'charity' ? st.me.place.receiver : f.who[st.me.role])}</p>` : ''}
+    <div class="lang" role="group" aria-label="${f.language}"><button type="button" data-act="lang" data-arg="ar" lang="ar" aria-pressed="${st.lang === 'ar'}">العربية</button><button type="button" data-act="lang" data-arg="en" lang="en" aria-pressed="${st.lang === 'en'}">English</button></div>
+    ${st.me ? button('out', w.signOut) : ''}`;
+}
+const STR = (st: State) => new Fmt({ lang: st.lang, run: { place: { key: 'GB', timeZone: 'UTC' } } }).s;
+
+export function home(st: State): string {
+  const w = WORDS[st.lang], role = st.me!.role;
+  if (st.load === 'loading') return `<section class="wait" aria-busy="true"><h1>${w.title[role]}</h1><p>${w.loading}</p><div class="ghosts" aria-hidden="true">${'<i></i>'.repeat(4)}</div></section>`;
+  if (st.load === 'failed') return `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p>${actions(button('retry', w.retry, 'main', 'restart'))}${st.trace ? `<p class="note">${w.trace} <bdi>${esc(st.trace.slice(0, 12))}</bdi></p>` : ''}</section>`;
+  return `<section class="app"><h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${role === 'donor' ? compose(st, w) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
+}
+function compose(st: State, w: Words): string {
+  return `<section class="compose"><label for="message"><strong>${w.ask}</strong><span class="note" id="ask-hint">${w.askHint}</span></label>
+    <textarea id="message" rows="3" dir="auto" maxlength="2000" aria-describedby="ask-hint">${esc(st.draft)}</textarea>
+    ${st.queue.length > 0 ? `<p class="queued">${icon('clock')}${w.queued(new Intl.NumberFormat(st.lang === 'ar' ? 'ar-EG' : 'en').format(st.queue.length))}</p>` : ''}
+    <button type="button" class="main" data-act="submit" ${st.busy ? 'disabled' : ''}>${icon('message')}${st.busy && !st.id ? w.sending : w.send}</button></section>`;
+}
+function row(st: State, o: Offer): string {
+  const page = view(st, o), f = new Fmt(page), base = o.confirmedBy ? o.lines : o.draftLines, lines = o.charity ? base.filter((l) => o.charity!.quantities[l.lineId]) : base, d = o.ruleReport?.decision, words = SITE[st.lang].desk;
+  return `<li><a class="slip" href="#${o.id}" ${o.id === st.id ? 'aria-current="true"' : ''}><span class="what">${lines.length === 0 ? f.s.notKnown : lines.map((l) => esc(f.item(l) + (l.quantity === null ? '' : f.sep + f.amount(f.moved(o, l))))).join('<br>')}</span>
+    <time>${f.at(o.capturedAt, st.now)}</time><span class="state ${d && DECIDED.includes(o.status) ? d.toLowerCase() : ''}">${icon(d && DECIDED.includes(o.status) ? DECISION_ICON[d] : WHERE[o.status] ?? 'message')}${o.status === 'CLAIMED' && o.handover?.locked ? words.locked : words.status[o.status]}</span></a></li>`;
+}
+function lists(st: State, w: Words): string {
+  const { role, id } = st.me!, mine = st.open.filter((o) => isMine(o, role, id)), others = st.open.filter((o) => !isMine(o, role, id)), n = new Intl.NumberFormat(st.lang === 'ar' ? 'ar-EG' : 'en');
+  const group = (key: string, head: string, xs: Offer[], none: string) => `<section aria-labelledby="g-${key}"><h2 id="g-${key}" tabindex="-1">${head} <span class="note">${n.format(xs.length)}</span></h2>${xs.length === 0 ? `<p class="none">${none}</p>` : `<ul>${xs.map((o) => row(st, o)).join('')}</ul>`}</section>`;
+  return `${role === 'admin' ? '' : group('mine', w.groups[role].mine, mine, w.empty[role])}${group('others', w.groups[role].others, others, w.emptyOthers)}
+    <details class="closed" ${st.closed.some((o) => o.id === st.id) ? 'open' : ''}><summary>${w.closed}${icon('chevron')}</summary>${st.closed.length === 0 ? `<p class="none">${w.emptyClosed}</p>` : `<ul>${st.closed.map((o) => row(st, o)).join('')}</ul>${st.next ? button('older', w.more) : ''}`}</details>`;
+}
+function detail(st: State, w: Words): string {
+  const o = st.offer;
+  if (!o) return `<section class="picked none-picked"><p class="none">${w.pick}</p></section>`;
+  const page = view(st, o), f = new Fmt(page);
+  return `<section class="picked" id="picked" aria-labelledby="work-h"><a class="link back" href="#" data-act="back">${w.back}</a>
+    <div class="work" id="work">${st.stale ? `<p class="stale">${w.changed} ${button('fresh', w.show)}</p>` : ''}${st.error ? `<p class="error">${icon('warn')}${esc(st.error)}</p>` : st.note ? `<p class="ok">${icon('check')}${esc(st.note)}</p>` : ''}${body(st, o, page, f, w)}</div>
+    <div class="paper"><div id="docket">${docket(page)}</div></div>
+    ${o.events.length > 0 ? `<details class="log"><summary>${f.s.history}${icon('chevron')}</summary><ol>${o.events.map((e) => `<li><time>${f.at(e.at, st.now)}</time><span>${esc(f.s.events[e.type] ?? e.type)}</span><span class="note">${e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who[e.actor.kind]}</span></li>`).join('')}</ol></details>` : ''}</section>`;
+}
+const travelling = (o: Offer, f: Fmt) => { const ids = o.charity ? Object.keys(o.charity.quantities) : allowedLineIds(o); return o.lines.filter((l) => ids.includes(l.lineId)).map((l) => ({ l, max: o.charity?.quantities[l.lineId] ?? l.quantity!, text: `${f.item(l)}${f.sep}${f.amount({ ...l, quantity: o.charity?.quantities[l.lineId] ?? l.quantity })}` })); };
+const plan = (rows: [string, string][]) => `<dl class="plan">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+
+function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
+  const { role, id: me } = st.me!, { s } = f, desk = SITE[st.lang].desk, off = st.offline;
+  const wait = (text: string, more = '') => `${title(desk.status[o.status])}<p>${text}</p>${more}`;
+  const withdraw = role === 'donor' || role === 'dispatcher' ? (st.asking ? `<div class="sure"><p>${w.withdrawSure}</p>${button('withdraw', w.yes)}${button('keep', w.keep)}</div>` : `<p class="aside">${button('ask', w.withdraw)}</p>`) : '';
+  if (CLOSED.includes(o.status)) return o.status === 'BLOCKED' ? ruling(o, f) : wait(s.done[o.status] ?? '');
+  if (st.editing) return facts(st, page, f, w);
+
+  if (DRAFT.includes(o.status)) return role === 'dispatcher' ? wait(w.waits.donor, `${actions(button('edit', w.state, 'quiet', 'clipboard'))}<p class="note">${w.stateHint}</p>${withdraw}`) : wait(w.waits.donor);
+  if (o.status === 'ON_HOLD' || o.status === 'IN_REVIEW') {
+    const open = o.warnings.filter((x) => x.resolvedBy === null), check = o.ruleReport!.results.some((r) => r.reason === 'date_quality_check');
+    if (role === 'admin') return ruling(o, f);
+    if (role === 'donor') return `${ruling(o, f)}${o.status === 'IN_REVIEW' ? `<p>${w.waits.dispatcher}</p>` : ''}${actions(button('edit', s.changeFacts, o.status === 'ON_HOLD' ? 'main' : 'quiet', 'clipboard'))}${withdraw}`;
+    if (o.status === 'ON_HOLD') return `${ruling(o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${check ? `<div><p>${s.quality}</p>${button('quality', s.qualityOk, 'quiet', undefined, 'yes')}${button('quality', s.qualityBad, 'quiet', undefined, 'no')}</div>` : ''}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
+    const p = st.me!.place;
+    return `${ruling(o, f)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st)]])}
+      ${needsColleague(o, me) ? `<p class="hold">${w.colleague}</p>` : `<p>${s.approveHint}</p>${actions(button('approve', s.approve, 'main', 'check'), button('edit', s.changeFacts))}`}${withdraw}`;
+  }
+  if (o.status === 'OFFERED') return role !== 'charity' ? wait(w.waits.charity, withdraw) : `${title(s.accepting)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.docket.allergens, [...new Set(travelling(o, f).map((x) => esc(f.allergens(x.l))))].join('<br>')], [s.dropoff, f.at(st.me!.place.dropoffAt, st.now)]])}
+    <div class="counts">${travelling(o, f).map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${numberBox(`take-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div>${actions(button('accept', s.accept, 'main', 'check'), button('accept-part', s.acceptPart), button('decline', s.decline))}`;
+  if (o.status === 'ACCEPTED') {
+    const p = st.me!.place;
+    return role !== 'volunteer' ? wait(w.waits.volunteer, withdraw) : `${title(s.claim)}<div class="route"><span>${icon('store')}<strong>${esc(p.donor)}</strong>${s.pickup} ${f.at(p.pickupAt, st.now)}</span><span class="way">${formatDistance(p.meters, st.me!.country, f.locale)}</span><span>${icon('hand')}<strong>${esc(p.receiver)}</strong>${s.dropoff} ${f.at(p.dropoffAt, st.now)}</span></div>
+      ${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.closes, closes(st)]])}${actions(button('claim', s.claim, 'main', 'bike'))}`;
+  }
+  if (o.status === 'CLAIMED') {
+    const h = o.handover!;
+    if (role === 'donor') return h.locked ? wait(s.locked) : `${title(SITE[st.lang].codeWord)}<div class="phone"><output dir="ltr" aria-labelledby="work-h">${st.code ? esc(f.digits(st.code)) : ''}</output></div><p>${w.codeTell}</p>`;
+    if (role === 'dispatcher') return wait(h.locked ? s.locked : w.settled, actions(button('reissue', s.reissue, h.locked ? 'main' : 'quiet', 'headset'), button('release', w.release)));
+    if (role !== 'volunteer') return wait(w.settled);
+    if (h.locked) return wait(s.locked);
+    return `${title(s.handover)}<div class="door-app"><div><label class="field" for="code">${s.code}</label><input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" ${h.attempts > 0 ? 'aria-describedby="left" aria-invalid="true"' : ''}>${h.attempts > 0 ? `<p id="left" class="bad">${s.wrong(f.n(MAX_CODE_ATTEMPTS - h.attempts))}</p>` : ''}</div>
+      <div class="counts">${travelling(o, f).map((x) => `<div><label for="got-${x.l.lineId}">${esc(s.count(f.item(x.l)))}</label>${numberBox(`got-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div></div>
+      <div class="asks">${yesNo('door.torn', s.torn, st.door.torn, f)}${yesNo('door.spoil', s.doorSpoil, st.door.spoil, f)}</div>${actions(button('handover', s.handover, 'main', 'check'), button('release', w.release))}`;
+  }
+  // Picked up.
+  if (role !== 'charity') return wait(w.travelling);
+  return `${title(s.receiptAsk)}${plan([[s.carried, travelling(o, f).map((x) => esc(`${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: o.handover!.counts![x.l.lineId]! })}`)).join('<br>')]])}${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}${off ? `<p class="note">${w.needsNet}</p>` : ''}`;
+}
+const closes = (st: State) => { const [h, m] = (st.me!.place.closes ?? '').split(':').map(Number); return st.me!.place.closes ? new Intl.DateTimeFormat(st.lang === 'ar' ? 'ar-EG' : st.me!.country === 'US' ? 'en-US' : 'en-GB', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h, m))) : ''; };
+function facts(st: State, page: Page, f: Fmt, w: Words): string {
+  const o = st.offer!, unread = o.draftLines.length === 0 && !o.confirmedBy, open = o.warnings.filter((x) => x.resolvedBy === null);
+  return `${title(unread ? w.byHand : f.s.readback)}<div id="said" aria-live="polite">${readBackText(page)}</div>
+    ${open.length > 0 ? `<ul class="warnings">${open.map((x) => `<li>${icon('warn')}${esc(cap(describeWarning(x, st.lang)))}</li>`).join('')}</ul>` : ''}
+    ${st.form.map((l, i) => lineForm(page, f, l, i)).join('')}${actions(button('confirm', f.s.confirm, 'main', 'check'), ...(o.confirmedBy || st.me!.role === 'dispatcher' ? [button('stop', w.keep)] : []))}
+    ${!o.confirmedBy && st.me!.role === 'donor' ? (st.asking ? `<div class="sure"><p>${w.withdrawSure}</p>${button('withdraw', w.yes)}${button('keep', w.keep)}</div>` : `<p class="aside">${button('ask', w.withdraw)}</p>`) : ''}`;
+}
+function ruling(o: Offer, f: Fmt): string {
+  const r = o.ruleReport!, nameOf = (id: string | null) => { const l = o.lines.length > 1 ? o.lines.find((x) => x.lineId === id) : undefined; return l ? `${f.sep}${f.item(l)}` : ''; };
+  return `<div class="ruling ${r.decision.toLowerCase()}">${icon(DECISION_ICON[r.decision])}${title(f.s.decided[r.decision])}</div>
+    ${o.lines.length > 1 ? `<ul class="split">${r.lines.map((l) => `<li>${verdict(l.decision, f)} ${esc(f.item(o.lines.find((x) => x.lineId === l.lineId)!))}${f.sep}${f.s.lineOut[l.decision]}</li>`).join('')}</ul>` : ''}${ruleRows(r.results, f, nameOf, false)}`;
+}
+/** A table first. The bar only repeats, by length, what the numbers beside it say. */
+function totals(st: State, w: Words): string {
+  const n = new Intl.NumberFormat(st.lang === 'ar' ? 'ar-EG' : 'en'), days = [...new Set(st.totals!.map((t) => t.day))].sort().reverse();
+  const sum = (day: string, ...ss: Status[]) => st.totals!.filter((t) => t.day === day && (ss.length === 0 || ss.includes(t.status))).reduce((a, t) => a + t.n, 0), most = Math.max(1, ...days.map((d) => sum(d)));
+  return `<section class="totals"><header><h2>${w.totals}</h2>${button('csv', w.download)}</header><p class="note">${w.downloadHint}</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="${w.totals}"><table><thead><tr><th scope="col">${w.day}</th><th scope="col">${w.offers}</th><th scope="col">${w.received}</th><th scope="col">${w.stopped}</th><th scope="col">${w.turned}</th><th scope="col">${w.open}</th></tr></thead><tbody>${days.map((d) => { const all = sum(d), got = sum(d, 'RECEIVED'), no = sum(d, 'BLOCKED'), turned = sum(d, 'DECLINED', 'REJECTED', 'EXPIRED', 'CANCELLED');
+    return `<tr><th scope="row">${esc(formatDate(d, st.lang))}</th><td><div class="bar-cell"><span class="count">${n.format(all)}</span><span class="load" aria-hidden="true"><i data-w="${(100 * all) / most}"><b data-w="${all ? (100 * got) / all : 0}"></b></i></span></div></td><td>${n.format(got)}</td><td>${n.format(no)}</td><td>${n.format(turned)}</td><td>${n.format(all - got - no - turned)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+}
+export function foot(st: State): string { const w = WORDS[st.lang]; return `<p>${w.staged}${st.me ? ` ${w.reader[st.me.reader]}` : ''}</p>`; }

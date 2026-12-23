@@ -6,7 +6,11 @@
 |---|---|---|
 | `GET /healthz` | Anyone | Says it is up |
 | `GET /readyz` | Anyone | Says the database answers and has every migration |
-| `POST /v1/sessions` | Anyone | Signs in |
+| `POST /v1/sessions` | Anyone | Signs in with a branch, a login and a password. Ten wrong tries close a login for 15 minutes |
+| `GET /v1/me` | Signed in | Who this is, and their branch |
+| `GET /v1/offers` | Signed in | What this role needs to see, 50 at a time. `state=closed` for the rest |
+| `GET /v1/totals` | Dispatcher, admin | Offers of each day, by how they ended |
+| `GET /v1/offers.csv` | Dispatcher, admin | One row for each item, for a spreadsheet |
 | `POST /v1/offers` | Baker, dispatcher | Reads a message into a draft. The same key twice is one offer |
 | `GET /v1/offers/:id` | People in the same scope | Shows an offer |
 | `GET /v1/offers/:id/handover-code` | Baker | Shows the code for the volunteer |

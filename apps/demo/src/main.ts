@@ -4,14 +4,12 @@ import saved from '../../../evals/results/stub.json' with { type: 'json' };
 import { runEvals, type Report } from '../../../evals/suite.ts';
 import { DemoRun, PLACES, SCENARIOS, staged, type AttackId, type PlaceKey, type SavedRun } from './engine.ts';
 import { deskPage } from './desk.ts';
-import { docket } from './docket.ts';
+import { Fmt, SITE, button, docket, edit, esc, readBackText, type ViewId, western } from '@frd/ui';
+import type { Bread, Ui } from './ui.ts';
 import { homePage } from './home.ts';
 import { compareRows, outcome, resultsPage, rulesPage } from './pages.ts';
-import { SITE } from './site-strings.ts';
-import type { ViewId } from './strings.ts';
 import { trace } from './trace.ts';
-import { button, esc, Fmt, western, type Bread, type Ui } from './view.ts';
-import { edit, rail, readBackText, workspace } from './workspace.ts';
+import { rail, workspace } from './workspace.ts';
 
 const VIEWS: ViewId[] = ['home', 'run', 'dashboard', 'rules', 'results'];
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T | null;

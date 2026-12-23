@@ -6,9 +6,9 @@
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 185 |
-| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 64 |
-| `npm run test:e2e` | The built page in Chromium, on two screen sizes and in two languages | 30 |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 188 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 69 |
+| `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 43 |
 | `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
 
 ## Rule by rule
@@ -50,6 +50,10 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | No status changes without an event | `safety-locks.test.ts`: `a status cannot change without an event…` |
 | A label that is not understood is never taken as no label | `reconcile.test.ts`: `a label that was seen but not understood…` |
 | Sample data shows only what could happen | `sample.test.ts` |
+| Each role sees only the offers it needs | `api.test.ts`: `each role lists only what it needs…` |
+| Five people can move an offer from message to receipt in the app | `web.e2e.ts`: `london, at desks…`, `alexandria, on phones…` |
+| An offer written offline is sent once | `web.e2e.ts`: `an offer written without a connection…` |
+| A spreadsheet cannot run a cell as a formula | `csv.test.ts` |
 | Offers end on time, and never after pickup | `workflow.test.ts`: `the timer waits until an offer is due`, `a run nobody picks up goes back to the list…`. `api.test.ts`: `the timer frees a run that nobody picked up…` |
 | One run, one volunteer | `api.test.ts`: `two volunteers take the same run at the same moment…` |
 | The log holds no message, name, phone or token | `log.test.ts`. `api.test.ts`: `each request leaves one line with its trace id…` |
