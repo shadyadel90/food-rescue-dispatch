@@ -18,9 +18,9 @@ export function trace(ui: Ui): string {
     ${row('wrote', t.reader, `<p class="mode"><strong>${t.offline}</strong> <bdi>${esc(provider?.provider)}/${esc(provider?.model)}</bdi></p>
       ${run.extraction ? run.extraction.lines.map((l) => fields(l, f)).join('') : `<p>${f.s.failed}</p>`}<p class="note">${t.proposed} ${t.notReal}</p>
       ${run.extraction ? `<details><summary>${t.json}${icon('chevron')}</summary><pre dir="ltr" tabindex="0">${esc(JSON.stringify(run.extraction, null, 1))}</pre></details>` : ''}`)}
-    ${row('checks', t.checks, `<ul>${tr.steps.map((x) => `<li class="${x.status}">${icon(x.status === 'ok' ? 'check' : x.status === 'warn' ? 'warn' : 'circleX')}<span>${esc((f.s.traceStep[x.code] ?? (() => x.code))(x.params, f.n))}</span></li>`).join('')}</ul>`)}
+    ${row('checks', t.checks, `<ul>${tr.steps.map((x) => `<li class="${esc(x.status)}">${icon(x.status === 'ok' ? 'check' : x.status === 'warn' ? 'warn' : 'circleX')}<span>${esc((f.s.traceStep[x.code] ?? (() => x.code))(x.params, f.n))}</span></li>`).join('')}</ul>`)}
     ${row('cost', t.cost, `<p><strong>${f.n(tr.totalCostMicroUsd)}</strong> ${t.micro}</p><p class="note">${t.simulated}. ${t.calls}: ${f.n(calls)}. ${t.tokens(f.n(tokens[0]), f.n(tokens[1]))}.</p>`)}
-    ${row('engine', t.rules, report ? `<p>${verdict(report.decision, f)} <span class="note">${f.s.pack(pack.id, pack.version)}</span></p><p class="note">${t.noModel}</p>` : `<p>${run.notAnOffer ? f.s.notOffer : t.waiting}</p><p class="note">${t.noModel}</p>`)}
+    ${row('engine', t.rules, report ? `<p>${verdict(report.decision, f)} <span class="note">${esc(f.s.pack(pack.id, pack.version))}</span></p><p class="note">${t.noModel}</p>` : `<p>${run.notAnOffer ? f.s.notOffer : t.waiting}</p><p class="note">${t.noModel}</p>`)}
   </ol></section>${history(ui, f)}`;
 }
 function fields(l: ExtractedLine, f: Fmt): string {

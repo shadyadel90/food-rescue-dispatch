@@ -9,13 +9,13 @@ export interface SiteStrings {
   countries: string; countriesText: string; comparePacks: string;
   proof: string; proofText: string; figures: { unsafe: string; invented: string; read: string }; of: (a: string, b: string) => string; allResults: string;
   real: string; last: string;
-  desk: { title: string; lead: string; groups: Record<'needs' | 'moving' | 'closed', string>; all: string; city: string; empty: string; cols: { no: string; offer: string; route: string; state: string }; status: Record<Status, string>; choose: string; back: string; open: string; waitingFor: string; moving: string; movingEmpty: string; now: string; numbers: string; place: string; offers: string; cost: string; perOffer: string; total: string; tests: string; testsMet: (a: string, b: string) => string; add: string };
+  desk: { title: string; lead: string; groups: Record<'needs' | 'moving' | 'closed', string>; all: string; city: string; empty: string; cols: { no: string; offer: string; route: string; state: string }; status: Record<Status, string>; choose: string; back: string; open: string; waitingFor: string; moving: string; movingEmpty: string; now: string; numbers: string; place: string; offers: string; cost: string; perOffer: string; total: string; tests: string; testsMet: (a: string, b: string) => string; add: string; locked: string };
 }
 const en: SiteStrings = {
   hero: 'Leftover bread, checked before it travels', heroText: 'A baker sends a message in everyday Arabic or English. A person confirms the facts, fixed rules decide whether the food may go, and a volunteer carries it to a charity.', start: 'Run an offer', openDesk: 'Open the dashboard', heroCaption: 'A docket from the demo. Pencil is what the reader proposed, ink is what a person confirmed, the stamp is the rules.',
   how: 'How an offer becomes a pickup', steps: [
     { title: 'The baker sends a message', text: 'No form to fill in at closing time. Photos can come with it.' },
-    { title: 'A person confirms the facts', text: 'The reader drafts in pencil. The baker answers two questions at most, then confirms in ink.' },
+    { title: 'A person confirms the facts', text: 'The reader drafts in pencil and asks two questions at most. The baker adds a short safety checklist and confirms in ink.' },
     { title: 'Fixed rules decide', text: 'Allow, hold or block. The same facts always give the same answer.' },
     { title: 'People carry it', text: 'A dispatcher approves, the charity accepts, and the baker’s code proves the handover.' },
   ], codeWord: 'Handover code',
@@ -31,15 +31,15 @@ const en: SiteStrings = {
   real: 'What is real here, and what is staged', last: 'Follow one offer from message to receipt',
   desk: {
     title: 'Dispatcher’s desk', lead: 'Staged offers from three cities. Offers you run in the walkthrough appear here too.', groups: { needs: 'Needs a person', moving: 'On its way', closed: 'Closed' }, all: 'All cities', city: 'City', empty: 'Nothing here for this city.', cols: { no: 'No.', offer: 'Offer', route: 'From and to', state: 'State' },
-    status: { CAPTURED: 'New', NEEDS_INFO: 'Waiting for the baker', READ_BACK: 'Waiting for the baker', ON_HOLD: 'On hold', BLOCKED: 'Blocked', IN_REVIEW: 'Approval needed', OFFERED: 'Waiting for the charity', DECLINED: 'Declined', ACCEPTED: 'Waiting for a volunteer', CLAIMED: 'Going to the bakery', PICKED_UP: 'Going to the charity', RECEIVED: 'Received', REJECTED: 'Refused on arrival', EXPIRED: 'Expired', CANCELLED: 'Cancelled' },
-    choose: 'Selected offer', back: 'Back to the list', open: 'Open in the walkthrough', waitingFor: 'Nothing for the dispatcher to do now.', moving: 'Runs in progress', movingEmpty: 'No run in progress for this city.', now: 'now', numbers: 'Reader cost and checks', place: 'City', offers: 'Offers', cost: 'Cost in micro-USD', perOffer: 'Typical offer', total: 'All cities', tests: 'Last test run', testsMet: (a, b) => `${a} of ${b} targets met`, add: 'New offer',
+    status: { CAPTURED: 'New', NEEDS_INFO: 'Waiting for the baker', READ_BACK: 'Waiting for the baker', ON_HOLD: 'On hold', BLOCKED: 'Blocked', IN_REVIEW: 'Approval needed', OFFERED: 'Waiting for the charity', DECLINED: 'Declined', ACCEPTED: 'Waiting for a volunteer', CLAIMED: 'At the bakery', PICKED_UP: 'Going to the charity', RECEIVED: 'Received', REJECTED: 'Refused on arrival', EXPIRED: 'Expired', CANCELLED: 'Cancelled' },
+    choose: 'Selected offer', back: 'Back to the list', open: 'Open in the walkthrough', waitingFor: 'Nothing for the dispatcher to do now.', moving: 'Runs in progress', movingEmpty: 'No run in progress for this city.', now: 'now', numbers: 'Reader cost and checks', place: 'City', offers: 'Offers', cost: 'Cost in micro-USD', perOffer: 'Typical offer', total: 'All cities', tests: 'Last test run', testsMet: (a, b) => `${a} of ${b} targets met`, add: 'New offer', locked: 'Code locked',
   },
 };
 const ar: SiteStrings = {
   hero: 'خبز آخر اليوم، يُفحص قبل أن يتحرك', heroText: 'يرسل الفرن رسالة بالعامية أو الإنجليزية. يؤكد شخص البيانات، وتقرر قواعد ثابتة هل يُنقل الطعام، ثم يوصله متطوع إلى جمعية.', start: 'شغّل عرضًا', openDesk: 'افتح لوحة المتابعة', heroCaption: 'إذن من العرض التجريبي. الرصاص اقتراح القارئ، والحبر ما أكّده شخص، والختم قرار القواعد.',
   how: 'كيف يتحول العرض إلى رحلة', steps: [
     { title: 'يرسل الفرن رسالة', text: 'لا نموذج يملؤه وقت الإغلاق، ويمكن إرفاق صور.' },
-    { title: 'يؤكد شخص البيانات', text: 'يكتب القارئ مسودة بالرصاص، ويجيب الفرن عن سؤالين على الأكثر ثم يؤكد بالحبر.' },
+    { title: 'يؤكد شخص البيانات', text: 'يكتب القارئ مسودة بالرصاص ويسأل سؤالين على الأكثر، ثم يكمل الفرن قائمة سلامة قصيرة ويؤكد بالحبر.' },
     { title: 'تقرر قواعد ثابتة', text: 'مسموح أو معلّق أو ممنوع. البيانات نفسها تعطي النتيجة نفسها دائمًا.' },
     { title: 'يوصله الناس', text: 'يوافق المنسّق وتقبل الجمعية، ويثبت رمز الفرن عملية التسليم.' },
   ], codeWord: 'رمز التسليم',
@@ -55,8 +55,8 @@ const ar: SiteStrings = {
   real: 'ما هو حقيقي هنا وما هو تجريبي', last: 'تابع عرضًا واحدًا من الرسالة إلى التوقيع',
   desk: {
     title: 'مكتب المنسّق', lead: 'عروض تجريبية من ثلاث مدن. وما تشغّله في الجولة يظهر هنا أيضًا.', groups: { needs: 'يحتاج إلى شخص', moving: 'في الطريق', closed: 'مغلق' }, all: 'كل المدن', city: 'المدينة', empty: 'لا يوجد شيء لهذه المدينة.', cols: { no: 'رقم', offer: 'العرض', route: 'من وإلى', state: 'الحالة' },
-    status: { CAPTURED: 'جديد', NEEDS_INFO: 'في انتظار الفرن', READ_BACK: 'في انتظار الفرن', ON_HOLD: 'معلّق', BLOCKED: 'ممنوع', IN_REVIEW: 'يحتاج موافقة', OFFERED: 'في انتظار الجمعية', DECLINED: 'اعتذرت الجمعية', ACCEPTED: 'في انتظار متطوع', CLAIMED: 'في الطريق إلى الفرن', PICKED_UP: 'في الطريق إلى الجمعية', RECEIVED: 'تم الاستلام', REJECTED: 'رُفض عند الوصول', EXPIRED: 'انتهى', CANCELLED: 'أُلغي' },
-    choose: 'العرض المختار', back: 'عودة إلى القائمة', open: 'افتحه في الجولة', waitingFor: 'لا يوجد إجراء مطلوب من المنسّق الآن.', moving: 'رحلات جارية', movingEmpty: 'لا توجد رحلة جارية لهذه المدينة.', now: 'الآن', numbers: 'تكلفة القارئ والفحوص', place: 'المدينة', offers: 'العروض', cost: 'التكلفة بالميكرو دولار', perOffer: 'العرض المعتاد', total: 'كل المدن', tests: 'آخر تشغيل للاختبارات', testsMet: (a, b) => `تحقق ${a} من ${b} أهداف`, add: 'عرض جديد',
+    status: { CAPTURED: 'جديد', NEEDS_INFO: 'في انتظار الفرن', READ_BACK: 'في انتظار الفرن', ON_HOLD: 'معلّق', BLOCKED: 'ممنوع', IN_REVIEW: 'يحتاج موافقة', OFFERED: 'في انتظار الجمعية', DECLINED: 'اعتذرت الجمعية', ACCEPTED: 'في انتظار متطوع', CLAIMED: 'عند الفرن', PICKED_UP: 'في الطريق إلى الجمعية', RECEIVED: 'تم الاستلام', REJECTED: 'رُفض عند الوصول', EXPIRED: 'انتهى', CANCELLED: 'أُلغي' },
+    choose: 'العرض المختار', back: 'عودة إلى القائمة', open: 'افتحه في الجولة', waitingFor: 'لا يوجد إجراء مطلوب من المنسّق الآن.', moving: 'رحلات جارية', movingEmpty: 'لا توجد رحلة جارية لهذه المدينة.', now: 'الآن', numbers: 'تكلفة القارئ والفحوص', place: 'المدينة', offers: 'العروض', cost: 'التكلفة بالميكرو دولار', perOffer: 'العرض المعتاد', total: 'كل المدن', tests: 'آخر تشغيل للاختبارات', testsMet: (a, b) => `تحقق ${a} من ${b} أهداف`, add: 'عرض جديد', locked: 'الرمز مقفل',
   },
 };
 export const SITE: Record<Lang, SiteStrings> = { ar, en };

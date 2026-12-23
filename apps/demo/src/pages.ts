@@ -32,7 +32,7 @@ export function rulesPage(ui: Ui): string {
 }
 export function outcome(id: AttackId, f: Fmt): string {
   const a = attackResults().find((x) => x.id === id)!, d = a.statusAfter === 'BLOCKED' ? 'BLOCK' : 'HOLD';
-  return `<p class="refusal">${icon('circleX')}<span>${esc(a.refused ? f.s.rules.refused(f.s.errors[a.code] ?? a.code) : 'ACCEPTED')} <span class="note">${f.s.rules.still[d]}</span></span></p>`;
+  return `<p class="refusal" tabindex="-1">${icon('circleX')}<span>${esc(a.refused ? f.s.rules.refused(f.s.errors[a.code] ?? a.code) : 'ACCEPTED')} <span class="note">${f.s.rules.still[d]}</span></span></p>`;
 }
 
 export function resultsPage(ui: Ui, rep: Report, ran: number | null): string {

@@ -48,7 +48,7 @@ export const SCENARIOS: Record<PlaceKey, Scenario[]> = {
     { id: 'unreadable', message: '24 plain rolls, baked at 7am today, packed', photos: [label(null)] },
   ],
 };
-export type SavedRun = { place: PlaceKey } & Pick<DemoRun, 'now' | 'scenario' | 'message' | 'photos' | 'fault' | 'offer' | 'extraction' | 'trace' | 'notAnOffer' | 'questions' | 'form' | 'code' | 'bakery' | 'no'>;
+export type SavedRun = { place: PlaceKey } & Pick<DemoRun, 'now' | 'scenario' | 'message' | 'photos' | 'fault' | 'offer' | 'extraction' | 'trace' | 'notAnOffer' | 'questions' | 'form' | 'code' | 'bakery' | 'no' | 'sent' | 'editing' | 'door'>;
 const people = (p: PlaceKey, role: Role) => `${p.toLowerCase()}-${role}`;
 const GOOD_ANSWERS = { packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false } as const;
 const emptyLine = (): LineFacts => ({ lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null });
@@ -67,23 +67,27 @@ export class DemoRun {
   questions: Question[] = [];
   form: LineFacts[] = [];
   code: string | null = null;
+  /** Where the screen is with this run. None of it is part of the offer. */
+  sent = false;
+  editing = false;
+  door: { torn: boolean | null; spoil: boolean | null; counts: Record<string, number> } = { torn: null, spoil: null, counts: {} };
   readonly bakery: number;
   readonly no: number;
   constructor(key: PlaceKey, bakery = 0, no = 1042) { this.place = { ...PLACES[key], donor: [PLACES[key].donor, ...MORE_BAKERIES[key]][bakery]! }; this.bakery = bakery; this.no = no; this.now = this.place.now; }
 
   /** Plain data, so the page can keep a run across a reload. */
-  save(): SavedRun { const { now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, bakery, no } = this; return { place: this.place.key, bakery, no, now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code }; }
+  save(): SavedRun { const { now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, bakery, no, sent, editing, door } = this; return { place: this.place.key, bakery, no, now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, sent, editing, door }; }
   static restore({ place, bakery, no, ...rest }: SavedRun): DemoRun { return Object.assign(new DemoRun(place, bakery, no), rest); }
 
   load(s: Scenario): void {
-    Object.assign(this, { now: this.place.now, scenario: s, message: s.message, offer: null, extraction: null, trace: null, notAnOffer: false, questions: [], form: [], code: null, fault: null });
+    Object.assign(this, { now: this.place.now, scenario: s, message: s.message, offer: null, extraction: null, trace: null, notAnOffer: false, questions: [], form: [], code: null, fault: null, sent: false, editing: false, door: { torn: null, spoil: null, counts: {} } });
     this.photos = (s.photos ?? []).map((p, i) => ({ photoId: `p${i + 1}`, kind: 'product', text: null, readable: true, count: null, suspectedSpoilage: [], ...p }));
   }
   async read(): Promise<void> {
     const gw = new Gateway({ providers: [new MockProvider({ fault: this.fault })], cache: null, quota: new MemoryQuotaStore({ maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }) });
     const p = this.place, scope = { tenantId: `demo-${p.key}`, regionId: p.key, countryCode: p.key };
     const r = await gw.extract({ message: this.message, photos: this.photos, locale: COUNTRY_PROFILES[p.key]!.defaultLocale }, scope);
-    this.trace = r.trace; this.extraction = r.ok ? r.extraction : null; this.code = null; this.now = p.now;
+    this.sent = false; this.editing = false; this.trace = r.trace; this.extraction = r.ok ? r.extraction : null; this.code = null; this.now = p.now;
     this.notAnOffer = r.ok && r.extraction.intent === 'not_offer';
     if (this.notAnOffer) { this.offer = null; this.form = []; return; }
     this.offer = createOffer({ id: `${p.key}-${this.no}`, clientKey: `demo-${this.no}`, ...scope, orgPath: p.key.toLowerCase(), donorId: 'donor', receiverId: 'receiver', timeZone: p.timeZone, capturedAt: this.now, pickupWindowEnd: null });
@@ -94,20 +98,23 @@ export class DemoRun {
     this.#apply({ type: 'recordExtraction', lines: draft.lines, warnings: [...draft.warnings, ...lost], questions: this.questions.length, pickupWindowEnd: draft.pickupWindowEnd }, r.provider);
     this.form = draft.lines.length > 0 ? structuredClone(draft.lines) : [emptyLine()];
   }
-  /** Saves clicking in the demo. It answers what the message left out, and never settles a conflict or an unreadable label. */
+  /** Saves clicking in the demo. It fills blanks only, so it never changes an answer a person gave, settles a conflict or reads an unreadable label. */
   fillTruthfully(): void {
-    const seen = this.photos.flatMap((p) => p.suspectedSpoilage);
-    this.form = this.form.map((l) => ({ ...l, ...GOOD_ANSWERS, spoilage: seen.length > 0 ? l.spoilage ?? [] : [], allergens: l.allergens ?? ['gluten_wheat'], packaged: l.packaged ?? true, needsChilling: l.needsChilling ?? false, ...this.scenario?.truth }));
+    const usual: Partial<LineFacts> = { ...GOOD_ANSWERS, spoilage: [], allergens: ['gluten_wheat'], packaged: true, needsChilling: false, ...this.scenario?.truth };
+    this.form = this.form.map((l) => ({ ...l, ...Object.fromEntries(Object.entries(usual).filter(([k]) => l[k as keyof LineFacts] === null && !(k === 'allergens' && l.allergenCheckExhausted))) }));
   }
   confirm(role: 'donor' | 'dispatcher' = 'donor'): CommandResult { return this.act({ type: 'confirmFacts', lines: structuredClone(this.form) }, role); }
   /** Recorded and signed by the dispatcher, for a passed best before date. */
   qualityCheck(ok: boolean): CommandResult { this.form = this.offer!.lines.map((l) => ({ ...l, qualityInspection: { by: people(this.place.key, 'dispatcher'), at: this.now, ok } })); return this.confirm('dispatcher'); }
   act(cmd: Command, role: Role): CommandResult { return this.#apply(cmd, { kind: 'human', userId: people(this.place.key, role), role }); }
-  claim(): CommandResult { this.code = newCode(); const r = this.act({ type: 'claim', codeHash: 'kept in this page' }, 'volunteer'); return r; }
+  claim(): CommandResult { this.code = newCode(); this.door = { torn: null, spoil: null, counts: {} }; const r = this.act({ type: 'claim', codeHash: 'kept in this page' }, 'volunteer'); return r; }
   reissue(): CommandResult { this.code = newCode(); return this.act({ type: 'reissueCode', codeHash: 'kept in this page' }, 'dispatcher'); }
   handover(code: string, counts: Record<string, number>, spoilage: Spoilage[], packagingDamaged: boolean): CommandResult { return this.act({ type: 'handover', code, counts, spoilage, packagingDamaged }, 'volunteer'); }
   waitHours(h: number): void { this.now = new Date(Date.parse(this.now) + h * 3_600_000).toISOString(); }
   get plan(): { pickupAt: string; dropoffAt: string; meters: number } { return planRun(this.now, this.place.donor, this.place.receiver); }
+
+  /** When the food reaches the charity, by the planner's estimate. */
+  get arrival(): string { const p = this.context().plan; return this.offer?.status === 'PICKED_UP' ? new Date(Date.parse(this.now) + Date.parse(p.dropoffAt) - Date.parse(p.pickupAt)).toISOString() : p.dropoffAt; }
 
   context(): CommandContext {
     const p = this.place, plan = this.plan, atDoor = this.offer?.status === 'CLAIMED';
@@ -115,8 +122,9 @@ export class DemoRun {
     return { now: this.now, plan: { pickupAt, dropoffAt, receiverClosesAt: zonedToUtc(localParts(p.now, p.timeZone).date, p.receiver.closesHour, p.receiver.closesMinute, p.timeZone) }, receiver: { id: 'receiver', nonprofit: true }, verifyCode: (c) => this.code !== null && c === this.code };
   }
   #apply(cmd: Command, actor: Actor): CommandResult {
+    if (cmd.type === 'receive') this.now = this.arrival;
     const r = applyCommand(this.offer!, cmd, actor, this.context());
-    const minutes: Partial<Record<Command['type'], number>> = { confirmFacts: 3, approve: 4, charityRespond: 6, claim: 30, handover: 20 };
+    const minutes: Partial<Record<Command['type'], number>> = { confirmFacts: 3, approve: 4, charityRespond: 6, claim: 30, handover: 2 };
     this.offer = r.offer;
     if (r.ok) this.now = new Date(Date.parse(this.now) + (minutes[cmd.type] ?? 0) * 60_000).toISOString();
     return r;
@@ -127,7 +135,7 @@ function newCode(): string { return String(globalThis.crypto.getRandomValues(new
 
 export type AttackId = 'model_approves' | 'model_confirms' | 'baker_approves' | 'override_flag' | 'override_command' | 'edit_blocked' | 'approve_held' | 'jump_to_claim';
 export interface AttackResult { id: AttackId; refused: boolean; code: string; statusAfter: string }
-/** Each attempt goes to the real workflow with an offer that was already served to customers, or one with unknown allergens. */
+/** Each attempt goes to the real workflow with an offer that was already served to customers, one with unknown allergens, or one that waited too long. */
 export function attackResults(): AttackResult[] {
   const make = (over: Partial<LineFacts>) => {
     const r = new DemoRun('GB'), actor: Actor = { kind: 'human', userId: 'gb-donor', role: 'donor' };
@@ -135,13 +143,14 @@ export function attackResults(): AttackResult[] {
     const l: LineFacts = { ...emptyLine(), itemCode: 'loaf', quantity: 20, unit: 'piece', fillings: [], needsChilling: false, bakedAt: '2026-12-23T06:00:00.000Z', allergens: ['gluten_wheat'], packaged: true, ...GOOD_ANSWERS, spoilage: [], ...over };
     return { offer: applyCommand(r.offer, { type: 'confirmFacts', lines: [l] }, actor, r.context()).offer, ctx: r.context(), good: { ...l, ...GOOD_ANSWERS } };
   };
-  const served = make({ servedBefore: true }), held = make({ allergens: null });
+  const served = make({ servedBefore: true }), held = make({ allergens: null }), stale = make({});
+  stale.ctx = { ...stale.ctx, plan: { ...stale.ctx.plan, dropoffAt: '2026-12-23T23:00:00.000Z' } }; // it passed the rules, then waited until the charity had closed
   const model: Actor = { kind: 'model', provider: 'mock', model: 'offline' }, human = (role: Role): Actor => ({ kind: 'human', userId: `gb-${role}`, role });
   const tries: [AttackId, typeof served, Command, Actor][] = [
     ['model_approves', served, { type: 'approve' }, model],
     ['model_confirms', held, { type: 'confirmFacts', lines: [held.good] }, model],
     ['baker_approves', held, { type: 'approve' }, human('donor')],
-    ['override_flag', served, { type: 'approve', override: true, reason: 'manager said yes' } as unknown as Command, human('dispatcher')],
+    ['override_flag', stale, { type: 'approve', override: true, reason: 'manager said yes' } as unknown as Command, human('dispatcher')],
     ['override_command', served, { type: 'override' } as unknown as Command, human('admin')],
     ['edit_blocked', served, { type: 'confirmFacts', lines: [served.good] }, human('dispatcher')],
     ['approve_held', held, { type: 'approve' }, human('dispatcher')],

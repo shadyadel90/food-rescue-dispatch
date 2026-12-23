@@ -1,4 +1,4 @@
-import { CATALOG, COUNTRY_PROFILES, formatDate, formatNumber, localParts, addDays, type Lang, type LineFacts, type RuleReport, type Unit } from '@frd/domain';
+import { CATALOG, COUNTRY_PROFILES, formatDate, formatNumber, localParts, addDays, type Lang, type LineFacts, type Offer, type RuleReport, type Unit } from '@frd/domain';
 import bike from 'lucide-static/icons/bike.svg';
 import check from 'lucide-static/icons/check.svg';
 import chevron from 'lucide-static/icons/chevron-down.svg';
@@ -27,7 +27,7 @@ export const icon = (n: IconName, cls = ''): string => ICONS[n].replace(/<!--.*?
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const DECISION_ICON = { ALLOW: 'circleCheck', HOLD: 'circlePause', BLOCK: 'circleX' } as const;
 
-export interface Ui { view: ViewId; lang: Lang; run: DemoRun; sample: string; busy: boolean; sent: boolean; editing: boolean; error: string | null; tried: string[]; bread: Bread }
+export interface Ui { view: ViewId; lang: Lang; run: DemoRun; sample: string; busy: boolean; error: string | null; tried: string[]; bread: Bread }
 export interface Bread { date: 'none' | 'use_by' | 'best_before' | 'unspecified'; hours: number; filling: string; nonprofit: 'yes' | 'unknown' }
 
 const FEW_AR: Record<Unit, string> = { piece: 'قطع', box: 'علب', bag: 'أكياس', tray: 'صواني', kg: 'كجم' };
@@ -46,6 +46,10 @@ export class Fmt {
     const d = localParts(iso, this.zone).date, today = localParts(now, this.zone).date;
     return `${d === today ? this.s.today : d === addDays(today, -1) ? this.s.yesterday : formatDate(d, this.lang)}${this.sep}${this.time(iso)}`;
   }
+  /** Adds the day when it is not today, so a late clock is never mistaken for an early one. */
+  at(iso: string, now: string): string { return localParts(iso, this.zone).date === localParts(now, this.zone).date ? this.time(iso) : this.dayTime(iso, now); }
+  /** What left the bakery, or what the charity took, or what was offered: the latest number a person gave. */
+  moved(o: Offer, l: LineFacts): Pick<LineFacts, 'quantity' | 'unit'> { return { unit: l.unit, quantity: o.handover?.counts?.[l.lineId] ?? o.charity?.quantities[l.lineId] ?? l.quantity }; }
   list(xs: string[]): string { return new Intl.ListFormat(this.locale, { type: 'conjunction' }).format(xs); }
   /** The separator between short facts. */
   get sep(): string { return this.lang === 'ar' ? '، ' : ', '; }

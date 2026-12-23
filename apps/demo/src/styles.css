@@ -31,6 +31,9 @@ h2:focus, #main:focus, h1:focus { outline: none; }
 .skip { position: absolute; inset-inline-start: -999px; }
 .skip:focus { inset-inline-start: 16px; top: 8px; background: var(--paper); padding: 8px 12px; z-index: 5; }
 
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.refusal:focus { outline: none; }
+
 /* controls */
 button, select, input, textarea { font: inherit; color: inherit; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 6px; background: transparent; cursor: pointer; text-align: start; }
@@ -84,7 +87,6 @@ details[open] > summary .icon { transform: rotate(180deg); }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; padding-block: 32px 56px; }
 aside { position: sticky; top: 16px; }
 .work > * + * { margin-block-start: 16px; }
-.work > [role='status']:empty { display: none; }
 .acting { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 500; font-size: var(--size-s); }
 .error { display: flex; gap: 8px; align-items: center; color: var(--block); font-weight: 500; }
 .field, .facts label, .facts .lab, .counts label, .bread label { display: block; font-size: var(--size-s); color: var(--soft); margin-block-end: 4px; }

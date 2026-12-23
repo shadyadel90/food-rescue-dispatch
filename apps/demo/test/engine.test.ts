@@ -43,3 +43,8 @@ test('the dashboard starts with offers from every city in every kind of state, e
   for (const r of b) if (['OFFERED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED'].includes(r.offer!.status)) { assert.equal(r.offer!.ruleReport!.decision, 'ALLOW'); assert.ok(r.offer!.approval); }
 });
 test('a saved run keeps its own bakery and number', () => { const r = new DemoRun('GB', 1, 77); assert.notEqual(r.place.donor.en, PLACES.GB.donor.en); r.load(SCENARIOS.GB[0]!); const b = DemoRun.restore(r.save()); assert.equal(b.place.donor.en, r.place.donor.en); assert.equal(b.no, 77); });
+test('an override flag on a late approval changes nothing', () => { const o = attackResults().find((x) => x.id === 'override_flag')!; assert.equal(o.code, 'rules_not_allow'); assert.equal(o.statusAfter, 'BLOCKED'); });
+test('the food reaches the charity after the drive, once', async () => {
+  const r = await confirmed('GB', 'good'); r.act({ type: 'approve' }, 'dispatcher'); r.act({ type: 'charityRespond', answer: 'accept_all' }, 'charity'); r.claim(); r.handover(r.code!, { l1: 30 }, [], false);
+  const due = r.arrival; assert.ok(Date.parse(due) > Date.parse(r.now)); r.act({ type: 'receive', result: 'received' }, 'charity'); assert.equal(r.offer!.receipt!.at, due);
+});

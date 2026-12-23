@@ -6,12 +6,12 @@ import { esc, Fmt, icon, stamp, type Ui } from './view.ts';
 
 /** The website. Every figure and every fact on it is read from a real run or from the saved test report. */
 export function homePage(ui: Ui, sample: DemoRun, rep: Report): string {
-  const h = SITE[ui.lang], shown = { ...ui, run: sample, sent: true, editing: false }, f = new Fmt(shown), { s } = f, l = sample.offer!.lines[0]!;
+  const h = SITE[ui.lang], shown = { ...ui, run: sample }, f = new Fmt(shown), { s } = f, l = sample.offer!.lines[0]!;
   const fig = (k: string, from: 'all' | 'holdout') => { const m = rep.metrics[from].find((x) => x.key === k)!; return h.of(f.n(m.value), f.n(m.of)); };
   const go = (to: string, text: string, kind = 'link') => `<a class="${kind}" href="#${to}">${text}</a>`;
   const proof = [`<blockquote dir="auto" lang="ar">${esc(sample.message)}</blockquote>`,
     `<p class="lines"><span class="pencil">${esc(f.item(l) + f.sep + f.amount(l))}</span><span class="ink">${esc(f.item(l) + f.sep + f.amount(l))}</span></p>`,
-    stamp('ALLOW', f), `<p class="code-line"><bdi>${f.digits(sample.code!)}</bdi><span class="note">${h.codeWord}</span></p>`];
+    stamp(sample.offer!.ruleReport!.decision, f), `<p class="code-line"><bdi>${esc(f.digits(sample.code!))}</bdi><span class="note">${h.codeWord}</span></p>`];
   const list = (t: string, xs: string[]) => `<div><h3>${t}</h3><ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
   return `<div class="home">
     <section class="hero band"><div><div class="pitch"><h1>${h.hero}</h1><p>${h.heroText}</p><div class="actions">${go('run', h.start, 'cta')}${go('dashboard', h.openDesk, 'cta plain')}</div><p class="small">${s.mode}</p></div>
