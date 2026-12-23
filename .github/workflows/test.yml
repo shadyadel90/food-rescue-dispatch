@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04 # has the Postgres 16 server programs
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check:boundaries
+      - run: npm run test:unit
+      - run: npm run test:db
+      - run: npm run test:e2e
+      # The evals miss a target that blocks release, so the command fails on purpose.
+      # This step checks that the committed report is what the code gives today, misses included.
+      - name: Eval report is up to date
+        run: |
+          npm run evals || true
+          git diff --exit-code -I 'Run at' -I '"generatedAt"' -- evals/results
