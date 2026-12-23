@@ -54,6 +54,7 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Five people can move an offer from message to receipt in the app | `web.e2e.ts`: `london, at desks…`, `alexandria, on phones…` |
 | Only an admin manages people and branches | `admin.test.ts`, all six tests. `api.test.ts`: `everyone who is not an admin is refused every admin request`. `web.e2e.ts`: `nobody else sees the admin pages…` |
 | A closed account or a new password ends every session | `api.test.ts`: `an admin adds a person, who has to choose a password…`. `web.e2e.ts`: `an admin adds a volunteer…` |
+| Lists and totals read only the rows they need | `speed.test.ts`, all six tests |
 | An offer written offline is sent once | `web.e2e.ts`: `an offer written without a connection…` |
 | A spreadsheet cannot run a cell as a formula | `csv.test.ts` |
 | Offers end on time, and never after pickup | `workflow.test.ts`: `the timer waits until an offer is due`, `a run nobody picks up goes back to the list…`. `api.test.ts`: `the timer frees a run that nobody picked up…` |

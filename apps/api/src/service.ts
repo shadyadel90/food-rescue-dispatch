@@ -30,8 +30,8 @@ export class PgQuotaStore implements QuotaStore {
 export const NOBODY = '00000000-0000-0000-0000-000000000000';
 export interface AuditEntry { seq: number; at: string; action: string; actorKind: string; actorRole: string | null; actorId: string | null; delta: Record<string, unknown>; hash: string }
 interface Site { time_zone: string; donor: { id: string; name: string; lat: number; lng: number }; receiver: { id: string; name: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
-/** A message that turned out to be a question is kept as an expired offer with nothing in it. No list or total counts it. */
-const REAL = "NOT (status = 'EXPIRED' AND state->'lines' = '[]' AND state->'draftLines' = '[]')";
+/** Written into the query, not sent beside it: Postgres can only see that the small index of open offers fits when the states stand there. */
+const SHUT = CLOSED.map((s) => `'${s}'`).join(', ');
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
@@ -42,8 +42,12 @@ export class OfferService {
 
   /** Newest first. The page after this one starts at `next`. Events stay out, because a list does not show them. */
   async list(who: Person, open: boolean, before: string | null, limit = 50): Promise<{ offers: Offer[]; next: string | null }> {
-    const [at, id] = before?.split('_') ?? [], own = who.role === 'volunteer' ? "AND (status = 'ACCEPTED' OR state->'claim'->>'volunteerId' = $5)" : who.role === 'charity' ? "AND state->>'approval' IS NOT NULL AND $5::text IS NOT NULL" : 'AND $5::text IS NOT NULL';
-    const rows = await withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer; created_at: Date }>(`SELECT state || '{"events": []}' AS state, created_at FROM offers WHERE ${open ? 'NOT' : ''} status = ANY($1) AND ${REAL} AND (created_at, id) < ($2, $3) ${own} ORDER BY created_at DESC, id DESC LIMIT $4`, [CLOSED, at ?? 'infinity', id ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1, who.scope.userId])).rows);
+    const [at, id] = before?.split('_') ?? [], own = who.role === 'volunteer' ? (open ? "AND (status = 'ACCEPTED' OR volunteer_id = $4)" : 'AND volunteer_id = $4') : `${who.role === 'charity' ? 'AND approved ' : ''}AND $4::text IS NOT NULL`;
+    const rows = await withScope(this.#p.app, who.scope, async (c) => {
+      // Behind row security Postgres guesses that almost nothing passes the branch check, so it would read the whole area and sort it. This makes it walk the index and stop at the page.
+      await c.query('SET LOCAL enable_sort = off');
+      return (await c.query<{ state: Offer; created_at: Date }>(`SELECT state || '{"events": []}' AS state, created_at FROM offers WHERE status ${open ? 'NOT ' : ''}IN (${SHUT}) AND counted AND (created_at, id) < ($1, $2) ${own} ORDER BY created_at DESC, id DESC LIMIT $3`, [at ?? 'infinity', id ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1, who.scope.userId])).rows;
+    });
     const page = rows.slice(0, limit), last = page.at(-1);
     return { offers: page.map((x) => x.state).filter((o) => canSee(o, who.role, who.scope.userId)), next: rows.length > limit && last ? `${last.created_at.toISOString()}_${last.state.id}` : null };
   }
@@ -51,14 +55,14 @@ export class OfferService {
   async totals(who: Person, days: number): Promise<{ day: string; status: Status; n: number }[]> {
     return withScope(this.#p.app, who.scope, async (c) => {
       const zone = (await this.#site(c)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
-      return (await c.query<{ day: string; status: Status; n: number }>(`SELECT to_char(created_at AT TIME ZONE $1, 'YYYY-MM-DD') AS day, status, count(*)::int AS n FROM offers WHERE created_at >= $2 AND ${REAL} GROUP BY 1, 2 ORDER BY 1, 2`, [zone, from])).rows;
+      return (await c.query<{ day: string; status: Status; n: number }>(`SELECT to_char(created_at AT TIME ZONE $1, 'YYYY-MM-DD') AS day, status, count(*)::int AS n FROM offers WHERE created_at >= $2 AND counted GROUP BY 1, 2 ORDER BY 1, 2`, [zone, from])).rows;
     });
   }
   /** Every line of every offer in those days, for a spreadsheet. Codes and numbers only, no names. */
   async export(who: Person, days: number): Promise<{ timeZone: string; offers: Offer[] }> {
     return withScope(this.#p.app, who.scope, async (c) => {
       const zone = (await this.#site(c)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
-      return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND ${REAL} ORDER BY created_at, id LIMIT 20000`, [from])).rows.map((r) => r.state) };
+      return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND counted ORDER BY created_at, id LIMIT 20000`, [from])).rows.map((r) => r.state) };
     });
   }
   /** Names for the dockets. An admin can see offers of several branches. */

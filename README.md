@@ -79,6 +79,7 @@ Measured on 23 December 2026.
 - [Architecture](docs/architecture.md)
 - [Decision records](docs/adr/README.md)
 - [Policy packs, with sources and open points](docs/policy-packs.md)
+- [Query speed, before and after](docs/query-speed.md)
 - [Test plan, rule by rule](docs/test-plan.md)
 - [Sprint 1](docs/sprints/sprint-1.md) and [backlog](docs/sprints/backlog.md)
 - Handoffs: [developer](docs/handoffs/developer.md), [designer](docs/handoffs/design.md), [runbook](docs/handoffs/runbook.md)
