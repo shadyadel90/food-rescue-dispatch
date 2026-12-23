@@ -5,7 +5,7 @@ import { packForCountry, type Offer, type Role } from '@frd/domain';
 import { missingMigrations, withScope, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log } from '@frd/platform';
 import { NOBODY, OfferService, PgQuotaStore, type Extractor, type Person, type Pools } from './service.ts';
-import { isUuid, parseCommand, parseOffer, parseSession } from './validate.ts';
+import { isCommand, isUuid, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log }
 interface Seen { route: string; who: Person | null; offer: string | null }
@@ -72,7 +72,7 @@ export function createApp(o: AppOptions): App {
         const body = await json(req), cmd = parseCommand(body, { userId: who.scope.userId, role: who.role, at: new Date(now()).toISOString() });
         if (!cmd) {
           const type = (body as { type?: unknown } | null)?.type;
-          await offers.refused(who, parts[2]!, typeof type === 'string' && /^[a-zA-Z]{1,30}$/.test(type) ? type : 'unknown', 'not_valid');
+          await offers.refused(who, parts[2]!, isCommand(type) ? type : 'unknown', 'not_valid');
           throw new HttpError(400, 'not_valid');
         }
         const r = await offers.command(who, parts[2]!, cmd);
@@ -115,7 +115,7 @@ export function createApp(o: AppOptions): App {
       return send(res, 500, { error: 'internal', trace_id: trace });
     });
   });
-  return Object.assign(server, { sweep: () => offers.sweep() });
+  return Object.assign(server, { sweep: () => offers.sweep((offer_id, error) => log('timer could not move an offer', { offer_id, error })) });
 }
 const ROUTES = new Set(['POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** The code hash is never sent out, not even to the volunteer. */

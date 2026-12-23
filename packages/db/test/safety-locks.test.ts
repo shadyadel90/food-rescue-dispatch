@@ -32,6 +32,15 @@ test('facts changed after the approval need a new approval, at every later step'
 test('whoever stated the facts cannot sign the approval', async () => {
   const id = await reviewed(); await withScope(db.app, a.scope, (c) => c.query("UPDATE offers SET state = state || jsonb_build_object('confirmedBy', jsonb_build_object('userId', $2::text)) WHERE id = $1", [id, a.dispatcher]));
   await assert.rejects(approve(db, a.scope, id, 1, a.dispatcher), /cannot approve them/);
+  const settled = await newOffer(db, a.scope); await addResult(db, a.scope, settled, 1, 'ALLOW', [LINE]); await setFacts(db, a.scope, settled, 'IN_REVIEW', 1, [LINE], { warnings: [{ id: 'w1', resolvedBy: a.dispatcher }] });
+  await assert.rejects(approve(db, a.scope, settled, 1, a.dispatcher), /cannot approve them/);
+  const unsaid = await newOffer(db, a.scope); await addResult(db, a.scope, unsaid, 1, 'ALLOW', [LINE]); await setFacts(db, a.scope, unsaid, 'IN_REVIEW', 1, [LINE], { confirmedBy: null });
+  await assert.rejects(approve(db, a.scope, unsaid, 1, a.dispatcher), /nobody has stated/);
+});
+test('a status cannot change without an event, and an event cannot name another person', async () => {
+  const id = await newOffer(db, a.scope), s = a.scope;
+  await assert.rejects(withScope(db.app, s, (c) => c.query("UPDATE offers SET status='CANCELLED' WHERE id=$1", [id])), /without an event/);
+  await assert.rejects(withScope(db.app, s, (c) => c.query("INSERT INTO offer_events VALUES ($1,1,$2,$3,$4,now(),'dispatch_approved','CAPTURED','CAPTURED','human',$5,'HUMAN','{}')", [id, s.tenantId, s.regionId, s.countryCode, { kind: 'human', role: 'dispatcher', userId: a.donorPerson }])), /signed in/);
 });
 test('the timer sees when an offer is due, and nothing in it', async () => {
   const id = await newOffer(db, a.scope), closed = await newOffer(db, a.scope); await db.owner.query('UPDATE offers SET due_at = now() WHERE id = $1', [id]);
@@ -64,7 +73,7 @@ test('the model role can add a reading and a cost, and cannot touch or read an o
 });
 test('history refuses a model as the author of a decision', async () => {
   const id = await newOffer(db, a.scope), s = a.scope;
-  const add = (seq: number, type: string) => withScope(db.app, s, (c) => c.query("INSERT INTO offer_events VALUES ($1,$2,$3,$4,$5,now(),$6,'CAPTURED','CAPTURED','model','{}','AI_AGENT','{}')", [id, seq, s.tenantId, s.regionId, s.countryCode, type]));
+  const add = (seq: number, type: string) => withScope(db.app, s, (c) => c.query("INSERT INTO offer_events VALUES ($1,$2,$3,$4,$5,now(),$6,'CAPTURED','CAPTURED','model','{\"kind\":\"model\"}','AI_AGENT','{}')", [id, seq, s.tenantId, s.regionId, s.countryCode, type]));
   await add(1, 'extraction_recorded'); await assert.rejects(add(2, 'dispatch_approved'), /check constraint/);
 });
 test('no column, setting or function in the schema is named like an override', async () => {

@@ -33,7 +33,7 @@ interface Site { time_zone: string; donor: { id: string; lat: number; lng: numbe
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
-  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore;
+  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore; readonly #stuck = new Map<string, number>();
   constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
 
   async get(who: Person, id: string): Promise<Offer | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1', [id])).rows[0]?.state ?? null); }
@@ -66,13 +66,17 @@ export class OfferService {
     return this.#run(who.scope, id, c, { kind: 'human', userId: who.scope.userId, role: who.role });
   }
   /** Expires offers that are over and frees runs that nobody picked up. Safe to run in several processes: the row lock and the workflow decide again. */
-  async sweep(limit = 100): Promise<number> {
-    const due = (await this.#p.timer.query<{ id: string; tenant_id: string; region_id: string; country_code: string; org_path: string }>('SELECT id, tenant_id, region_id, country_code, org_path::text FROM offers WHERE due_at <= $1 ORDER BY due_at LIMIT $2', [this.#iso(), limit])).rows;
+  async sweep(onError: (offerId: string, error: unknown) => void = () => {}, limit = 100): Promise<number> {
+    const due = (await this.#p.timer.query<{ id: string; tenant_id: string; region_id: string; country_code: string; org_path: string }>('SELECT id, tenant_id, region_id, country_code, org_path::text FROM offers WHERE due_at <= $1 AND id <> ALL($3::uuid[]) ORDER BY due_at LIMIT $2', [this.#iso(), limit, [...this.#stuck].filter(([, until]) => until > this.#now()).map(([id]) => id)])).rows;
     let moved = 0;
     for (const d of due) {
       const s = { tenantId: d.tenant_id, regionId: d.region_id, countryCode: d.country_code, orgPath: d.org_path, userId: NOBODY };
-      const o = await this.get({ scope: s, role: 'admin' }, d.id), next = o && dueNext(o);
-      if (next && (await this.#run(s, d.id, { type: next.command }, { kind: 'system', name: 'timer' }))?.ok) moved++;
+      // One offer that cannot be moved must not hold up the rest, so it is reported and left alone for an hour.
+      try {
+        const o = await this.get({ scope: s, role: 'admin' }, d.id), next = o && dueNext(o);
+        if (next && Date.parse(next.at) <= this.#now()) { if ((await this.#run(s, d.id, { type: next.command }, { kind: 'system', name: 'timer' }))?.ok) moved++; }
+        else await withScope(this.#p.app, s, (c) => c.query('UPDATE offers SET due_at = $2 WHERE id = $1 AND due_at <= $3', [d.id, next?.at ?? null, this.#iso()]));
+      } catch (e) { this.#stuck.set(d.id, this.#now() + 3_600_000); onError(d.id, e); }
     }
     return moved;
   }

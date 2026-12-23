@@ -8,7 +8,7 @@ A dispatcher may state the facts when the reader fails, or record a quality chec
 
 ## Decision
 
-Whoever stated the facts cannot approve them. The workflow refuses it and so does a trigger in Postgres.
+Whoever stated the facts, or settled a warning about them, cannot approve them. The workflow refuses it and so does a trigger in Postgres.
 
 The API moves what is due every half minute. An offer expires when its pickup window ends, or after a day if it has none. A run goes back to the list after 90 minutes. The timer has its own login, which sees where an offer is and when it is due, and nothing else about it.
 
@@ -20,4 +20,4 @@ The API moves what is due every half minute. An offer expires when its pickup wi
 
 ## What it costs
 
-A branch with one dispatcher cannot release bread after its best before date alone. It needs a colleague. The 90 minutes are a demo choice, and nobody has tested them with volunteers.
+A branch with one dispatcher cannot release bread after its best before date, or after a doubt about mould. It needs a colleague. The 90 minutes are a demo choice, and nobody has tested them with volunteers.

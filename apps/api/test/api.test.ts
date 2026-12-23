@@ -130,6 +130,16 @@ test('the timer frees a run that nobody picked up, then expires the offer, and l
   } finally { clock = NOW; }
   assert.equal((await db.owner.query("SELECT count(*)::int n FROM offer_events WHERE offer_id=$1 AND type='expired'", [id])).rows[0].n, 1);
 });
+test('one offer that cannot be moved does not hold up the others, and the fault is reported', async () => {
+  const bad = (await offer('EG2', T1)).body.offer.id, good = (await offer('GB', '12 plain loaves, baked at 6am today, wrapped')).body.offer.id;
+  await db.owner.query("UPDATE parties SET kind = 'donor' WHERE kind = 'receiver' AND org_path = 'eg.alexandria.smouha'"); await db.owner.query("UPDATE offers SET due_at = '2026-12-01' WHERE id = $1", [bad]);
+  try { lines.length = 0; clock = NOW + 26 * 3_600_000; await app.sweep(); assert.equal((await db.owner.query('SELECT status FROM offers WHERE id = $1', [good])).rows[0].status, 'EXPIRED'); assert.ok(lines.some((l) => l.includes('could not move') && l.includes(bad))); lines.length = 0; await app.sweep(); assert.equal(lines.filter((l) => l.includes('could not move')).length, 0); }
+  finally { clock = NOW; await db.owner.query("UPDATE parties SET kind = 'receiver' WHERE nonprofit AND org_path = 'eg.alexandria.smouha'"); }
+});
+test('the timer puts right a due time that is too early', async () => {
+  const id = (await offer('GB', '12 plain loaves, baked at 6am today, wrapped')).body.offer.id; await db.owner.query("UPDATE offers SET due_at = '2026-12-01' WHERE id = $1", [id]);
+  await app.sweep(); assert.equal(await status('GB', id), 'NEEDS_INFO'); assert.ok((await db.owner.query('SELECT due_at FROM offers WHERE id = $1', [id])).rows[0].due_at.getTime() > NOW);
+});
 test('a dispatcher who stated the facts needs a colleague to approve', async () => {
   const c = await offer('EG', T1), id = c.body.offer.id; await cmd('EG', 'dispatcher', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
   assert.equal((await cmd('EG', 'dispatcher', id, { type: 'approve' })).body.error, 'same_person'); assert.equal((await cmd('EG', 'dispatcher2', id, { type: 'approve' })).body.offer.status, 'OFFERED');
