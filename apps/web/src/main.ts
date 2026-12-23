@@ -29,6 +29,7 @@ function render(focus?: string): void {
   if (!net.hidden) net.textContent = `${w.offline(st.seenAt ? new Fmt(view(st, st.open[0] ?? st.closed[0] ?? BLANK())).time(st.seenAt) : '')}${st.me?.role === 'donor' ? ` ${w.offlineNew}` : ''}`;
   if (st.offline) for (const b of document.querySelectorAll<HTMLButtonElement>('#picked button')) b.disabled = true;
   $('live')!.textContent = (desk.tab === 'offers' ? st.error ?? st.note : desk.error ?? desk.note) ?? '';
+  document.title = [(document.querySelector('#work-h') ?? document.querySelector('#main h1'))?.textContent, STRINGS[st.lang].name].filter(Boolean).join(', '); // what a screen reader and the tab say first
   if (focus) $(focus)?.focus({ preventScroll: focus !== 'work-h' });
 }
 const BLANK = () => ({ id: '0000', confirmedBy: null, draftLines: [], lines: [] }) as unknown as Offer;

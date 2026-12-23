@@ -24,19 +24,21 @@ export function view(st: State, o: Offer): Page {
 const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
 const actions = (...xs: string[]) => `<div class="actions">${xs.join('')}</div>`;
 
+/** The server never says which field is wrong, so the message belongs to all of them. */
+const bad = (st: State, id: string) => (st.error ? ` aria-invalid="true" aria-describedby="${id}"` : '');
 export function signIn(st: State, o: { branch: string; login: string }): string {
   const w = WORDS[st.lang];
   return `<form class="sign" id="sign" novalidate><h1>${w.signIn}</h1>
     ${st.error ? `<p class="error" id="sign-error">${icon('warn')}${esc(st.error)}</p>` : st.note ? `<p>${esc(st.note)}</p>` : ''}
     <div><label class="field" for="branch">${w.branch}</label><input id="branch" class="text" dir="ltr" autocomplete="organization" autocapitalize="none" spellcheck="false" aria-describedby="branch-hint" value="${esc(o.branch)}"><p class="note" id="branch-hint">${w.branchHint}</p></div>
-    <div><label class="field" for="login">${w.login}</label><input id="login" class="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(o.login)}"></div>
-    <div><label class="field" for="password">${w.password}</label><input id="password" class="text" dir="ltr" type="password" autocomplete="current-password"></div>
+    <div><label class="field" for="login">${w.login}</label><input id="login" class="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"${bad(st, 'sign-error')} value="${esc(o.login)}"></div>
+    <div><label class="field" for="password">${w.password}</label><input id="password" class="text" dir="ltr" type="password" autocomplete="current-password"${bad(st, 'sign-error')}></div>
     <button type="submit" class="main" ${st.busy ? 'disabled' : ''}>${w.signIn}</button></form>`;
 }
 export function passwordForm(st: State): string {
   const w = WORDS[st.lang];
-  return `<form class="sign" id="own" novalidate><h1>${w.choose}</h1>${st.error ? `<p class="error">${icon('warn')}${esc(st.error)}</p>` : ''}
-    <div><label class="field" for="old">${w.old}</label><input id="old" class="text" dir="ltr" type="password" autocomplete="current-password"></div>
+  return `<form class="sign" id="own" novalidate><h1>${w.choose}</h1>${st.error ? `<p class="error" id="own-error">${icon('warn')}${esc(st.error)}</p>` : ''}
+    <div><label class="field" for="old">${w.old}</label><input id="old" class="text" dir="ltr" type="password" autocomplete="current-password"${bad(st, 'own-error')}></div>
     <div><label class="field" for="fresh">${w.fresh}</label><input id="fresh" class="text" dir="ltr" type="password" autocomplete="new-password" aria-describedby="fresh-hint"><p class="note" id="fresh-hint">${w.chooseHint}</p></div>
     <button type="submit" class="main" ${st.busy ? 'disabled' : ''}>${w.choose}</button>${st.me!.mustChange ? '' : button('own-stop', w.back)}</form>`;
 }
@@ -69,7 +71,7 @@ function row(st: State, o: Offer): string {
 }
 function lists(st: State, w: Words): string {
   const { role, id } = st.me!, mine = st.open.filter((o) => isMine(o, role, id)), others = st.open.filter((o) => !isMine(o, role, id)), n = new Intl.NumberFormat(st.lang === 'ar' ? 'ar-EG' : 'en');
-  const group = (key: string, head: string, xs: Offer[], none: string) => `<section aria-labelledby="g-${key}"><h2 id="g-${key}" tabindex="-1">${head} <span class="note">${n.format(xs.length)}</span></h2>${xs.length === 0 ? `<p class="none">${none}</p>` : `<ul>${xs.map((o) => row(st, o)).join('')}</ul>`}</section>`;
+  const group = (key: string, head: string, xs: Offer[], none: string) => `<section aria-labelledby="g-${key}"><h2 id="g-${key}" tabindex="-1">${head}${xs.length > 0 ? ` <span class="note">${n.format(xs.length)}</span>` : ''}</h2>${xs.length === 0 ? `<p class="none">${none}</p>` : `<ul>${xs.map((o) => row(st, o)).join('')}</ul>`}</section>`;
   return `${role === 'admin' ? '' : group('mine', w.groups[role].mine, mine, w.empty[role])}${group('others', w.groups[role].others, others, w.emptyOthers)}
     <details class="closed" ${st.closed.some((o) => o.id === st.id) ? 'open' : ''}><summary>${w.closed}${icon('chevron')}</summary>${st.closed.length === 0 ? `<p class="none">${w.emptyClosed}</p>` : `<ul>${st.closed.map((o) => row(st, o)).join('')}</ul>${st.next ? button('older', w.more) : ''}`}</details>`;
 }

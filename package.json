@@ -21,6 +21,7 @@
     "demo:build": "node apps/demo/build.ts",
     "demo": "node apps/demo/build.ts --serve",
     "audit:check": "node apps/api/src/audit-check.ts",
+    "screenshots": "node scripts/with-postgres.ts node design/screenshots.ts",
     "design:frames": "node design/frames.ts",
     "up": "node scripts/up.ts",
     "seed:demo": "node scripts/with-postgres.ts node scripts/seed-demo.ts",
