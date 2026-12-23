@@ -1,0 +1,62 @@
+# Test plan
+
+`npm test` runs everything but the evals.
+
+| Command | What it covers | Tests |
+|---|---|---|
+| `npm run typecheck` | Types | |
+| `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 168 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 43 |
+| `npm run test:e2e` | The built page in Chromium, on two screen sizes and in two languages | 28 |
+| `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
+
+## Rule by rule
+
+The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), named by rule. "Missing" means the fact is unknown, which leads to Hold.
+
+| Rule | It stops | Unit tests | Lock in Postgres |
+|---|---|---|---|
+| R1 | Food off the plain dry list | `R1 item off the dry list`, `R1 item missing` | None |
+| R2 | Risky fillings and chilled food | `R2 cheese filling`, `R2 needs chilling`, `R2 filling missing` | No fillings, no chilling |
+| R3 | A passed or unreadable date label | `R3 printed date passed`, `R3 label present but unreadable`, `date labels: use by blocks everywhere`, `a recorded quality check settles…`, `the printed date is compared in the local day…` | None |
+| R4 | Bread with no date label after 24 hours | `R4 loose item over 24 hours`, `R4 wrapped with no date over 24 hours`, `R4 bake time in the future` | A bake time exists |
+| R5 | Missing facts, open warnings, facts nobody confirmed | `R5 …` (five tests), `every pack returns HOLD or BLOCK when any single safety fact is missing`, `facts no person confirmed can never be ALLOW` | Quantity above zero |
+| R6 | Mould, damp and other spoilage | `R6 mould reported`, `R6 spoilage not checked` | No spoilage |
+| R7 | Unknown or implausible allergens | `R7 allergens unknown`, `R7 allergens still unknown after asking`, `R7 bread said to have no gluten` | An allergen list exists |
+| R8 | Food served before or made at home | `R8 already served`, `R8 home made`, `R8 serving history missing` | Both are false |
+| R9 | Torn packaging, food left unattended | `R9 torn packaging`, `R9 left unattended`, `R9 unattended state missing` | Both are false |
+| R10 | Arriving after the charity closes | `R10 …` (three tests) | None |
+| R11 | Closing a record with no named receiver | [workflow.test.ts](../packages/domain/test/workflow.test.ts): `the record cannot close without a named receiver` | None |
+| J1 | In the US pack, a receiver not known to be a nonprofit | `US pack holds until the receiver is known to be a nonprofit` | None |
+
+"None" means Postgres does not repeat that rule. It still demands an Allow result written by the rules login for the same facts.
+
+## Promises, and what tests them
+
+| Promise | Test |
+|---|---|
+| A model cannot confirm, approve or dispatch | `workflow.test.ts`: `the model can only record an extraction or raise a warning`. `safety-locks.test.ts`: `the model role can add a reading and a cost…` |
+| Nobody can skip a rule | `rules.test.ts`: `there is no override input`. `api.test.ts`: `no request can override a BLOCK or a HOLD`. In the browser: `every attempt to get past the rules is refused on screen` |
+| Approval uses the rules as they stand now | `workflow.test.ts`: `approval runs the rules again`. `api.test.ts`: `an approval too late in the day is refused by the clock` |
+| Damage at the door stops the pickup | `workflow.test.ts`: `damage at the door stops the pickup even when another line…`. `api.test.ts`: `damage found at the door is recorded…` |
+| Calls at the same moment stay inside the daily limit | `gateway.test.ts` and `api.test.ts`: `… cannot pass the daily limit together` |
+| Changed facts need a new approval | `safety-locks.test.ts`: `facts changed after the approval need a new approval, at every later step` |
+| A spent budget never looks like a pass | `evals/suite.test.ts`: `a run that reaches its budget stops with no report…` |
+| One group never sees another's offers | `isolation.test.ts`, eleven of its 13 tests |
+| A retry never makes a second offer | `api.test.ts`: `the same offer sent twice is one offer and one model call` |
+| Hidden instructions change nothing | `gateway.test.ts`: `instructions inside photos and messages are flagged…`. Evals T10 |
+| A stand-in is never shown as a model | `adapters.test.ts`: `environment: no key means the offline mock…`, `a live gateway does not quietly fall back to the mock` |
+
+## Do the tests notice a fault?
+
+Faults were put into a copy of the code on purpose. Broken database locks, times shown in UTC, a dead button and unescaped text each made a test fail. A saved eval report shown as new was missed at first. That test was rewritten, and the same fault now makes it fail.
+
+## Not tested
+
+- A live model call. The adapters have only seen hand-written answers.
+- The iPhone module. It has not been compiled.
+- Real speech, photos, messages, storage and data regions.
+- Load, and many people changing one offer at once.
+- A person using a screen reader. axe finds only part of what they would.
+- Whether the rules are right. That needs a food-safety expert.
