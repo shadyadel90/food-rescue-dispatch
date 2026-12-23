@@ -13,7 +13,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "check:boundaries": "node scripts/check-boundaries.ts",
-    "test:unit": "node --test \"packages/{domain,ai,platform}/test/*.test.ts\" \"apps/demo/test/*.test.ts\" \"scripts/*.test.ts\"",
+    "test:unit": "node --test \"packages/{domain,ai,platform}/test/*.test.ts\" \"apps/demo/test/*.test.ts\" \"scripts/*.test.ts\" \"evals/*.test.ts\"",
     "test:e2e": "node --test apps/demo/e2e/demo.e2e.ts",
     "test:db": "node scripts/with-postgres.ts node --test --test-concurrency=1 \"packages/db/test/*.test.ts\" \"apps/api/test/*.test.ts\"",
     "test": "npm run typecheck && npm run check:boundaries && npm run test:unit && npm run test:db && npm run test:e2e",
