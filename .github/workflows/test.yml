@@ -32,5 +32,6 @@ jobs:
       # This step checks that the committed report is what the code gives today, misses included.
       - name: Eval report is up to date
         run: |
+          rm -f evals/results/stub.* # a crash then shows as a missing report
           npm run evals || true
           git diff --exit-code -I 'Run at' -I '"generatedAt"' -- evals/results
