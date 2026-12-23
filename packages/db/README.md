@@ -11,7 +11,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 
 | Login | May write |
 |---|---|
-| `frd_app` | Offers, approvals, history. **Not** rule results |
+| `frd_app` | Offers, approvals, history, files, notifications and some fields of a person. **Not** rule results |
 | `frd_rules` | Rule results, and nothing else |
 | `frd_ai` | Readings and costs, and nothing else |
 
