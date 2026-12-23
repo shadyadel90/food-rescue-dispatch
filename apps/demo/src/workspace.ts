@@ -157,7 +157,7 @@ function review(ui: Ui, f: Fmt): string {
   const { s } = f, orders = ui.run.extraction?.suspectedInstructions ?? [];
   return `${title(s.approve)}${goods(ui, f, s.travels)}<div><dt>${s.clock}</dt><dd>${f.time(ui.run.now)}</dd></div><div><dt>${s.dropoff}</dt><dd>${f.at(ui.run.plan.dropoffAt, ui.run.now)}</dd></div><div><dt>${s.closes}</dt><dd>${f.at(ui.run.context().plan.receiverClosesAt!, ui.run.now)}</dd></div></dl>
     ${orders.length > 0 ? `<div class="orders"><p>${icon('warn')}<strong>${s.flagged}</strong></p><q dir="auto">${esc(orders.join(' '))}</q><p class="note">${s.flaggedNote}</p></div>` : ''}
-    <p>${s.approveHint}</p>${actions(button('approve', s.approve, 'main', 'check'), button('wait', s.wait, 'quiet', 'clock'))}<p class="note">${s.waitHint}</p>`;
+    <p>${s.approveHint}${ui.run.needsColleague ? ` ${s.colleague}` : ''}</p>${actions(button('approve', s.approve, 'main', 'check'), button('wait', s.wait, 'quiet', 'clock'))}<p class="note">${s.waitHint}</p>`;
 }
 function charity(ui: Ui, f: Fmt): string {
   const { s } = f, xs = travelling(ui, f);

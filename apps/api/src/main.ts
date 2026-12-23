@@ -13,6 +13,7 @@ const password = randomBytes(9).toString('base64url');
 const demo = await seedDemo(owner, password);
 await owner.end();
 const gateway = gatewayFromEnv(), mode = gateway.providerIds;
-const app = createApp({ pools: { app: poolFor(url, 'frd_app'), rules: poolFor(url, 'frd_rules'), ai: poolFor(url, 'frd_ai') }, secret: randomBytes(32).toString('hex'), gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock' });
+const app = createApp({ pools: { app: poolFor(url, 'frd_app'), rules: poolFor(url, 'frd_rules'), ai: poolFor(url, 'frd_ai'), timer: poolFor(url, 'frd_timer') }, secret: randomBytes(32).toString('hex'), gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock' });
+setInterval(() => { app.sweep().catch((e: unknown) => console.error('The timer failed', e)); }, 30_000).unref();
 const port = Number(process.env['PORT'] ?? 8787);
 app.listen(port, '127.0.0.1', () => { console.log(`API on http://127.0.0.1:${port}, reader: ${mode.join(', then ')}\nDemo password: ${password}\nLogins: donor-eg, dispatcher-eg, volunteer-eg, charity-eg, admin-eg, and the same with -gb and -us\n${JSON.stringify(demo, null, 2)}`); });

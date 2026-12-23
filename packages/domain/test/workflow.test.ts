@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCommand, createOffer, factsDelta, type Actor, type Offer, type Command, type CommandContext } from '../src/index.ts';
+import { applyCommand, createOffer, dueNext, factsDelta, type Actor, type Offer, type Command, type CommandContext } from '../src/index.ts';
 import { goodLine } from './fixtures.ts';
 
 const donor: Actor = { kind: 'human', userId: 'u-donor', role: 'donor' };
@@ -96,8 +96,25 @@ test('the record cannot close without a named receiver (R11)', () => {
   fail({ ...o, receiverId: null }, { type: 'receive', result: 'received' }, charity, 'record_incomplete');
 });
 test('expiry is allowed only for the timer or a dispatcher, never after pickup', () => {
-  assert.equal(must(reviewed(), { type: 'expire' }, system).status, 'EXPIRED');
+  assert.equal(must(reviewed(), { type: 'expire' }, dispatcher).status, 'EXPIRED');
   fail(reviewed(), { type: 'expire' }, volunteer, 'role_not_permitted');
+});
+test('the timer waits until an offer is due', () => {
+  const o = reviewed(); assert.deepEqual(dueNext(o), { at: at('19:00'), command: 'expire' });
+  fail(o, { type: 'expire' }, system, 'not_due', ctx(at('18:59'))); assert.equal(must(o, { type: 'expire' }, system, ctx(at('19:00'))).status, 'EXPIRED');
+  assert.equal(dueNext({ ...o, pickupWindowEnd: null })!.at, '2026-12-24T13:50:00.000Z');
+});
+test('a run nobody picks up goes back to the list, and the old code stops working', () => {
+  const o = claimed(); assert.deepEqual(dueNext(o), { at: at('15:30'), command: 'releaseClaim' });
+  fail(o, { type: 'releaseClaim' }, system, 'not_due', ctx(at('15:29'))); const back = must(o, { type: 'releaseClaim' }, system, ctx(at('15:30')));
+  assert.equal(back.status, 'ACCEPTED'); assert.equal(back.handover, null); assert.equal(dueNext(back)!.command, 'expire');
+  assert.equal(dueNext({ ...o, pickupWindowEnd: at('15:00') })!.command, 'expire');
+  const done = must(o, { type: 'handover', code: '4271', counts: { l1: 38 }, spoilage: [], packagingDamaged: false }, volunteer); assert.equal(dueNext(done), null);
+});
+test('the second volunteer is told that the run is taken', () => { fail(claimed(), { type: 'claim', codeHash: 'h2' }, { ...volunteer, userId: 'u-vol-2' } as Actor, 'already_claimed'); });
+test('whoever stated the facts cannot approve them', () => {
+  const o = must(reviewed(), { type: 'confirmFacts', lines: [goodLine()] }, dispatcher);
+  fail(o, { type: 'approve' }, dispatcher, 'same_person'); assert.equal(must(o, { type: 'approve' }, { ...dispatcher, userId: 'u-disp-2' } as Actor).status, 'OFFERED');
 });
 test('commands never mutate the offer they were given', () => { const o = reviewed(); const s = JSON.stringify(o); applyCommand(o, { type: 'approve' }, dispatcher, ctx()); assert.equal(JSON.stringify(o), s); });
 test('a blocked offer is final: facts cannot be edited until it passes', () => {

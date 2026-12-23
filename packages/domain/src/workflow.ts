@@ -53,7 +53,7 @@ export interface CommandContext {
   /** Compares against the stored hash. The code itself never enters the offer. */
   verifyCode: (code: string, hash: string) => boolean;
 }
-export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer';
+export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'same_person' | 'already_claimed' | 'not_due' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer';
 export interface CommandError { code: CommandErrorCode; status: Status; detail?: Record<string, unknown> }
 /** A refusal still returns the offer, because some refusals change it, such as a counted wrong code. */
 export type CommandResult = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
@@ -69,7 +69,7 @@ const PERMIT: Record<Command['type'], { who: readonly Kind[]; when: readonly Sta
   approve: { who: ['dispatcher'], when: ['IN_REVIEW'] },
   charityRespond: { who: ['charity'], when: ['OFFERED'] },
   claim: { who: ['volunteer'], when: ['ACCEPTED'] },
-  releaseClaim: { who: ['volunteer', 'dispatcher'], when: ['CLAIMED'] },
+  releaseClaim: { who: ['volunteer', 'dispatcher', 'system'], when: ['CLAIMED'] },
   reissueCode: { who: ['dispatcher'], when: ['CLAIMED'] },
   handover: { who: ['volunteer'], when: ['CLAIMED'] },
   receive: { who: ['charity'], when: ['PICKED_UP'] },
@@ -89,7 +89,12 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
   if (!permit) return refuse('unknown_command');
   const kind: Kind = actor.kind === 'human' ? actor.role : actor.kind;
   if (!permit.who.includes(kind)) return refuse(actor.kind === 'model' ? 'model_not_permitted' : 'role_not_permitted');
+  if (cmd.type === 'claim' && current.status === 'CLAIMED') return refuse('already_claimed');
   if (!permit.when.includes(current.status)) return refuse('wrong_status');
+  if (actor.kind === 'system' && actor.name === 'timer') {
+    const due = dueNext(current);
+    if (!due || due.command !== cmd.type || Date.parse(ctx.now) < Date.parse(due.at)) return refuse('not_due');
+  }
 
   const o = structuredClone(current);
   const from = o.status;
@@ -146,6 +151,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       return done('warning_resolved', { code: w.code, finding: w.finding });
     }
     case 'approve': {
+      if (o.confirmedBy?.userId === userId) return refuse('same_person');
       check(); // the clock has moved since the last check
       if (o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'approval_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
       o.approval = { dispatcherId: userId, at: ctx.now, factsVersion: o.factsVersion };
@@ -219,6 +225,15 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
   }
 }
 
+/** How long a volunteer may hold a run before it goes back to the list. A demo choice. */
+export const CLAIM_MINUTES = 90;
+/** What the timer should do next, and when. With no pickup window an offer lasts a day. */
+export function dueNext(o: Offer): { at: string; command: 'expire' | 'releaseClaim' } | null {
+  if (FINAL.includes(o.status) || o.status === 'PICKED_UP') return null;
+  const end = o.pickupWindowEnd ?? new Date(Date.parse(o.capturedAt) + 86_400_000).toISOString();
+  const back = o.status === 'CLAIMED' && o.claim ? new Date(Date.parse(o.claim.at) + CLAIM_MINUTES * 60_000).toISOString() : null;
+  return back && Date.parse(back) < Date.parse(end) ? { at: back, command: 'releaseClaim' } : { at: end, command: 'expire' };
+}
 /** Only the fields that differ, as [before, after], so the history shows a correction at a glance. */
 export function factsDelta(before: readonly LineFacts[], after: readonly LineFacts[]): Record<string, unknown> {
   const changed: Record<string, Record<string, [unknown, unknown]>> = {};

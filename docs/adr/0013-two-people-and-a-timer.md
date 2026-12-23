@@ -1,0 +1,23 @@
+# 0013. Two people for each offer, and a timer that sees only dates
+
+**Accepted, 23 December 2026**
+
+## Why a decision was needed
+
+A dispatcher may state the facts when the reader fails, or record a quality check. If the same person then approves, one tired person is the whole safety step. And offers were only as old as the last person who looked at them: nothing ended them, and a volunteer who gave up kept the run.
+
+## Decision
+
+Whoever stated the facts cannot approve them. The workflow refuses it and so does a trigger in Postgres.
+
+The API moves what is due every half minute. An offer expires when its pickup window ends, or after a day if it has none. A run goes back to the list after 90 minutes. The timer has its own login, which sees where an offer is and when it is due, and nothing else about it.
+
+## Rejected
+
+- **Let one person do both, and only note it.** A note is read after the food has left.
+- **A job queue.** It is one more service to run, for one query every half minute.
+- **Work out what is due when someone opens the list.** An offer that nobody opens would never end.
+
+## What it costs
+
+A branch with one dispatcher cannot release bread after its best before date alone. It needs a colleague. The 90 minutes are a demo choice, and nobody has tested them with volunteers.

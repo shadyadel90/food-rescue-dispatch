@@ -16,7 +16,7 @@ export async function seedDemo(owner: Pool, password: string): Promise<DemoIds> 
   const add = async (key: keyof DemoIds, p: (typeof PLACES)[keyof typeof PLACES], ids: DemoPlace, path: string) => {
     const v = [ids.tenantId, ids.regionId, p.country];
     await owner.query('INSERT INTO org_nodes VALUES ($1,$2,$3,$4,$5)', [...v, path, path]);
-    for (const role of ['donor', 'dispatcher', 'volunteer', 'charity', 'admin']) await owner.query('INSERT INTO people (id, tenant_id, region_id, country_code, org_path, role, login, display_name, password_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [randomUUID(), ...v, path, role, `${role}-${key.toLowerCase()}`, `Demo ${role}`, hash]);
+    for (const [login, role] of [['donor', 'donor'], ['dispatcher', 'dispatcher'], ['dispatcher2', 'dispatcher'], ['volunteer', 'volunteer'], ['volunteer2', 'volunteer'], ['charity', 'charity'], ['admin', 'admin']] as const) await owner.query('INSERT INTO people (id, tenant_id, region_id, country_code, org_path, role, login, display_name, password_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [randomUUID(), ...v, path, role, `${login}-${key.toLowerCase()}`, `Demo ${login}`, hash]);
     for (const [kind, [name, lat, lng], nonprofit, closes] of [['donor', p.donor, null, null], ['receiver', p.receiver, true, p.closes]] as const) await owner.query('INSERT INTO parties (id, tenant_id, region_id, country_code, org_path, kind, name, lat, lng, cell, nonprofit, closes_local, currency) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [randomUUID(), ...v, path, kind, name, lat, lng, path, nonprofit, closes, p.currency]);
     out[key] = ids;
   };

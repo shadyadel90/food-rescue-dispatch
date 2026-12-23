@@ -41,4 +41,4 @@ Write the failing test first. Change `rules.ts`, add the reason to `reasons.ts` 
 3. The iPhone module has not been compiled.
 4. Limits, queues and dead addresses in `packages/platform` live in memory.
 5. There is no session refresh, so a person signs in again when the session ends.
-6. Expiry is a command in the workflow. Nothing runs it on a timer, and the API does not accept it, or a warning raised by a person.
+6. The API does not accept a warning raised by a person.
