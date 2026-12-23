@@ -79,6 +79,20 @@ test('untrusted text cannot close its own wrapper in the prompt', () => {
 test('the request has no tools, so there is nothing to approve or dispatch with', async () => {
   const p = says(['nope']); await gw([p]).extract(input(T1), scope); assert.deepEqual(Object.keys(p.seen[0]!).filter((k) => /tool|function/i.test(k)), []);
 });
+test('a message that a provider refuses does not switch the provider off for others', async () => {
+  const p = new MockProvider(); let refuse = true;
+  const picky: Provider = { id: p.id, model: p.model, mode: p.mode, price: p.price, complete: (q) => (refuse ? Promise.reject(new ProviderError('refusal', 'x')) : p.complete(q)) };
+  const g = gw([picky], { cache: null }); for (let i = 0; i < 4; i++) await g.extract(input(`${T1} ${i}`), scope);
+  refuse = false; assert.ok((await g.extract(input(T1), { ...scope, tenantId: 'other' })).ok);
+});
+test('calls made at the same moment cannot pass the daily limit together', async () => {
+  const p = says(['nope']); const g = gw([p], { cache: null, quota: new MemoryQuotaStore({ maxCallsPerDay: 4, maxMicroUsdPerDay: 1_000_000 }) });
+  await Promise.all(Array.from({ length: 12 }, (_, i) => g.extract(input(`${T1} ${i}`), scope))); assert.equal(p.seen.length, 4);
+});
+test('a cached reading still names the reader that made it', async () => {
+  const g = gw([new MockProvider()]); const a = await g.extract(input(T1), scope), b = await g.extract(input(T1), scope);
+  assert.ok(a.ok && b.ok); assert.deepEqual(b.provider, a.provider); assert.equal(b.trace.mode, 'mock');
+});
 test('cache hits are free and never cross tenants, regions or prompt versions', async () => {
   const g = gw([new MockProvider()]);
   const a = await g.extract(input(T1), scope), b = await g.extract(input(`  ${T1}  `), scope), c = await g.extract(input(T1), { ...scope, tenantId: 't2' });
