@@ -111,7 +111,7 @@ for (const [g, name] of PAGES) {
     y += Math.max(...row.map((r) => r.h)) + 480;
   }
 }
-writeFileSync(`${canvas}canvas.json`, JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString().replace(/\.\d+Z/, 'Z') }, title: 'Food Rescue Dispatch', launch: { view: 'canvas', page: 'website' }, pages: PAGES.map(([id, name]) => ({ id, name })), boards, order, notes, designSystems: [] }));
+writeFileSync(`${canvas}canvas.json`, JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString().replace(/\.\d+Z/, 'Z') }, title: 'Stillwarm', launch: { view: 'canvas', page: 'website' }, pages: PAGES.map(([id, name]) => ({ id, name })), boards, order, notes, designSystems: [] }));
 writeFileSync(`${plain}index.md`, `# Design frames\n\nDrawn from the built page by \`npm run design:frames\`. Each file stands alone: styles and fonts are inside, and no script is needed. Every frame shows something that is built.\n\n| File | Screen | Language | Width | Height |\n|---|---|---|---|---|\n${done.map(({ f, h }) => `| ${f.file}.html | ${f.screen} | ${f.lang === 'ar' ? 'Arabic' : 'English'} | ${f.w} | ${h} |`).join('\n')}\n`);
 console.log(`Wrote ${done.length} frames to design/dist`);
 /** The same list for a script. `lang` is the page's own language code. */

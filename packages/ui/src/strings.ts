@@ -34,7 +34,7 @@ export type ViewId = 'home' | 'run' | 'dashboard' | 'rules' | 'results';
 export const RULE_ORDER: RuleId[] = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'J1'];
 
 const en: Strings = {
-  name: 'Food Rescue Dispatch', tagline: 'Run an offer', lead: 'From the baker’s message to the charity’s receipt. You play every role.', mode: 'Staged data, no AI model connected', place: 'City', language: 'Language', skip: 'Skip to the content',
+  name: 'Stillwarm', tagline: 'Run an offer', lead: 'From the baker’s message to the charity’s receipt. You play every role.', mode: 'Staged data, no AI model connected', place: 'City', language: 'Language', skip: 'Skip to the content',
   views: { home: 'About', run: 'Walkthrough', dashboard: 'Dashboard', rules: 'Rules', results: 'Test results' },
   legend: { pencil: 'Pencil: proposed by the reader', ink: 'Ink: confirmed by a person', stamp: 'Stamp: decided by fixed rules' },
   steps: ['Offer arrives', 'Read back', 'Safety check', 'Dispatcher', 'Charity', 'Volunteer', 'Handover', 'Receipt'], stepOf: (a, b) => `Step ${a} of ${b}`,
@@ -84,7 +84,7 @@ const en: Strings = {
 };
 
 const ar: Strings = {
-  name: 'منسّق إنقاذ الطعام', tagline: 'شغّل عرضًا', lead: 'من رسالة الفرن إلى توقيع الجمعية، وأنت تؤدي كل الأدوار.', mode: 'بيانات تجريبية، بدون نموذج ذكاء اصطناعي', place: 'المدينة', language: 'اللغة', skip: 'انتقل إلى المحتوى',
+  name: 'Stillwarm', tagline: 'شغّل عرضًا', lead: 'من رسالة الفرن إلى توقيع الجمعية، وأنت تؤدي كل الأدوار.', mode: 'بيانات تجريبية، بدون نموذج ذكاء اصطناعي', place: 'المدينة', language: 'اللغة', skip: 'انتقل إلى المحتوى',
   views: { home: 'التعريف', run: 'الجولة', dashboard: 'لوحة المتابعة', rules: 'القواعد', results: 'نتائج الاختبار' },
   legend: { pencil: 'بالرصاص: اقتراح القارئ', ink: 'بالحبر: أكّده شخص', stamp: 'الختم: قرار قواعد ثابتة' },
   steps: ['وصول العرض', 'مراجعة البيانات', 'فحص السلامة', 'المنسّق', 'الجمعية', 'المتطوع', 'التسليم', 'التوقيع'], stepOf: (a, b) => `الخطوة ${a} من ${b}`,
