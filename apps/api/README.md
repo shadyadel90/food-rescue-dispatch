@@ -8,6 +8,13 @@
 | `GET /readyz` | Anyone | Says the database answers and has every migration |
 | `POST /v1/sessions` | Anyone | Signs in with a branch, a login and a password. Ten wrong tries close a login for 15 minutes |
 | `GET /v1/me` | Signed in | Who this is, and their branch |
+| `POST /v1/me/password` | Signed in | Changes your own password, and ends your sessions |
+| `GET, POST /v1/admin/people` | Admin | Lists people, adds one and shows their first password once |
+| `PATCH /v1/admin/people/:id` | Admin | Changes name, role or branch. Closes or opens the account |
+| `POST /v1/admin/people/:id/password` | Admin | Makes a new password and shows it once |
+| `GET, POST /v1/admin/branches` | Admin | Lists branches, adds one with its bakery and charity |
+| `PATCH /v1/admin/branches/:path` | Admin | Changes the bakery and the charity |
+| `GET /v1/admin/log` | Admin | The last 50 changes by admins |
 | `GET /v1/offers` | Signed in | What this role needs to see, 50 at a time. `state=closed` for the rest |
 | `GET /v1/totals` | Dispatcher, admin | Offers of each day, by how they ended |
 | `GET /v1/offers.csv` | Dispatcher, admin | One row for each item, for a spreadsheet |
@@ -19,4 +26,4 @@
 | `GET /v1/quota` | Dispatcher, admin | Today's reader calls and cost |
 | `GET /v1/policy-pack` | Signed in | The rules for the person's country |
 
-The role comes from the database, never from the request. "Not yours" and "does not exist" get the same 404. A refused step answers 409 with a reason, or 403 when the role may not do it.
+The role comes from the database, never from the request. A person with a first password gets 403 `password_change_needed` until they choose their own. "Not yours" and "does not exist" get the same 404. A refused step answers 409 with a reason, or 403 when the role may not do it.

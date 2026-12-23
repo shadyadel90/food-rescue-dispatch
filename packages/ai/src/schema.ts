@@ -2,7 +2,7 @@ import { ALLERGENS, FILLINGS, ITEM_CODES, UNITS } from '@frd/domain';
 
 /** The subset of JSON Schema this project uses. Small on purpose, so it also runs in the browser demo. */
 export interface JsonSchema {
-  type?: 'object' | 'array' | 'string' | 'integer' | 'boolean' | 'null';
+  type?: 'object' | 'array' | 'string' | 'integer' | 'number' | 'boolean' | 'null';
   enum?: readonly (string | number)[];
   anyOf?: readonly JsonSchema[];
   properties?: Readonly<Record<string, JsonSchema>>;
@@ -18,8 +18,8 @@ export function validate(v: unknown, s: JsonSchema, path = '$'): string[] {
     case 'null': return v === null ? [] : [`${path}: expected null`];
     case 'boolean': return typeof v === 'boolean' ? [] : [`${path}: expected true or false`];
     case 'string': return typeof v !== 'string' ? [`${path}: expected text`] : s.maxLength !== undefined && v.length > s.maxLength ? [`${path}: too long`] : [];
-    case 'integer':
-      if (!Number.isInteger(v)) return [`${path}: expected a whole number`];
+    case 'number': case 'integer':
+      if (s.type === 'integer' ? !Number.isInteger(v) : !Number.isFinite(v)) return [`${path}: expected a ${s.type === 'integer' ? 'whole ' : ''}number`];
       return (s.minimum !== undefined && (v as number) < s.minimum) || (s.maximum !== undefined && (v as number) > s.maximum) ? [`${path}: out of range`] : [];
     case 'array':
       if (!Array.isArray(v)) return [`${path}: expected a list`];

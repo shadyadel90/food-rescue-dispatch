@@ -61,6 +61,8 @@ export class OfferService {
       return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND ${REAL} ORDER BY created_at, id LIMIT 20000`, [from])).rows.map((r) => r.state) };
     });
   }
+  /** Names for the dockets. An admin can see offers of several branches. */
+  async parties(who: Person): Promise<Record<string, string>> { return withScope(this.#p.app, who.scope, async (c) => Object.fromEntries((await c.query<{ id: string; name: string }>('SELECT id, name FROM parties')).rows.map((r) => [r.id, r.name]))); }
   async place(who: Person): Promise<{ timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number }> {
     const s = await withScope(this.#p.app, who.scope, (c) => this.#site(c));
     return { timeZone: s.time_zone, donor: s.donor.name, receiver: s.receiver.name, closes: s.receiver.closes, ...planRun(this.#iso(), s.donor, s.receiver) };

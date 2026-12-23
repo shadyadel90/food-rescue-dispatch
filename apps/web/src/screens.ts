@@ -1,12 +1,13 @@
 import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
 import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, numberBox, readBackText, resolver, ruleRows, SITE, verdict, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Me } from './api.ts';
 import { WORDS, type Words } from './words.ts';
 
 export interface State {
   lang: Lang; me: Me | null; now: string; load: 'loading' | 'ready' | 'failed'; trace: string | null; offline: boolean; seenAt: string;
   open: Offer[]; closed: Offer[]; next: string | null; totals: { day: string; status: Status; n: number }[] | null;
-  id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean;
+  id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean; ownPassword: boolean;
   door: { torn: boolean | null; spoil: boolean | null }; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
 }
 export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null };
@@ -28,7 +29,7 @@ export function isMine(o: Offer, role: Role, me: string): boolean {
 }
 export function view(st: State, o: Offer): Page {
   const p = st.me!.place, both = (x: string) => ({ ar: x, en: x });
-  return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(p.donor), receiver: both(p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };
+  return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(st.me!.parties[o.donorId ?? ''] ?? p.donor), receiver: both(st.me!.parties[o.receiverId ?? ''] ?? p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };
 }
 const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
 const actions = (...xs: string[]) => `<div class="actions">${xs.join('')}</div>`;
@@ -41,6 +42,13 @@ export function signIn(st: State, o: { branch: string; login: string }): string 
     <div><label class="field" for="login">${w.login}</label><input id="login" class="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(o.login)}"></div>
     <div><label class="field" for="password">${w.password}</label><input id="password" class="text" dir="ltr" type="password" autocomplete="current-password"></div>
     <button type="submit" class="main" ${st.busy ? 'disabled' : ''}>${w.signIn}</button></form>`;
+}
+export function passwordForm(st: State): string {
+  const w = WORDS[st.lang];
+  return `<form class="sign" id="own" novalidate><h1>${w.choose}</h1>${st.error ? `<p class="error">${icon('warn')}${esc(st.error)}</p>` : ''}
+    <div><label class="field" for="old">${w.old}</label><input id="old" class="text" dir="ltr" type="password" autocomplete="current-password"></div>
+    <div><label class="field" for="fresh">${w.fresh}</label><input id="fresh" class="text" dir="ltr" type="password" autocomplete="new-password" aria-describedby="fresh-hint"><p class="note" id="fresh-hint">${w.chooseHint}</p></div>
+    <button type="submit" class="main" ${st.busy ? 'disabled' : ''}>${w.choose}</button>${st.me!.mustChange ? '' : button('own-stop', w.back)}</form>`;
 }
 export function top(st: State): string {
   const w = WORDS[st.lang], f = STR(st);
@@ -55,7 +63,8 @@ export function home(st: State): string {
   const w = WORDS[st.lang], role = st.me!.role;
   if (st.load === 'loading') return `<section class="wait" aria-busy="true"><h1>${w.title[role]}</h1><p>${w.loading}</p><div class="ghosts" aria-hidden="true">${'<i></i>'.repeat(4)}</div></section>`;
   if (st.load === 'failed') return `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p>${actions(button('retry', w.retry, 'main', 'restart'))}${st.trace ? `<p class="note">${w.trace} <bdi>${esc(st.trace.slice(0, 12))}</bdi></p>` : ''}</section>`;
-  return `<section class="app"><h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${role === 'donor' ? compose(st, w) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
+  if (role === 'admin' && desk.tab !== 'offers') return adminPage(st.lang, st.me!);
+  return `<section class="app">${role === 'admin' ? tabs(st.lang) : ''}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${role === 'donor' ? compose(st, w) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
 }
 function compose(st: State, w: Words): string {
   return `<section class="compose"><label for="message"><strong>${w.ask}</strong><span class="note" id="ask-hint">${w.askHint}</span></label>
@@ -145,4 +154,4 @@ function totals(st: State, w: Words): string {
     <div class="scroll" tabindex="0" role="region" aria-label="${w.totals}"><table><thead><tr><th scope="col">${w.day}</th><th scope="col">${w.offers}</th><th scope="col">${w.received}</th><th scope="col">${w.stopped}</th><th scope="col">${w.turned}</th><th scope="col">${w.open}</th></tr></thead><tbody>${days.map((d) => { const all = sum(d), got = sum(d, 'RECEIVED'), no = sum(d, 'BLOCKED'), turned = sum(d, 'DECLINED', 'REJECTED', 'EXPIRED', 'CANCELLED');
     return `<tr><th scope="row">${esc(formatDate(d, st.lang))}</th><td><div class="bar-cell"><span class="count">${n.format(all)}</span><span class="load" aria-hidden="true"><i data-w="${(100 * all) / most}"><b data-w="${all ? (100 * got) / all : 0}"></b></i></span></div></td><td>${n.format(got)}</td><td>${n.format(no)}</td><td>${n.format(turned)}</td><td>${n.format(all - got - no - turned)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
 }
-export function foot(st: State): string { const w = WORDS[st.lang]; return `<p>${w.staged}${st.me ? ` ${w.reader[st.me.reader]}` : ''}</p>`; }
+export function foot(st: State): string { const w = WORDS[st.lang]; return `<p>${w.staged}${st.me ? ` ${w.reader[st.me.reader]}` : ''}</p>${st.me && !st.me.mustChange ? button('own', w.changePassword) : ''}`; }

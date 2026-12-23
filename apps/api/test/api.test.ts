@@ -196,6 +196,43 @@ test('totals and the spreadsheet are for dispatchers and admins, and hold no nam
   assert.ok(text.startsWith('day,offer,status') || text.startsWith('\uFEFFday,offer,status')); assert.ok(text.trim().split('\r\n').length > n, text.slice(0, 400)); assert.doesNotMatch(text, /Demo|Bakehouse|Pantry/);
   assert.equal((await get('/v1/totals?days=9999', t)).status, 400);
 });
+test('an admin adds a person, who has to choose a password of their own before anything else', async () => {
+  const boss = await as('EG', 'admin'), branch = 'eg.alexandria.smouha';
+  const add = await call('POST', '/v1/admin/people', boss, { name: 'Invented Person', login: 'New.Volunteer', role: 'volunteer', branch }); assert.equal(add.status, 201, JSON.stringify(add.body)); assert.match(add.body.password, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+  const inn = async (password: string) => call('POST', '/v1/sessions', null, { branch: 'smouha', login: 'new.volunteer', password }), first = (await inn(add.body.password)).body.token;
+  assert.equal((await call('GET', '/v1/me', first)).body.mustChange, true); assert.deepEqual((await call('GET', '/v1/offers', first)).body, { error: 'password_change_needed' });
+  const set = (old: string, fresh: string) => call('POST', '/v1/me/password', first, { old, fresh });
+  assert.equal((await set(add.body.password, 'short')).body.error, 'password_too_short'); assert.equal((await set('wrong-password', 'a longer password')).body.error, 'wrong_password'); assert.equal((await set(add.body.password, add.body.password)).body.error, 'same_password');
+  assert.equal((await set(add.body.password, 'a longer password')).status, 200); assert.equal((await call('GET', '/v1/me', first)).status, 401, 'the old session has ended');
+  const next = (await inn('a longer password')).body.token; assert.equal((await call('GET', '/v1/offers', next)).status, 200);
+  assert.equal((await call('PATCH', `/v1/admin/people/${add.body.id}`, boss, { closed: true })).status, 200); assert.equal((await call('GET', '/v1/offers', next)).status, 401); assert.equal((await inn('a longer password')).status, 401);
+  await call('PATCH', `/v1/admin/people/${add.body.id}`, boss, { closed: false, role: 'charity' }); const back = (await inn('a longer password')).body.token; assert.equal((await call('GET', '/v1/me', back)).body.role, 'charity');
+  const reset = await call('POST', `/v1/admin/people/${add.body.id}/password`, boss); assert.equal(reset.status, 200); assert.equal((await inn('a longer password')).status, 401); assert.equal((await inn(reset.body.password)).status, 201);
+});
+test('everyone who is not an admin is refused every admin request', async () => {
+  const id = (await call('GET', '/v1/admin/people', await as('EG', 'admin'))).body.people[0].id, side = { name: 'x', lat: 0, lng: 0 }, branch = { code: 'x-1', donor: side, receiver: { ...side, closes: '20:00', nonprofit: null } };
+  for (const role of ['donor', 'dispatcher', 'volunteer', 'charity']) for (const [m, path, body] of [['GET', 'people'], ['POST', 'people', { name: 'x', login: 'xxx', role: 'admin', branch: 'eg.alexandria.sidi_gaber' }], ['PATCH', `people/${id}`, { role: 'admin' }], ['POST', `people/${id}/password`], ['GET', 'branches'], ['POST', 'branches', branch], ['PATCH', 'branches/eg.alexandria.smouha', branch], ['GET', 'log']] as const)
+    assert.deepEqual(await call(m, `/v1/admin/${path}`, await as('EG', role), body), { status: 403, body: { error: 'role_not_permitted' } }, `${role} ${m} ${path}`);
+  assert.equal((await call('GET', '/v1/admin/people', null)).status, 401);
+});
+test('an admin stays inside their own area and organisation, and cannot shut themselves out', async () => {
+  const eg = await as('EG', 'admin'), gb = await as('GB', 'admin'), below = await as('EG2', 'admin'), people = async (t: string) => (await call('GET', '/v1/admin/people', t)).body.people as { id: string; branch: string; you: boolean; login: string }[];
+  const mine = await people(eg), theirs = await people(gb); assert.ok(mine.some((p) => p.branch === 'eg.alexandria.smouha')); assert.ok(!mine.some((p) => theirs.some((q) => q.id === p.id))); assert.ok((await people(below)).every((p) => p.branch === 'eg.alexandria.smouha'));
+  assert.equal((await call('PATCH', `/v1/admin/people/${theirs[0]!.id}`, eg, { closed: true })).status, 404); assert.equal((await call('POST', `/v1/admin/people/${theirs[0]!.id}/password`, eg)).status, 404);
+  assert.equal((await call('POST', '/v1/admin/people', below, { name: 'x', login: 'wider', role: 'admin', branch: 'eg.alexandria' })).body.error, 'outside_your_area');
+  assert.equal((await call('POST', '/v1/admin/people', eg, { name: 'x', login: 'donor-eg', role: 'donor', branch: 'eg.alexandria.smouha' })).body.error, 'login_taken');
+  assert.equal((await call('PATCH', `/v1/admin/people/${mine.find((p) => p.you)!.id}`, eg, { closed: true })).body.error, 'own_account');
+  for (const bad of [{ role: 'owner' }, { id: 'x' }, {}, { name: ' ' }, { branch: "x'; DROP" }]) assert.equal((await call('PATCH', `/v1/admin/people/${mine[0]!.id}`, eg, bad)).status, 400, JSON.stringify(bad));
+});
+test('a new branch works from its first offer, and every change is in the log without names', async () => {
+  const boss = await as('GB', 'admin'), body = { code: 'camden', donor: { name: 'Invented Oven', lat: 51.54, lng: -0.14 }, receiver: { name: 'Invented Larder', lat: 51.55, lng: -0.13, closes: '20:00', nonprofit: true } };
+  const made = await call('POST', '/v1/admin/branches', boss, body); assert.equal(made.status, 201, JSON.stringify(made.body)); assert.equal(made.body.path, 'gb.london.camden'); assert.equal((await call('POST', '/v1/admin/branches', boss, body)).body.error, 'branch_taken');
+  const p = await call('POST', '/v1/admin/people', boss, { name: 'Invented Baker', login: 'camden-baker', role: 'donor', branch: made.body.path }), first = (await call('POST', '/v1/sessions', null, { branch: 'camden', login: 'camden-baker', password: p.body.password })).body.token;
+  await call('POST', '/v1/me/password', first, { old: p.body.password, fresh: 'a longer password' }); const t = (await call('POST', '/v1/sessions', null, { branch: 'camden', login: 'camden-baker', password: 'a longer password' })).body.token;
+  assert.equal((await call('GET', '/v1/me', t)).body.place.receiver, 'Invented Larder'); assert.equal((await call('POST', '/v1/offers', t, { clientKey: randomUUID(), message: '10 plain loaves, baked at 6am today, wrapped', photos: [] })).status, 201);
+  assert.equal((await call('PATCH', `/v1/admin/branches/${made.body.path}`, boss, { donor: body.donor, receiver: { ...body.receiver, closes: '18:30' } })).status, 200);
+  const { entries } = (await call('GET', '/v1/admin/log', boss)).body; assert.deepEqual(entries.map((e: { action: string }) => e.action), ['party_changed', 'party_changed', 'password_set', 'person_added', 'party_added', 'party_added', 'branch_added']); assert.doesNotMatch(JSON.stringify(entries), /Invented|camden-baker/);
+});
 test('quota is per tenant and is read from Postgres', async () => {
   const q = await call('GET', '/v1/quota', await as('EG', 'admin')); assert.equal(q.status, 200); assert.ok(q.body.used.calls > 0 && Number.isInteger(q.body.used.microUsd)); assert.equal(q.body.simulated, true);
   assert.equal((await call('GET', '/v1/quota', await as('EG', 'volunteer'))).status, 403); assert.equal(q.body.limits.maxCallsPerDay, 60);

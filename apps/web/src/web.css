@@ -47,3 +47,15 @@ input.text { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid
   .totals td:nth-child(2) { width: auto; } .load { display: none; } .totals table { min-width: 560px; }
   #net { margin-inline: 16px; } .sign { margin-block-start: 32px; max-width: none; }
 }
+
+/* admin */
+.tabs { display: flex; gap: 0 20px; margin-block-end: 20px; overflow-x: auto; scrollbar-width: none; }
+.tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); text-decoration: none; border-block-end: 2px solid transparent; } .tabs a[aria-current] { color: var(--ink); border-color: var(--accent); font-weight: 500; }
+.manage .lists { gap: 16px; } .slip.shut .what { color: var(--soft); text-decoration: line-through; } .slip > .note { text-align: end; }
+.picked.one { grid-template: none / minmax(0, 460px); } .stack { display: grid; gap: 18px; } .stack fieldset { display: grid; gap: 14px; border-block-start: 1px solid var(--line); padding-block-start: 14px; } .stack legend { font-weight: 600; padding-inline-end: 12px; } .stack > button { justify-self: start; }
+.two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
+.aside-acts { display: flex; flex-wrap: wrap; gap: 12px; border-block-start: 1px solid var(--line); padding-block-start: 20px; margin-block-start: 28px !important; }
+.picked .secret { max-width: none; text-align: start; } .secret p:first-child { justify-content: flex-start !important; } .secret output { font-size: 1.5rem; letter-spacing: 0.04em; user-select: all; } [lang='ar'] .secret output { letter-spacing: 0.04em; text-align: right; }
+.log-table { margin-block-start: 24px; font-size: var(--size-s); } .log-table .note { display: block; } .log-table :is(td, th) { padding-block: 10px; }
+#foot button { border-color: transparent; padding-inline: 0; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 760px) { [data-picked='true'] .tabs { display: none; } .log-table { min-width: 620px; } }

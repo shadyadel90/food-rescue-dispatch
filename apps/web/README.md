@@ -6,6 +6,7 @@
 |---|---|
 | `src/main.ts` | State, actions, keeping the list current, the queue for offers written offline |
 | `src/screens.ts` | What each role sees for an offer in each state |
+| `src/admin.ts` | People, branches and the list of changes, for admins |
 | `src/api.ts` | Every request, and what a failure means |
 | `src/words.ts` | Words that only the app needs, in both languages |
 | `src/web.css` | Layout. Colours, type and controls come from `packages/ui` |

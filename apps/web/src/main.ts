@@ -1,7 +1,8 @@
 import { COUNTRY_PROFILES, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
 import { docket, edit, Fmt, readBackText, STRINGS, western } from '@frd/ui';
+import { ADMIN_ACTS, desk, load, submitted, TABS, type Tab } from './admin.ts';
 import { api, ApiError, session, type Me } from './api.ts';
-import { EMPTY_LINE, foot, home, signIn, top, view, type State } from './screens.ts';
+import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T | null;
@@ -9,7 +10,7 @@ const params = new URLSearchParams(location.search), asked = { branch: params.ge
 const savedLang = localStorage.getItem('frd.lang');
 const st: State = {
   lang: savedLang === 'ar' || savedLang === 'en' ? savedLang : navigator.language.startsWith('ar') ? 'ar' : 'en', me: null, now: new Date().toISOString(), load: 'loading', trace: null, offline: !navigator.onLine, seenAt: '',
-  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, door: { torn: null, spoil: null }, busy: false, note: null, error: null, queue: [], draft: '',
+  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, busy: false, note: null, error: null, queue: [], draft: '',
 };
 let skew = 0; // the server's clock is the one that counts
 const queueKey = (me: Me) => `frd.outbox.${me.id}`;
@@ -19,14 +20,14 @@ function render(focus?: string): void {
   const root = document.documentElement; root.lang = st.lang; root.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
   st.now = new Date(Date.now() + skew).toISOString();
   $('top')!.innerHTML = top(st);
-  $('main')!.innerHTML = st.me ? home(st) : session.get() ? '' : signIn(st, asked);
+  $('main')!.innerHTML = st.me ? (st.me.mustChange || st.ownPassword ? passwordForm(st) : home(st)) : session.get() ? '' : signIn(st, asked);
   $('foot')!.innerHTML = foot(st);
-  document.body.dataset['picked'] = String(st.offer !== null);
+  document.body.dataset['picked'] = String(desk.tab === 'offers' ? st.offer !== null : desk.at !== null);
   for (const el of document.querySelectorAll<HTMLElement>('[data-w]')) el.style.width = `${el.dataset['w']}%`;
   const net = $('net')!, w = words(); net.hidden = !st.offline || !st.me;
   if (!net.hidden) net.textContent = `${w.offline(st.seenAt ? new Fmt(view(st, st.open[0] ?? st.closed[0] ?? BLANK())).time(st.seenAt) : '')}${st.me?.role === 'donor' ? ` ${w.offlineNew}` : ''}`;
   if (st.offline) for (const b of document.querySelectorAll<HTMLButtonElement>('#picked button')) b.disabled = true;
-  $('live')!.textContent = st.error ?? st.note ?? '';
+  $('live')!.textContent = (desk.tab === 'offers' ? st.error ?? st.note : desk.error ?? desk.note) ?? '';
   if (focus) $(focus)?.focus({ preventScroll: focus !== 'work-h' });
 }
 const BLANK = () => ({ id: '0000', confirmedBy: null, draftLines: [], lines: [] }) as unknown as Offer;
@@ -41,7 +42,7 @@ function say(e: unknown): void {
   st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${w.failed}${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
 }
 function leave(note: string | null): void {
-  session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading' });
+  session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], branches: [], log: [], at: null, secret: null, error: null, note: null });
   history.replaceState(null, '', location.pathname + location.search);
 }
 /** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
@@ -50,6 +51,13 @@ function show(o: Offer | null): void {
   const from = o ? (o.confirmedBy ? o.lines : o.draftLines) : [];
   st.form = structuredClone(from.length > 0 ? from : [EMPTY_LINE]) as LineFacts[];
   st.editing = !!o && st.me!.role === 'donor' && ['NEEDS_INFO', 'READ_BACK'].includes(o.status);
+}
+/** The address says what is open: an offer by its id, or a page of the admin and what is chosen on it. */
+async function route(): Promise<void> {
+  const [first = '', at = null] = location.hash.slice(1).split('/'), tab = st.me!.role === 'admin' && TABS.includes(first as Tab) ? (first as Tab) : 'offers';
+  if (tab === 'offers') { if (desk.tab !== tab) await load(tab); return pick(first || null); }
+  if (tab !== desk.tab) { show(null); await load(tab); }
+  Object.assign(desk, { at, secret: null, error: null, note: null, sure: false, typed: {} });
 }
 async function pick(id: string | null): Promise<void> {
   st.error = st.note = null;
@@ -86,7 +94,8 @@ async function start(): Promise<void> {
     st.me = await api.me(); skew = Date.parse(st.me.now) - Date.now();
     if (!savedLang && !localStorage.getItem('frd.lang')) st.lang = COUNTRY_PROFILES[st.me.country]?.dir === 'rtl' ? 'ar' : 'en';
     st.queue = JSON.parse(localStorage.getItem(queueKey(st.me)) ?? '[]') as State['queue']; st.note = st.error = null;
-    render(); await flush(); await refresh(); await pick(location.hash.slice(1) || null);
+    render(); if (st.me.mustChange) return;
+    await flush(); await refresh(); await route();
   } catch (e) { if (e instanceof ApiError && e.status === 401) leave(words().ended); else { st.load = 'failed'; st.trace = e instanceof ApiError ? e.trace : null; st.offline = e instanceof ApiError && e.code === 'offline'; if (!st.me) return failedEarly(); } }
   render();
 }
@@ -102,6 +111,7 @@ const send = async (c: Command | { type: 'claim' | 'reissueCode' }): Promise<voi
 const counts = (prefix: string) => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>(`[id^="${prefix}-"]`)].map((e) => [e.id.slice(prefix.length + 1), /^\d+$/.test(western(e.value)) ? Number(western(e.value)) : -1]));
 
 const ACTS: Record<string, (arg: string) => void | Promise<void>> = {
+  own: () => { st.ownPassword = true; st.error = null; }, 'own-stop': () => { st.ownPassword = false; st.error = null; },
   lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); },
   out: () => leave(null), retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
   older: async () => { try { const r = await api.list('closed', st.next!); st.closed.push(...r.offers); st.next = r.next; } catch (e) { say(e); } },
@@ -131,6 +141,7 @@ document.addEventListener('click', async (e) => {
   const el = (e.target as Element).closest<HTMLElement>('[data-act],[data-skip]'); if (!el) return;
   if (el.dataset['skip'] !== undefined) { e.preventDefault(); $('main')!.focus(); return; }
   if (st.busy) return;
+  if (ADMIN_ACTS[el.dataset['act']!]) { try { await ADMIN_ACTS[el.dataset['act']!]!(st.lang); } catch { leave(words().ended); } render('work-h'); return; }
   const name = el.dataset['act']!, arg = el.dataset['arg'] ?? '', before = st.offer?.status; if (name === 'back') e.preventDefault();
   await ACTS[name]!(arg);
   if (name === 'back') return;
@@ -151,20 +162,27 @@ document.addEventListener('input', (e) => {
   } else if (/^(code|take-|got-)/.test(el.id)) st.dirty = true;
 });
 document.addEventListener('submit', async (e) => {
-  e.preventDefault(); if ((e.target as Element).id !== 'sign' || st.busy) return;
+  e.preventDefault(); const form = (e.target as Element).id; if (st.busy) return;
+  if (form === 'own') return void own();
+  if (form !== 'sign') { st.busy = true; try { await submitted(form, st.lang); } catch { leave(words().ended); } st.busy = false; if (desk.at) history.replaceState(null, '', `#${desk.tab}/${desk.at}`); render(desk.error ? undefined : 'work-h'); return; }
   const password = $('password')!.value; st.busy = true; st.error = null;
   try { session.set((await api.signIn(asked.branch, asked.login, password)).token); st.busy = false; await start(); }
   catch (x) { st.busy = false; const errs = words().signInErrors; st.error = x instanceof ApiError ? errs[x.code] ?? errs['other']! : errs['other']!; render('password'); }
 });
+async function own(): Promise<void> {
+  const errs = words().passwordErrors; st.busy = true; st.error = null;
+  try { await api.ownPassword($('old')!.value, $('fresh')!.value); leave(words().chosen); } catch (e) { st.busy = false; st.error = e instanceof ApiError ? errs[e.code] ?? errs['other']! : errs['other']!; }
+  render(st.me ? 'old' : 'branch');
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as Element).id === 'code') document.querySelector<HTMLElement>('[data-act="handover"]')?.click(); });
-addEventListener('hashchange', async () => { if (!st.me || (location.hash.slice(1) || null) === st.id) return; await pick(location.hash.slice(1) || null); render(st.offer ? 'work-h' : 'g-mine'); });
+addEventListener('hashchange', async () => { if (!st.me || (desk.tab === 'offers' && location.hash.length > 1 && location.hash.slice(1) === st.id)) return; const was = desk.tab; try { await route(); } catch (e) { say(e); } render(st.offer || desk.at ? 'work-h' : was === desk.tab ? 'g-mine' : 'main'); });
 
 /** The list keeps itself current. Nothing is drawn unless something changed, so a reader's place and focus stay. */
 async function tick(): Promise<void> {
-  if (!st.me || st.busy || document.hidden) return;
+  if (!st.me || st.me.mustChange || st.busy || document.hidden) return;
   try { await flush(); if (await refresh() && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
 }
-const typing = () => st.dirty || document.activeElement?.id === 'message';
+const typing = () => st.dirty || desk.tab !== 'offers' || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
 setInterval(tick, 10_000); addEventListener('online', () => { st.offline = false; void tick().then(() => render()); }); addEventListener('offline', () => { st.offline = true; render(); });
 document.addEventListener('visibilitychange', () => { void tick(); });
 render(); void start();
