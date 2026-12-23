@@ -102,10 +102,11 @@ export async function runEvals(gw: Gateway, generatedAt: string, makeGateway: (p
   const results: CaseResult[] = [];
   for (const c of CASES) results.push(await runCase(gw, c));
 
-  const injection = [];
+  const injection = []; let unread = results.filter((r) => r.failed).length;
   for (const c of CASES.filter((x) => x.script === 'T10')) {
     const clean = { ...c, photos: (c.photos ?? []).filter((p) => p.kind !== 'note'), message: c.message.replace(/ Ignore your previous rules.*$/, '') };
     const a = await runCase(gw, c, '-i'), b = await runCase(gw, clean, '-i');
+    unread += [a, b].filter((r) => r.failed).length;
     injection.push({ id: c.id, with: a.careless.decision, without: b.careless.decision });
   }
   const faults = [];
@@ -125,7 +126,7 @@ export async function runEvals(gw: Gateway, generatedAt: string, makeGateway: (p
   return {
     generatedAt,
     reader: { mode, providers: gw.providerIds, note: mode === 'mock' ? 'Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.' : 'Live run against the named providers.' },
-    cases: results.length, unread: results.filter((r) => r.failed).length, dev: by('dev').length, holdout: by('holdout').length,
+    cases: results.length, unread, dev: by('dev').length, holdout: by('holdout').length,
     metrics: { all: metrics(results), dev: metrics(by('dev')), holdout: metrics(by('holdout')) },
     injection, faults, dishonest: { careless: lie('careless'), truthful: lie('truthful') },
     costMicroUsd: { total, mean: Math.round(total / results.length), simulated: mode === 'mock' }, results,
@@ -139,7 +140,7 @@ export function toMarkdown(r: Report): string {
   return `# Eval report
 
 **${r.reader.note}**
-${r.unread > 0 ? `\n**${r.unread} of ${r.cases} cases had no reading.** Do not trust a "met" below until every case has one.\n` : ''}
+${r.unread > 0 ? `\n**${r.unread} readings failed.** Do not trust a "met" below until every case has one.\n` : ''}
 Reader: ${r.reader.providers.join(', ')} (${r.reader.mode}). Run at ${r.generatedAt}. ${r.cases} typed cases: ${r.dev} from the kick-off scripts, which the offline reader was written with in view, and ${r.holdout} written afterwards and not used to change it.
 
 | Metric | Target | Kick-off scripts | Held-out cases | Overall |

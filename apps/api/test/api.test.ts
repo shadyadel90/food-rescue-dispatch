@@ -13,7 +13,7 @@ const reader = (providers: Provider[] = [new MockProvider()], cache = false) => 
 let gateway = reader();
 before(async () => {
   db = await freshDb(); demo = await seedDemo(db.owner, 'demo-password');
-  const app = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, limits: { maxCallsPerDay: 60, maxMicroUsdPerDay: 1_000_000 }, gateway: { extract: (i, s, q) => gateway.extract(i, s, q) } });
+  const app = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, limits: { maxCallsPerDay: 60, maxMicroUsdPerDay: 100_000_000 }, gateway: { extract: (i, s, q) => gateway.extract(i, s, q) } });
   const s = app.listen(0, '127.0.0.1'); await new Promise((r) => s.once('listening', r)); base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; close = () => s.close();
 });
 after(async () => { close(); await db.close(); });
@@ -87,6 +87,21 @@ test('a reader that keeps failing is skipped for the next offers too', async () 
 test('the same message in a new offer is read once, and never shared with another tenant', async () => {
   gateway = reader(undefined, true); const hit = (r: Awaited<ReturnType<typeof offer>>) => r.body.trace.steps.some((s: { code: string }) => s.code === 'cache_hit'), said = '14 plain loaves, baked at 6 this morning, wrapped';
   try { assert.equal(hit(await offer('GB', said)), false); assert.equal(hit(await offer('GB', said)), true); assert.equal(hit(await offer('US', said)), false); } finally { gateway = reader(); }
+});
+test('damage found at the door is recorded, and the offer goes back to the dispatcher', async () => {
+  const c = await offer('GB', '12 plain croissants and 20 plain loaves, baked at 6am today, wrapped'); const id = c.body.offer.id, lines = c.body.offer.draftLines; assert.equal(lines.length, 2, JSON.stringify(lines));
+  await cmd('GB', 'donor', id, { type: 'confirmFacts', lines: lines.map((l: object) => fill(l)) }); await cmd('GB', 'dispatcher', id, { type: 'approve' });
+  await cmd('GB', 'charity', id, { type: 'charityRespond', answer: 'accept_part', quantities: { [lines[0].lineId]: 5 } }); await cmd('GB', 'volunteer', id, { type: 'claim' });
+  const code = (await call('GET', `/v1/offers/${id}/handover-code`, await as('GB', 'donor'))).body.code;
+  const r = await cmd('GB', 'volunteer', id, { type: 'handover', code, counts: { [lines[0].lineId]: 5 }, spoilage: [], packagingDamaged: true });
+  assert.equal(r.status, 409, JSON.stringify(r.body)); assert.equal(r.body.error, 'rules_not_allow'); assert.equal(r.body.offer.status, 'IN_REVIEW');
+  assert.equal((await db.owner.query("SELECT count(*)::int n FROM offer_events WHERE offer_id=$1 AND type='pickup_refused'", [id])).rows[0].n, 1);
+  assert.equal((await cmd('GB', 'dispatcher', id, { type: 'approve' })).body.offer.status, 'OFFERED');
+});
+test('offers sent at the same moment cannot pass the daily limit together', async () => {
+  const spent = (await call('GET', '/v1/quota', await as('US', 'admin'))).body.used.calls, left = 60 - spent;
+  await Promise.all(Array.from({ length: left + 6 }, (_, i) => offer('US', `${i + 1} plain loaves, baked at 6am today, wrapped`)));
+  assert.equal((await call('GET', '/v1/quota', await as('US', 'admin'))).body.used.calls, 60);
 });
 test('quota is per tenant and is read from Postgres', async () => {
   const q = await call('GET', '/v1/quota', await as('EG', 'admin')); assert.equal(q.status, 200); assert.ok(q.body.used.calls > 0 && Number.isInteger(q.body.used.microUsd)); assert.equal(q.body.simulated, true);

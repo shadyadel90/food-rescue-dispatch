@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
-import type { ExtractResult, ExtractionInput, QuotaStore, Scope } from '@frd/ai';
+import { fits, type Booking, type ExtractResult, type ExtractionInput, type QuotaStore, type QuotaUsage, type Scope } from '@frd/ai';
 import { applyCommand, COUNTRY_PROFILES, createOffer, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
@@ -14,9 +14,17 @@ const scopeValues = (s: DbScope) => [s.tenantId, s.regionId, s.countryCode];
 export class PgQuotaStore implements QuotaStore {
   readonly #pool: Pool; readonly #scope: DbScope; readonly #limits; readonly #simulated: () => boolean;
   constructor(pool: Pool, scope: DbScope, limits: { maxCallsPerDay: number; maxMicroUsdPerDay: number }, simulated: () => boolean) { this.#pool = pool; this.#scope = scope; this.#limits = limits; this.#simulated = simulated; }
-  async limits() { return this.#limits; }
-  async usage(_tenant: string, day: string) { const r = await withScope(this.#pool, this.#scope, (c) => c.query<{ calls: number; micro: string }>('SELECT count(*)::int AS calls, coalesce(sum(micro_usd), 0)::text AS micro FROM llm_costs WHERE day = $1', [day])); return { calls: r.rows[0]!.calls, microUsd: Number(r.rows[0]!.micro) }; }
-  async add(_tenant: string, day: string, microUsd: number) { await withScope(this.#pool, this.#scope, (c) => c.query('INSERT INTO llm_costs (tenant_id, region_id, country_code, day, micro_usd, simulated) VALUES ($1,$2,$3,$4,$5,$6)', [...scopeValues(this.#scope), day, microUsd, this.#simulated()])); }
+  async usage(_tenant: string, day: string) { return withScope(this.#pool, this.#scope, (c) => this.#sum(c, day)); }
+  async #sum(c: Client, day: string): Promise<QuotaUsage> { const r = await c.query<{ calls: number; micro: string }>('SELECT count(*)::int AS calls, coalesce(sum(micro_usd), 0)::text AS micro FROM llm_costs WHERE day = $1', [day]); return { calls: r.rows[0]!.calls, microUsd: Number(r.rows[0]!.micro) }; }
+  /** The lock makes bookings of one tenant and region take turns. It is held for two short queries, never during a call. */
+  book(_tenant: string, day: string, worst: number): Promise<Booking> {
+    return withScope(this.#pool, this.#scope, async (c) => {
+      await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`quota|${this.#scope.tenantId}|${this.#scope.regionId}|${day}`]);
+      const used = await this.#sum(c, day), ok = fits(used, this.#limits, worst);
+      const id = ok ? (await c.query<{ id: string }>('INSERT INTO llm_costs (tenant_id, region_id, country_code, day, micro_usd, simulated) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [...scopeValues(this.#scope), day, worst, this.#simulated()])).rows[0]!.id : null;
+      return { ok, used, limits: this.#limits, settle: async (cost) => { await withScope(this.#pool, this.#scope, (x) => x.query('UPDATE llm_costs SET micro_usd = $2 WHERE id = $1', [id, cost])); } };
+    });
+  }
 }
 
 interface Site { time_zone: string; donor: { id: string; lat: number; lng: number }; receiver: { id: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }

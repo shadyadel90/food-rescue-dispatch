@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { Price } from '../meter.ts';
 import { repairMessage } from '../prompt.ts';
 import { forProvider } from '../schema.ts';
-import { ProviderError, type Provider, type ProviderReply, type ProviderRequest } from '../types.ts';
+import { httpFailure, ProviderError, type Provider, type ProviderReply, type ProviderRequest } from '../types.ts';
 
 export class AnthropicProvider implements Provider {
   readonly id = 'anthropic';
@@ -25,7 +25,7 @@ export class AnthropicProvider implements Provider {
     } catch (e) {
       if (e instanceof Anthropic.APIConnectionTimeoutError || e instanceof Anthropic.APIUserAbortError) throw new ProviderError('timeout', 'The provider took too long');
       if (e instanceof Anthropic.APIConnectionError) throw new ProviderError('network', 'Could not reach the provider');
-      if (e instanceof Anthropic.APIError) throw new ProviderError('http', `The provider answered ${e.status}`);
+      if (e instanceof Anthropic.APIError) throw new ProviderError(httpFailure(e.status), `The provider answered ${e.status}`);
       throw e;
     }
     if (m.stop_reason === 'refusal') throw new ProviderError('refusal', 'The provider declined');

@@ -26,7 +26,9 @@ export interface Provider {
   readonly price: Price;
   complete(req: ProviderRequest): Promise<ProviderReply>;
 }
-export type ProviderFailure = 'timeout' | 'http' | 'refusal' | 'incomplete' | 'network';
+/** `rejected`: this request was not accepted, for example because it is too long. `http`: any other error answer. */
+export type ProviderFailure = 'timeout' | 'http' | 'rejected' | 'refusal' | 'incomplete' | 'network';
+export const httpFailure = (status: number | undefined): ProviderFailure => (status === 400 || status === 413 || status === 422 ? 'rejected' : 'http');
 export class ProviderError extends Error {
   readonly reason: ProviderFailure;
   constructor(reason: ProviderFailure, message: string) { super(message); this.name = 'ProviderError'; this.reason = reason; }
