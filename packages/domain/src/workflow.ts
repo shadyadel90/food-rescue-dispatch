@@ -198,7 +198,10 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       const approved = o.approval;
       check();
       o.approval = approved; // the door check can only make the result stricter, so the dispatcher's approval stays on the record
-      if (o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'pickup_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
+      // Another line may still be fine, so look at the lines that travel and not at the offer as a whole.
+      const stopped = ids.some((id) => !allowedLineIds(o).includes(id));
+      if (stopped) o.approval = null;
+      if (stopped || o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'pickup_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
       h.counts = { ...cmd.counts }; h.at = ctx.now;
       o.status = 'PICKED_UP';
       return done('pickup_confirmed', { counts: cmd.counts });
