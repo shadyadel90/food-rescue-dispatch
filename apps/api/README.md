@@ -10,6 +10,7 @@
 | `GET /v1/offers/:id` | People in the same scope | Shows an offer |
 | `GET /v1/offers/:id/handover-code` | Baker | Shows the code for the volunteer |
 | `POST /v1/offers/:id/commands` | By role | Moves the offer, through `applyCommand` |
+| `GET /v1/offers/:id/audit` | Dispatcher, admin | Every decision and refused attempt on an offer |
 | `GET /v1/quota` | Dispatcher, admin | Today's reader calls and cost |
 | `GET /v1/policy-pack` | Signed in | The rules for the person's country |
 

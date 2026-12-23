@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { Gateway, MemoryCache, MemoryQuotaStore, MockProvider, ProviderError, type Provider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
+import { withScope } from '@frd/db';
 import { createApp, seedDemo } from '../src/index.ts';
 
 const NOW = Date.parse('2026-12-23T14:00:00Z'); // 16:00 in Cairo, 14:00 in London, 08:00 in Austin
@@ -102,6 +103,16 @@ test('offers sent at the same moment cannot pass the daily limit together', asyn
   const spent = (await call('GET', '/v1/quota', await as('US', 'admin'))).body.used.calls, left = 60 - spent;
   await Promise.all(Array.from({ length: left + 6 }, (_, i) => offer('US', `${i + 1} plain loaves, baked at 6am today, wrapped`)));
   assert.equal((await call('GET', '/v1/quota', await as('US', 'admin'))).body.used.calls, 60);
+});
+test('the audit trail has every decision and every refused attempt, and only a dispatcher or an admin reads it', async () => {
+  const c = await offer('EG', T1), id = c.body.offer.id; await cmd('EG', 'donor', id, { type: 'approve' }); await cmd('EG', 'dispatcher', id, { type: 'override', reason: 'my name is Mona' });
+  await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l, { quantity: 30 })) }); await cmd('EG', 'dispatcher', id, { type: 'approve' });
+  const r = await call('GET', `/v1/offers/${id}/audit`, await as('EG', 'dispatcher')); assert.equal(r.status, 200);
+  assert.deepEqual(r.body.entries.map((e: { action: string }) => e.action), ['extraction_recorded', 'attempt_refused', 'attempt_refused', 'facts_confirmed', 'dispatch_approved']);
+  assert.deepEqual(r.body.entries.slice(1, 3).map((e: { delta: object }) => e.delta), [{ command: 'approve', refused: 'role_not_permitted' }, { command: 'override', refused: 'not_valid' }]);
+  assert.deepEqual(r.body.entries[3].delta.changed.l1.quantity, [40, 30]); assert.doesNotMatch(JSON.stringify(r.body), /Mona|فينو/);
+  assert.equal((await call('GET', `/v1/offers/${id}/audit`, await as('EG', 'donor'))).status, 403); assert.equal((await call('GET', `/v1/offers/${id}/audit`, await as('EG2', 'dispatcher'))).status, 404);
+  for (const p of ['EG', 'GB', 'US'] as const) assert.deepEqual((await withScope(db.audit, { ...demo[p], orgPath: 'x', userId: demo[p].tenantId }, (q) => q.query('SELECT * FROM audit_check()'))).rows, []);
 });
 test('quota is per tenant and is read from Postgres', async () => {
   const q = await call('GET', '/v1/quota', await as('EG', 'admin')); assert.equal(q.status, 200); assert.ok(q.body.used.calls > 0 && Number.isInteger(q.body.used.microUsd)); assert.equal(q.body.simulated, true);

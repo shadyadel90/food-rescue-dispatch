@@ -57,13 +57,23 @@ export function createApp(o: AppOptions): Server {
         if (!code) throw new HttpError(409, 'wrong_status');
         return [200, { code }];
       }
+      case 'GET /v1/offers/:id/audit': {
+        if (who.role !== 'dispatcher' && who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
+        await mine(who, parts[2]!);
+        return [200, { entries: await offers.audit(who, parts[2]!) }];
+      }
       case 'POST /v1/offers/:id/commands': {
         await mine(who, parts[2]!);
-        const cmd = parseCommand(await json(req), { userId: who.scope.userId, role: who.role, at: new Date(now()).toISOString() });
-        if (!cmd) throw new HttpError(400, 'not_valid');
+        const body = await json(req), cmd = parseCommand(body, { userId: who.scope.userId, role: who.role, at: new Date(now()).toISOString() });
+        if (!cmd) {
+          const type = (body as { type?: unknown } | null)?.type;
+          await offers.refused(who, parts[2]!, typeof type === 'string' && /^[a-zA-Z]{1,30}$/.test(type) ? type : 'unknown', 'not_valid');
+          throw new HttpError(400, 'not_valid');
+        }
         const r = await offers.command(who, parts[2]!, cmd);
         if (!r) throw new HttpError(404, 'not_found');
         if (r.ok) return [200, { offer: view(r.offer) }];
+        await offers.refused(who, parts[2]!, cmd.type, r.error.code);
         return [r.error.code === 'role_not_permitted' ? 403 : 409, { error: r.error.code, detail: r.error.detail ?? {}, offer: view(r.offer) }];
       }
       case 'GET /v1/quota': {

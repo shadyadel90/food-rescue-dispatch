@@ -34,6 +34,14 @@ Local use only. Nothing is deployed.
 | `pg_config ENOENT`, or `initdb` not found | Postgres server programs are missing | Install Postgres 16, or set `PG_BIN` |
 | Browser tests cannot start | No Chromium | Set `CHROMIUM_PATH` |
 
+## Check the audit trail
+
+```sh
+FRD_ADMIN_DATABASE_URL=... npm run audit:check -- <tenant id>
+```
+
+It exits with 1 and names the first entry that was changed or is missing. Keep the line it prints somewhere outside the database: it is what would show a chain that someone rebuilt.
+
 ## If unsafe food was allowed
 
 1. Stop the run by phone. The app is not the fastest way to reach a volunteer.

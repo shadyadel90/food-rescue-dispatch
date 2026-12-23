@@ -15,3 +15,4 @@ One page for each choice that would be hard to reverse. All were made on 23 Dece
 | [0009](0009-run-typescript-directly.md) | Run TypeScript directly in Node |
 | [0010](0010-one-page-demo.md) | The demo runs the real packages in one page |
 | [0011](0011-offline-outbox.md) | Offers wait in an encrypted outbox on the phone |
+| [0012](0012-audit-chain-in-postgres.md) | The database keeps the audit trail |

@@ -114,6 +114,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       o.status = 'NEEDS_INFO';
       return done('extraction_failed', { reason: cmd.reason });
     case 'confirmFacts': {
+      const delta = factsDelta(o.confirmedBy ? o.lines : o.draftLines, cmd.lines);
       o.lines = structuredClone(cmd.lines);
       o.confirmedBy = { userId, at: ctx.now };
       // A person has now stated the field that a data warning was about. Suspected spoilage needs a finding instead.
@@ -123,7 +124,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
         if (changed) addWarning(o, 'safety_fact_changed', l.lineId, { field: changed }, 'system');
       }
       check();
-      return done('facts_confirmed', { factsVersion: o.factsVersion, decision: o.ruleReport!.decision }, o.draftedBy !== null);
+      return done('facts_confirmed', { factsVersion: o.factsVersion, decision: o.ruleReport!.decision, ...delta }, o.draftedBy !== null);
     }
     case 'raiseWarning':
       addWarning(o, cmd.code, cmd.lineId, cmd.params, actor.kind);
@@ -218,6 +219,18 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
   }
 }
 
+/** Only the fields that differ, as [before, after], so the history shows a correction at a glance. */
+export function factsDelta(before: readonly LineFacts[], after: readonly LineFacts[]): Record<string, unknown> {
+  const changed: Record<string, Record<string, [unknown, unknown]>> = {};
+  for (const l of after) {
+    const old = before.find((x) => x.lineId === l.lineId);
+    if (!old) continue;
+    const diff = (Object.keys(l) as (keyof LineFacts)[]).filter((k) => JSON.stringify(old[k]) !== JSON.stringify(l[k]));
+    if (diff.length > 0) changed[l.lineId] = Object.fromEntries(diff.map((k) => [k, [old[k], l[k]]]));
+  }
+  const only = (x: readonly LineFacts[], y: readonly LineFacts[]) => x.filter((l) => !y.some((m) => m.lineId === l.lineId)).map((l) => l.lineId), added = only(after, before), removed = only(before, after);
+  return { ...(Object.keys(changed).length > 0 ? { changed } : {}), ...(added.length > 0 ? { added } : {}), ...(removed.length > 0 ? { removed } : {}) };
+}
 /** Lines the last report allowed. Blocked lines never travel with the plain ones. */
 export const allowedLineIds = (o: Offer): string[] => (o.ruleReport?.lines ?? []).filter((l) => l.decision === 'ALLOW').map((l) => l.lineId);
 
