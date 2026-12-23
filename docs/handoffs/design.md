@@ -2,7 +2,7 @@
 
 - **Canvas:** [37 frames](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj), private to its owner. The last page has colours, type, spacing, icons and states.
 - **As files:** `npm run design:frames`, then open `design/dist/design-frames/index.md`. `index.json` is the same list for a script.
-- **Source of truth:** the built page. If the canvas and the page differ, the page is right. The canvas may be a few pixels behind.
+- **Source of truth:** the built page. If the canvas and the page differ, the page is right. The canvas is a copy from 23 December 2026 and can fall behind.
 
 ## The rule behind the look
 
