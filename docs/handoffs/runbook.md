@@ -13,12 +13,12 @@ Local use only. Nothing is deployed.
 
 ## Use a real model
 
-1. Put `ANTHROPIC_API_KEY` in your shell. Never commit it. `.env` is ignored by git, but nothing loads it for you: run `node --env-file=.env evals/run.ts`.
+1. Put `ANTHROPIC_API_KEY` in your shell. Never commit it. `.env` is ignored by git, but nothing loads it for you. Use `node --env-file=.env evals/run.ts`, or for the API `node --env-file=.env scripts/with-postgres.ts node apps/api/src/main.ts`.
 2. Check the prices in `packages/ai/src/node.ts`. They were copied on 23 December 2026.
-3. Run the evals first. **This costs money.** They stop at `FRD_EVAL_MAX_MICRO_USD`, 2 US dollars unless you change it.
+3. Run the evals first. **This costs money.** They stop with no report at `FRD_EVAL_MAX_MICRO_USD`, 2 US dollars unless you change it.
 4. The report says `live`. If it says `mock`, the key was not seen.
 
-Daily limits for each tenant are `FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY`.
+`FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY` limit the API for each tenant in one region. Without them the limits are 200 calls and 1 US dollar a day.
 
 ## When something goes wrong
 
@@ -26,11 +26,12 @@ Daily limits for each tenant are `FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_
 |---|---|---|
 | The offer waits in `NEEDS_INFO` with no draft | Every reader failed, or the quota is used up | Type the facts in by hand. The rules work the same |
 | `quota_exceeded` | The tenant's daily limit | Look at `GET /v1/quota`. Raise the limit only if the use is real |
-| `breaker_open` in the trace | A reader failed several times and is being skipped | Wait. It is tried again by itself |
+| `breaker_open` in the trace | A reader failed three times in a row and is being skipped | Wait. One call is let through after 30 seconds |
 | `handover_locked` | Five wrong codes | A dispatcher sends a new code, after checking who is at the door |
 | `rules_not_allow` on approval | The answer changed since the check, often because of the time | Read the new reason. There is no way round it |
-| `permission denied` or no rows from Postgres | No scope was set for the transaction | Use the client in `packages/db`, never a bare connection |
-| `initdb` not found | Postgres server programs are missing | Install Postgres 16, or set `PG_BIN` |
+| No rows, or `violates row-level security policy` | No scope was set for the transaction | Use the client in `packages/db`, never a bare connection |
+| `permission denied` from Postgres | The wrong login for that table | See [packages/db](../../packages/db/README.md) |
+| `pg_config ENOENT`, or `initdb` not found | Postgres server programs are missing | Install Postgres 16, or set `PG_BIN` |
 | Browser tests cannot start | No Chromium | Set `CHROMIUM_PATH` |
 
 ## If unsafe food was allowed
