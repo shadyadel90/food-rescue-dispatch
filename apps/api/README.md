@@ -1,0 +1,16 @@
+# API
+
+`npm run api:dev` starts a throwaway Postgres, creates demo people and prints their logins and password. It listens on this machine only.
+
+| Request | Who | What it does |
+|---|---|---|
+| `GET /healthz` | Anyone | Says it is up |
+| `POST /v1/sessions` | Anyone | Signs in |
+| `POST /v1/offers` | Baker, dispatcher | Reads a message into a draft. The same key twice is one offer |
+| `GET /v1/offers/:id` | People in the same scope | Shows an offer |
+| `GET /v1/offers/:id/handover-code` | Baker | Shows the code for the volunteer |
+| `POST /v1/offers/:id/commands` | By role | Moves the offer, through `applyCommand` |
+| `GET /v1/quota` | Dispatcher, admin | Today's reader calls and cost |
+| `GET /v1/policy-pack` | Signed in | The rules for the person's country |
+
+The role comes from the database, never from the request. "Not yours" and "does not exist" get the same 404. A refused step answers 409 with a reason, or 403 when the role may not do it.
