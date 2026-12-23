@@ -195,7 +195,9 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
         l.spoilage = [...new Set([...(l.spoilage ?? []), ...cmd.spoilage])];
         l.packagingDamaged = l.packagingDamaged || cmd.packagingDamaged;
       }
+      const approved = o.approval;
       check();
+      o.approval = approved; // the door check can only make the result stricter, so the dispatcher's approval stays on the record
       if (o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'pickup_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
       h.counts = { ...cmd.counts }; h.at = ctx.now;
       o.status = 'PICKED_UP';

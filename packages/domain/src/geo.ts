@@ -29,3 +29,11 @@ export function geofenceStep(g: Geofence, fix: { at: number; distance: number },
   if (g.enteredAt === null) return { state: 'ENTERED', enteredAt: fix.at };
   return { state: fix.at - g.enteredAt >= cfg.dwellSeconds ? 'ARRIVED' : 'ENTERED', enteredAt: g.enteredAt };
 }
+
+/** A cautious plan for one trip: time to reach the donor, then city speed plus loading. */
+export function planRun(now: string, donor: Point, receiver: Point): { pickupAt: string; dropoffAt: string; meters: number } {
+  const meters = haversineMeters(donor, receiver) * 1.4; // streets are longer than a straight line
+  const pickupAt = new Date(Date.parse(now) + 45 * 60_000).toISOString();
+  const minutes = 10 + Math.ceil(meters / 250); // 15 km/h
+  return { pickupAt, dropoffAt: new Date(Date.parse(pickupAt) + minutes * 60_000).toISOString(), meters: Math.round(meters) };
+}

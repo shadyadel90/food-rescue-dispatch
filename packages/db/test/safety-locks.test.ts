@@ -1,0 +1,56 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { withScope } from '../src/index.ts';
+import { addResult, approve, freshDb, LINE, newOffer, seed, setFacts, type Db, type Seeded } from './helpers.ts';
+
+let db: Db, a: Seeded;
+before(async () => { db = await freshDb(); a = await seed(db); });
+after(() => db.close());
+const reviewed = async (decision = 'ALLOW', lines: (typeof LINE)[] = [LINE]) => { const id = await newOffer(db, a.scope); await addResult(db, a.scope, id, 1, decision, lines); await setFacts(db, a.scope, id, decision === 'ALLOW' ? 'IN_REVIEW' : decision === 'HOLD' ? 'ON_HOLD' : 'BLOCKED', 1, lines); return id; };
+
+test('the full path is accepted when the rules and a dispatcher agree', async () => {
+  const id = await reviewed(); await approve(db, a.scope, id, 1, a.dispatcher);
+  for (const s of ['OFFERED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED']) await setFacts(db, a.scope, id, s, 1, [LINE]);
+});
+test('no approval, no dispatch', async () => assert.rejects(setFacts(db, a.scope, await reviewed(), 'OFFERED', 1, [LINE]), /no dispatcher approval/));
+test('a HOLD or BLOCK result cannot be approved', async () => { for (const d of ['HOLD', 'BLOCK']) await assert.rejects(approve(db, a.scope, await reviewed(d), 1, a.dispatcher), /no ALLOW result/); });
+test('a blocked offer cannot move anywhere', async () => { const id = await reviewed('BLOCK'); for (const s of ['IN_REVIEW', 'OFFERED', 'ON_HOLD', 'CAPTURED']) await assert.rejects(setFacts(db, a.scope, id, s, 2, [LINE]), /cannot move/); });
+test('statuses cannot be skipped', async () => assert.rejects(setFacts(db, a.scope, await reviewed(), 'CLAIMED', 1, [LINE]), /cannot move/));
+test('facts swapped after the check are caught', async () => {
+  const id = await reviewed(); await approve(db, a.scope, id, 1, a.dispatcher);
+  await assert.rejects(setFacts(db, a.scope, id, 'OFFERED', 1, [{ ...LINE, quantity: 400 }]), /new facts version/);
+  await assert.rejects(setFacts(db, a.scope, id, 'OFFERED', 2, [{ ...LINE, quantity: 400 }]), /no ALLOW result/);
+});
+test('the app role cannot write a rule result, and neither can the model role', async () => {
+  const id = await newOffer(db, a.scope);
+  for (const r of ['app', 'ai'] as const) await assert.rejects(addResult(db, a.scope, id, 1, 'ALLOW', [LINE], r), /permission denied/);
+});
+test('even the rules role cannot store ALLOW for unsafe or unknown facts', async () => {
+  for (const bad of [{ servedBefore: true }, { homeMade: true }, { spoilage: ['mould'] }, { fillings: ['cheese'] }, { needsChilling: true }, { packagingDamaged: true }, { leftUnattended: true }, { allergens: null }, { bakedAt: null }, { quantity: null }, { quantity: 0 }, { servedBefore: null }, { spoilage: null }])
+    await assert.rejects(addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [{ ...LINE, ...bad } as typeof LINE]), /facts an ALLOW needs/, JSON.stringify(bad));
+});
+test('only a dispatcher can sign, and only as themselves', async () => {
+  const id = await reviewed();
+  await assert.rejects(approve(db, { ...a.scope, userId: a.donorPerson }, id, 1, a.donorPerson), /only a dispatcher/);
+  await assert.rejects(approve(db, { ...a.scope, userId: a.donorPerson }, id, 1, a.dispatcher), /signed by the person/);
+});
+test('results, approvals and history are append only, even for the owner', async () => {
+  const id = await reviewed(); await approve(db, a.scope, id, 1, a.dispatcher);
+  await assert.rejects(withScope(db.app, a.scope, (c) => c.query("UPDATE rule_results SET decision='ALLOW'")), /permission denied/);
+  for (const t of ['rule_results', 'approvals', 'offer_events']) await assert.rejects(db.owner.query(`DELETE FROM ${t}`), /append only/);
+});
+test('the model role can add a reading and a cost, and cannot touch or read an offer', async () => {
+  const id = await newOffer(db, a.scope), s = a.scope, v = [s.tenantId, s.regionId, s.countryCode];
+  await withScope(db.ai, s, (c) => c.query("INSERT INTO extractions (offer_id, tenant_id, region_id, country_code, mode, prompt_version, trace) VALUES ($1,$2,$3,$4,'mock','v','{}')", [id, ...v]));
+  await withScope(db.ai, s, (c) => c.query("INSERT INTO llm_costs (tenant_id, region_id, country_code, day, micro_usd, simulated) VALUES ($1,$2,$3,'2026-12-23',5,true)", v));
+  for (const sql of ["UPDATE offers SET status='OFFERED'", 'SELECT * FROM offers', 'INSERT INTO approvals DEFAULT VALUES', 'DELETE FROM extractions', 'SELECT * FROM people']) await assert.rejects(withScope(db.ai, s, (c) => c.query(sql)), /permission denied/, sql);
+});
+test('history refuses a model as the author of a decision', async () => {
+  const id = await newOffer(db, a.scope), s = a.scope;
+  const add = (seq: number, type: string) => withScope(db.app, s, (c) => c.query("INSERT INTO offer_events VALUES ($1,$2,$3,$4,$5,now(),$6,'CAPTURED','CAPTURED','model','{}','AI_AGENT','{}')", [id, seq, s.tenantId, s.regionId, s.countryCode, type]));
+  await add(1, 'extraction_recorded'); await assert.rejects(add(2, 'dispatch_approved'), /check constraint/);
+});
+test('no column, setting or function in the schema is named like an override', async () => {
+  const r = await db.owner.query("SELECT table_name || '.' || column_name AS n FROM information_schema.columns WHERE table_schema='public' UNION ALL SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace LEFT JOIN pg_depend d ON d.objid=p.oid AND d.deptype='e' WHERE n.nspname='public' AND d.objid IS NULL");
+  assert.deepEqual(r.rows.map((x) => x.n).filter((n: string) => /override|bypass|force|skip/i.test(n)), []);
+});

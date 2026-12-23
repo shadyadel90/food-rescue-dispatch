@@ -22,6 +22,7 @@ test('happy path from messy offer to receipt', () => {
   assert.equal(o.status, 'CLAIMED');
   o = must(o, { type: 'handover', code: '4271', counts: { l1: 38 }, spoilage: [], packagingDamaged: false }, volunteer, ctx(at('15:05')));
   assert.equal(o.status, 'PICKED_UP');
+  assert.equal(o.approval!.dispatcherId, 'u-disp');
   o = must(o, { type: 'receive', result: 'received' }, charity, ctx(at('15:45')));
   assert.equal(o.status, 'RECEIVED');
   assert.ok(o.events.some((e) => e.actor.kind === 'model') && o.events.some((e) => e.actor.kind === 'human'));
