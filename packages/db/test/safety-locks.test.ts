@@ -21,6 +21,14 @@ test('facts swapped after the check are caught', async () => {
   await assert.rejects(setFacts(db, a.scope, id, 'OFFERED', 1, [{ ...LINE, quantity: 400 }]), /new facts version/);
   await assert.rejects(setFacts(db, a.scope, id, 'OFFERED', 2, [{ ...LINE, quantity: 400 }]), /no ALLOW result/);
 });
+test('facts changed after the approval need a new approval, at every later step', async () => {
+  const id = await reviewed(); await approve(db, a.scope, id, 1, a.dispatcher); await setFacts(db, a.scope, id, 'OFFERED', 1, [LINE]);
+  const more = [{ ...LINE, quantity: 400 }]; await addResult(db, a.scope, id, 2, 'ALLOW', more);
+  await assert.rejects(setFacts(db, a.scope, id, 'ACCEPTED', 2, more), /no dispatcher approval/);
+  await setFacts(db, a.scope, id, 'ACCEPTED', 1, [LINE]); await setFacts(db, a.scope, id, 'CLAIMED', 1, [LINE]);
+  await assert.rejects(setFacts(db, a.scope, id, 'PICKED_UP', 2, more), /no dispatcher approval/);
+  await addResult(db, a.scope, id, 3, 'ALLOW', [LINE]); await setFacts(db, a.scope, id, 'PICKED_UP', 3, [LINE]); // checked at the door, nothing changed
+});
 test('the app role cannot write a rule result, and neither can the model role', async () => {
   const id = await newOffer(db, a.scope);
   for (const r of ['app', 'ai'] as const) await assert.rejects(addResult(db, a.scope, id, 1, 'ALLOW', [LINE], r), /permission denied/);

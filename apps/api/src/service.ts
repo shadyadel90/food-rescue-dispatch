@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { ExtractResult, ExtractionInput, QuotaStore, Scope } from '@frd/ai';
-import { applyCommand, createOffer, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
+import { applyCommand, COUNTRY_PROFILES, createOffer, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
 export interface Pools { app: Pool; rules: Pool; ai: Pool }
 export interface Person { scope: DbScope; role: Role }
-export type Extractor = { extract(i: ExtractionInput, s: Scope): Promise<ExtractResult> };
+export type Extractor = { extract(i: ExtractionInput, s: Scope, q: QuotaStore): Promise<ExtractResult> };
 const scopeValues = (s: DbScope) => [s.tenantId, s.regionId, s.countryCode];
 
 /** Counts the day's calls and spend from the cost rows, so the cap survives a restart. */
@@ -23,8 +23,8 @@ interface Site { time_zone: string; donor: { id: string; lat: number; lng: numbe
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
-  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #extractor: (s: DbScope) => Extractor;
-  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; extractor: (s: DbScope) => Extractor }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#extractor = o.extractor; }
+  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore;
+  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
 
   async get(who: Person, id: string): Promise<Offer | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1', [id])).rows[0]?.state ?? null); }
 
@@ -40,7 +40,7 @@ export class OfferService {
     if (!first.created || !first.offer) return { ...first, trace: null };
 
     const id = first.offer.id;
-    const r = await this.#extractor(s).extract({ message: input.message, photos: input.photos, locale: s.countryCode === 'EG' ? 'ar-EG' : 'en' }, s);
+    const r = await this.#gateway.extract({ message: input.message, photos: input.photos, locale: COUNTRY_PROFILES[s.countryCode]!.defaultLocale }, s, this.#quotaFor(s));
     await withScope(this.#p.ai, s, (c) => c.query('INSERT INTO extractions (offer_id, tenant_id, region_id, country_code, mode, prompt_version, extraction, trace) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [id, ...scopeValues(s), r.trace.mode, r.trace.promptVersion, r.ok ? r.extraction : null, r.trace]));
     if (!r.ok) return { created: true, offer: (await this.#run(s, id, { type: 'extractionFailed', reason: r.reason }, { kind: 'system', name: 'intake' }))!.offer, trace: r.trace };
     if (r.extraction.intent === 'not_offer') { await this.#run(s, id, { type: 'expire' }, { kind: 'system', name: 'intake' }); return { created: true, offer: null, trace: r.trace }; }
