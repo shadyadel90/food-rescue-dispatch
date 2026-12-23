@@ -1,6 +1,6 @@
 # Test plan
 
-`npm test` runs everything but the evals.
+`npm test` runs everything but the evals. GitHub Actions runs the same commands on each pull request and on `main`. It also checks that the committed eval report is what the code gives today. **A green run does not mean that the evals pass**: they still miss a target that blocks release.
 
 | Command | What it covers | Tests |
 |---|---|---|
