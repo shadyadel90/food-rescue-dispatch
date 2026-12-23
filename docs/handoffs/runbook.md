@@ -11,6 +11,7 @@ Local use only. Nothing is deployed.
 | See the sample data without starting anything | `npm run seed:demo` |
 | Fill a database of your own | `FRD_ADMIN_DATABASE_URL=... npm run seed:demo`. It refuses one that already has data |
 | Start it in containers, and keep the data | `npm run up`. It writes passwords to `.env` and prints the demo login |
+| Start a released build | In a checkout of its tag: `docker load -i stillwarm-server.tar.gz`, then `npm run up -- --no-build` |
 | Check it can work | `curl http://127.0.0.1:8787/readyz` |
 | Read the log of the containers | `docker compose logs api` |
 | Stop the containers | `docker compose down`. Add `-v` to delete the data |

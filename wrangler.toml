@@ -1,0 +1,4 @@
+# Cloudflare Pages, for the demo page only.
+name = "stillwarm-demo"
+pages_build_output_dir = "apps/demo/dist"
+compatibility_date = "2026-12-23"

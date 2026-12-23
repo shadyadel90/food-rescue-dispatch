@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { page as build } from '../build.ts';
+import { headersFile, page as build } from '../build.ts';
 
 /** Drives the built page the way a person would. Set CHROMIUM_PATH to use a browser you already have. */
 let browser: Browser, html: string;
@@ -146,4 +146,15 @@ for (const [locale, viewport] of [['ar-EG', DESK], ['ar-EG', PHONE], ['en-GB', D
   for (const [city, sample] of [['GB', 'best_before'], ['GB', 'fridge']] as const) { await upToCheck(p, city, sample); await scan(sample); await p.emulateMedia({ colorScheme: 'dark' }); await scan(`${sample}, dark`); }
   for (const v of ['home', 'dashboard', 'rules', 'results']) { await p.evaluate((h) => { location.hash = h; }, v); await p.waitForFunction((h) => document.body.dataset['view'] === h, v); await scan(`${v}, dark`); }
   assert.deepEqual(faults, []);
+});
+test('the page works with the headers it would be hosted with, and they block the network', async () => {
+  const { headers } = JSON.parse(readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8')) as { headers: { headers: { key: string; value: string }[] }[] }, sent = Object.fromEntries(headers[0]!.headers.map((h) => [h.key, h.value]));
+  for (const h of headers[0]!.headers) assert.ok(headersFile().includes(`  ${h.key}: ${h.value}\n`), `${h.key} is in _headers too`);
+  const ctx = await browser.newContext({ viewport: DESK, locale: 'en-GB' }), p = await ctx.newPage(), faults: string[] = []; p.setDefaultTimeout(8000);
+  p.on('pageerror', (e) => faults.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); });
+  await ctx.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: html, headers: sent }));
+  await p.goto('http://demo.test/#run'); await p.waitForSelector('#main h1'); await upToCheck(p, 'GB', 'good'); assert.equal(await heading(p), 'The rules allow this offer');
+  assert.ok(await p.evaluate(() => document.fonts.ready.then((f) => [...f].some((x) => x.status === 'loaded'))), 'the font loads');
+  for (const v of ['home', 'desk', 'rules', 'results']) { await p.goto(`http://demo.test/#${v}`); await p.waitForSelector('#main h1'); } assert.deepEqual(faults, []);
+  assert.equal(await p.evaluate(() => fetch('http://demo.test/x').then(() => 'sent', () => 'blocked')), 'blocked');
 });
