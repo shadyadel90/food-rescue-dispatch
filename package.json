@@ -20,6 +20,7 @@
     "evals": "node evals/run.ts",
     "demo:build": "node apps/demo/build.ts",
     "demo": "node apps/demo/build.ts --serve",
+    "design:frames": "node design/frames.ts",
     "api:dev": "node scripts/with-postgres.ts node apps/api/src/main.ts"
   },
   "devDependencies": {
