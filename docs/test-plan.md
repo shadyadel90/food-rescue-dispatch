@@ -6,8 +6,8 @@
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 168 |
-| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 43 |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 169 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 52 |
 | `npm run test:e2e` | The built page in Chromium, on two screen sizes and in two languages | 28 |
 | `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
 
@@ -44,6 +44,7 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Changed facts need a new approval | `safety-locks.test.ts`: `facts changed after the approval need a new approval, at every later step` |
 | A spent budget never looks like a pass | `evals/suite.test.ts`: `a run that reaches its budget stops with no report…` |
 | One group never sees another's offers | `isolation.test.ts`, eleven of its 13 tests |
+| The audit trail is complete, and nobody can edit it | `audit.test.ts`, all eight tests. `api.test.ts`: `the audit trail has every decision and every refused attempt…` |
 | A retry never makes a second offer | `api.test.ts`: `the same offer sent twice is one offer and one model call` |
 | Hidden instructions change nothing | `gateway.test.ts`: `instructions inside photos and messages are flagged…`. Evals T10 |
 | A stand-in is never shown as a model | `adapters.test.ts`: `environment: no key means the offline mock…`, `a live gateway does not quietly fall back to the mock` |

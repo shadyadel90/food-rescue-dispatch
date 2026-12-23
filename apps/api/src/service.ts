@@ -27,6 +27,7 @@ export class PgQuotaStore implements QuotaStore {
   }
 }
 
+export interface AuditEntry { seq: number; at: string; action: string; actorKind: string; actorRole: string | null; actorId: string | null; delta: Record<string, unknown>; hash: string }
 interface Site { time_zone: string; donor: { id: string; lat: number; lng: number }; receiver: { id: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
@@ -62,6 +63,11 @@ export class OfferService {
   command(who: Person, id: string, cmd: Command): Promise<Outcome | null> {
     const c = cmd.type === 'claim' || cmd.type === 'reissueCode' ? { ...cmd, codeHash: this.#codes.issue(id).hash } : cmd;
     return this.#run(who.scope, id, c, { kind: 'human', userId: who.scope.userId, role: who.role });
+  }
+  /** An attempt that was refused leaves the offer as it is, so it needs its own entry. Codes only, never what was sent. */
+  refused(who: Person, id: string, command: string, reason: string): Promise<unknown> { return withScope(this.#p.app, who.scope, (c) => c.query('SELECT audit_refusal($1, $2, $3, $4)', [id, who.role, command, reason])); }
+  audit(who: Person, id: string): Promise<AuditEntry[]> {
+    return withScope(this.#p.app, who.scope, async (c) => (await c.query<AuditEntry>('SELECT seq::int, at, action, actor_kind AS "actorKind", actor_role AS "actorRole", actor_id AS "actorId", delta, hash FROM audit_log WHERE offer_id = $1 ORDER BY seq', [id])).rows);
   }
   revealCode(o: Offer): string | null { return o.status === 'CLAIMED' && o.handover ? this.#codes.reveal(o.id, o.handover.codeHash) : null; }
 

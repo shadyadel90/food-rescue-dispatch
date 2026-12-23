@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCommand, createOffer, type Actor, type Offer, type Command, type CommandContext } from '../src/index.ts';
+import { applyCommand, createOffer, factsDelta, type Actor, type Offer, type Command, type CommandContext } from '../src/index.ts';
 import { goodLine } from './fixtures.ts';
 
 const donor: Actor = { kind: 'human', userId: 'u-donor', role: 'donor' };
@@ -71,6 +71,11 @@ test('only the volunteer who claimed it can pick it up', () => { fail(claimed(),
 test('mould found at the door blocks the pickup even with the right code', () => {
   const o = fail(claimed(), { type: 'handover', code: '4271', counts: { l1: 38 }, spoilage: ['mould'], packagingDamaged: false }, volunteer, 'rules_not_allow');
   assert.equal(o.status, 'BLOCKED');
+});
+test('the history keeps what a person changed, and nothing else', () => {
+  const o = must(must(fresh(), { type: 'recordExtraction', lines: [goodLine({ quantity: 40, allergens: null })], warnings: [], questions: 0 }, model), { type: 'confirmFacts', lines: [goodLine({ quantity: 35 }), goodLine({ lineId: 'l2' })] }, donor);
+  const d = o.events.at(-1)!.detail; assert.deepEqual(d['changed'], { l1: { quantity: [40, 35], allergens: [null, goodLine().allergens] } }); assert.deepEqual(d['added'], ['l2']); assert.equal(d['removed'], undefined);
+  assert.deepEqual(factsDelta(o.lines, o.lines), {});
 });
 test('damage at the door stops the pickup even when another line of the offer is still fine', () => {
   const lines = [goodLine(), goodLine({ lineId: 'l2' })];
