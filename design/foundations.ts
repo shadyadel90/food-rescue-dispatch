@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 /** The reference frame. Colours and sizes are read out of the stylesheet, and contrast is worked out from them. */
 const need = createRequire(import.meta.url);
-const icon = (n: string) => readFileSync(need.resolve(`lucide-static/icons/${n}.svg`), 'utf8').replace(/<!--.*?-->/s, '').replace(/class="[^"]*"/, 'class="icon" aria-hidden="true"').replace(/\s(?:width|height)="24"/g, '').trim();
+export const icon = (n: string) => readFileSync(need.resolve(`lucide-static/icons/${n}.svg`), 'utf8').replace(/<!--.*?-->/s, '').replace(/class="[^"]*"/, 'class="icon" aria-hidden="true"').replace(/\s(?:width|height)="24"/g, '').trim();
 const ICONS = ['store', 'headset', 'heart-handshake', 'bike', 'message-square', 'scan-text', 'clipboard-check', 'shield-check', 'check', 'circle-check', 'circle-pause', 'circle-x', 'triangle-alert', 'clock', 'phone', 'play', 'rotate-ccw', 'chevron-down'];
 const USE: Record<string, string> = { bg: 'Page', paper: 'Docket and fields', sink: 'Quiet band, photo ground', ink: 'Text', soft: 'Second text', line: 'Hairlines', edge: 'Control borders', accent: 'Actions, ink on the docket', 'on-accent': 'Text on accent', allow: 'Allow', hold: 'Hold', block: 'Block' };
 

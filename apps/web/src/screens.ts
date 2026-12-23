@@ -1,4 +1,4 @@
-import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
+import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
 import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, numberBox, readBackText, resolver, ruleRows, SITE, verdict, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Me } from './api.ts';
@@ -17,16 +17,6 @@ const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
 const DECIDED: Status[] = ['IN_REVIEW', 'ON_HOLD', 'BLOCKED'];
 const WHERE: Partial<Record<Status, IconName>> = { OFFERED: 'hand', ACCEPTED: 'clock', CLAIMED: 'store', PICKED_UP: 'bike', RECEIVED: 'check', DECLINED: 'circleX', REJECTED: 'circleX', EXPIRED: 'clock', CANCELLED: 'circleX' };
 
-/** Is this offer waiting for the person who is signed in? */
-export function isMine(o: Offer, role: Role, me: string): boolean {
-  switch (role) {
-    case 'donor': return [...DRAFT, 'ON_HOLD', 'CLAIMED'].includes(o.status);
-    case 'dispatcher': return ['IN_REVIEW', 'ON_HOLD'].includes(o.status) || (o.status === 'CLAIMED' && !!o.handover?.locked);
-    case 'charity': return o.status === 'OFFERED' || o.status === 'PICKED_UP';
-    case 'volunteer': return o.claim?.volunteerId === me && o.status === 'CLAIMED';
-    default: return false;
-  }
-}
 export function view(st: State, o: Offer): Page {
   const p = st.me!.place, both = (x: string) => ({ ar: x, en: x });
   return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(st.me!.parties[o.donorId ?? ''] ?? p.donor), receiver: both(st.me!.parties[o.receiverId ?? ''] ?? p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };

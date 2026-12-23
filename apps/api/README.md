@@ -19,7 +19,7 @@
 | `GET /v1/totals` | Dispatcher, admin | Offers of each day, by how they ended |
 | `GET /v1/offers.csv` | Dispatcher, admin | One row for each item, for a spreadsheet |
 | `POST /v1/offers` | Baker, dispatcher | Reads a message into a draft. The same key twice is one offer |
-| `GET /v1/offers/:id` | People in the same scope | Shows an offer |
+| `GET /v1/offers/:id` | People in the same scope | Shows an offer. With `lang=ar` or `lang=en`, the rule results also come as sentences |
 | `GET /v1/offers/:id/handover-code` | Baker | Shows the code for the volunteer |
 | `POST /v1/offers/:id/commands` | By role | Moves the offer, through `applyCommand` |
 | `GET /v1/offers/:id/audit` | Dispatcher, admin | Every decision and refused attempt on an offer |

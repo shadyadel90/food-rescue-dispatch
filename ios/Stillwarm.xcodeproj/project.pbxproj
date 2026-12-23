@@ -1,0 +1,264 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5711AA000000000000000014 /* FoodRescueCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5711AA000000000000000011 /* FoodRescueCore */; };
+		5711AA000000000000000015 /* FoodRescueStore in Frameworks */ = {isa = PBXBuildFile; productRef = 5711AA000000000000000012 /* FoodRescueStore */; };
+		5711AA000000000000000016 /* FoodRescueUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5711AA000000000000000013 /* FoodRescueUI */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		5711AA000000000000000005 /* Stillwarm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Stillwarm.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5711AA000000000000000017 /* Stillwarm-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Stillwarm-Info.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		5711AA000000000000000004 /* Stillwarm */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Stillwarm;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5711AA000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5711AA000000000000000014 /* FoodRescueCore in Frameworks */,
+				5711AA000000000000000015 /* FoodRescueStore in Frameworks */,
+				5711AA000000000000000016 /* FoodRescueUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5711AA000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				5711AA000000000000000004 /* Stillwarm */,
+				5711AA000000000000000017 /* Stillwarm-Info.plist */,
+				5711AA000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5711AA000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5711AA000000000000000005 /* Stillwarm.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5711AA000000000000000006 /* Stillwarm */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5711AA00000000000000000B /* Build configuration list for PBXNativeTarget "Stillwarm" */;
+			buildPhases = (
+				5711AA000000000000000007 /* Sources */,
+				5711AA000000000000000008 /* Frameworks */,
+				5711AA000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5711AA000000000000000004 /* Stillwarm */,
+			);
+			name = Stillwarm;
+			packageProductDependencies = (
+				5711AA000000000000000011 /* FoodRescueCore */,
+				5711AA000000000000000012 /* FoodRescueStore */,
+				5711AA000000000000000013 /* FoodRescueUI */,
+			);
+			productName = Stillwarm;
+			productReference = 5711AA000000000000000005 /* Stillwarm.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5711AA000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 5711AA00000000000000000A /* Build configuration list for PBXProject "Stillwarm" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				ar,
+				Base,
+			);
+			mainGroup = 5711AA000000000000000002;
+			packageReferences = (
+				5711AA000000000000000010 /* XCLocalSwiftPackageReference "FoodRescueKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5711AA000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5711AA000000000000000006 /* Stillwarm */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5711AA000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5711AA000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5711AA00000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		5711AA00000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		5711AA00000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Stillwarm-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Stillwarm;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.stillwarm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				STILLWARM_SERVER = "http://localhost:8787";
+			};
+			name = Debug;
+		};
+		5711AA00000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Stillwarm-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Stillwarm;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.stillwarm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				STILLWARM_SERVER = "https://stillwarm.invalid";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5711AA00000000000000000A /* Build configuration list for PBXProject "Stillwarm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5711AA00000000000000000C /* Debug */,
+				5711AA00000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5711AA00000000000000000B /* Build configuration list for PBXNativeTarget "Stillwarm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5711AA00000000000000000E /* Debug */,
+				5711AA00000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5711AA000000000000000010 /* XCLocalSwiftPackageReference "FoodRescueKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = FoodRescueKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5711AA000000000000000011 /* FoodRescueCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5711AA000000000000000010 /* XCLocalSwiftPackageReference "FoodRescueKit" */;
+			productName = FoodRescueCore;
+		};
+		5711AA000000000000000012 /* FoodRescueStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5711AA000000000000000010 /* XCLocalSwiftPackageReference "FoodRescueKit" */;
+			productName = FoodRescueStore;
+		};
+		5711AA000000000000000013 /* FoodRescueUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5711AA000000000000000010 /* XCLocalSwiftPackageReference "FoodRescueKit" */;
+			productName = FoodRescueUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5711AA000000000000000001 /* Project object */;
+}

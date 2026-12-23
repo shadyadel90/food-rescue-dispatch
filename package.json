@@ -13,7 +13,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "check:boundaries": "node scripts/check-boundaries.ts",
-    "test:unit": "node --test \"packages/{domain,ai,platform}/test/*.test.ts\" \"apps/demo/test/*.test.ts\" \"scripts/*.test.ts\" \"evals/*.test.ts\"",
+    "test:unit": "node --test \"packages/{domain,ai,platform}/test/*.test.ts\" \"apps/demo/test/*.test.ts\" \"scripts/*.test.ts\" \"evals/*.test.ts\" \"ios/*.test.ts\"",
     "test:e2e": "node scripts/with-postgres.ts node --test --test-concurrency=1 apps/demo/e2e/demo.e2e.ts apps/web/e2e/web.e2e.ts",
     "test:db": "node scripts/with-postgres.ts node --test --test-concurrency=1 \"packages/db/test/*.test.ts\" \"apps/api/test/*.test.ts\"",
     "test": "npm run typecheck && npm run check:boundaries && npm run test:unit && npm run test:db && npm run test:e2e",
@@ -24,6 +24,8 @@
     "design:frames": "node design/frames.ts",
     "up": "node scripts/up.ts",
     "seed:demo": "node scripts/with-postgres.ts node scripts/seed-demo.ts",
+    "ios:words": "node ios/words.ts",
+    "ios:fixtures": "node scripts/with-postgres.ts node ios/fixtures.ts",
     "query:speed": "node scripts/with-postgres.ts node scripts/query-speed.ts",
     "app": "node scripts/with-postgres.ts node apps/api/src/main.ts",
     "web:build": "node apps/web/build.ts"

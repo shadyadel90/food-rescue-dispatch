@@ -62,7 +62,7 @@ export class Fmt {
   item(l: LineFacts): string { return !l.itemCode ? this.s.notKnown : this.c.item[l.itemCode] + (l.fillings?.length && l.itemCode !== 'cream_cake' ? ` (${this.low(this.fillings(l))})` : ''); }
   /** "1 tray" and "2 trays". Arabic uses its plural from three to ten. */
   unit(u: Unit, n: number | null): string { return n === 1 && this.lang === 'en' ? u : this.lang === 'ar' && n !== null && n >= 3 && n <= 10 ? FEW_AR[u] : this.c.unit[u]; }
-  amount(l: Pick<LineFacts, 'quantity' | 'unit'>): string { return [l.quantity === null ? null : this.n(l.quantity), l.unit === null ? null : this.unit(l.unit, l.quantity)].filter((x) => x !== null).join(' ') || this.s.notKnown; }
+  amount(l: Pick<LineFacts, 'quantity' | 'unit'>): string { return l.quantity === null ? this.s.noCount : `${this.n(l.quantity)}${l.unit === null ? '' : ` ${this.unit(l.unit, l.quantity)}`}`; }
   fillings(l: LineFacts): string { return l.fillings === null ? this.s.notKnown : l.fillings.length === 0 ? this.s.plain : this.list(l.fillings.map((f) => this.c.filling[f])); }
   allergens(l: LineFacts): string { return l.allergens === null ? this.s.notKnown : l.allergens.length === 0 ? this.s.no : this.list(l.allergens.map((a) => this.c.allergen[a])); }
   printed(l: LineFacts): string { return !l.printedDate ? this.s.noLabel : l.printedDate.kind === 'unreadable' ? this.s.unreadable : `${this.s.rules.dates[l.printedDate.kind]} ${formatDate(l.printedDate.date!, this.lang)}`; }

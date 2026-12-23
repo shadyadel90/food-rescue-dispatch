@@ -87,6 +87,10 @@ test('a held offer is settled at the desk, and a blocked one shows why and offer
   const no = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'BLOCKED' ORDER BY created_at DESC LIMIT 1")).rows[0]!.id;
   await go(p, no); await heading(p, /block/); assert.equal(await p.locator('#work button').count(), 0);
 });
+test('facts that are corrected after a quality check need a new check', async () => {
+  const id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'US' AND status = 'IN_REVIEW' AND state->'lines'->0->'qualityInspection' <> 'null' LIMIT 1")).rows[0]!.id, { p } = await signIn('austin', 'dispatcher-us');
+  await go(p, id); await act(p, 'edit'); await p.fill('#l1-qty', '11'); await act(p, 'confirm'); await heading(p, /hold/); assert.equal(await status(id), 'ON_HOLD'); await p.waitForSelector('[data-act="quality"]');
+});
 test('sign-in says what went wrong without saying which part, and signing out clears the tab', async () => {
   const { p } = await open(); await p.fill('#branch', 'london'); await p.fill('#login', 'donor-gb'); await p.fill('#password', 'wrong'); await p.click('#sign button');
   await p.waitForSelector('text=The branch, the login or the password is wrong.'); assert.equal(await p.inputValue('#login'), 'donor-gb'); assert.equal(await p.inputValue('#password'), '');
