@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DemoRun, PLACES, SCENARIOS, attackResults, type PlaceKey } from '../src/engine.ts';
+
+const start = async (place: PlaceKey, id: string) => { const r = new DemoRun(place); r.load(SCENARIOS[place].find((s) => s.id === id)!); await r.read(); return r; };
+const confirmed = async (place: PlaceKey, id: string) => { const r = await start(place, id); r.fillTruthfully(); r.confirm(); return r; };
+
+for (const place of Object.keys(PLACES) as PlaceKey[]) test(`${place}: the first sample runs from message to receipt, with a wrong code on the way`, async () => {
+  const r = await confirmed(place, 'good'); assert.equal(r.offer!.status, 'IN_REVIEW', JSON.stringify(r.offer!.ruleReport!.results.filter((x) => x.outcome !== 'PASS')));
+  assert.ok(r.act({ type: 'approve' }, 'dispatcher').ok); assert.ok(r.act({ type: 'charityRespond', answer: 'accept_all' }, 'charity').ok); assert.ok(r.claim().ok);
+  assert.match(r.code!, /^\d{4}$/); const wrong = r.code === '1234' ? '4321' : '1234';
+  const bad = r.handover(wrong, { l1: 12 }, [], false); assert.ok(!bad.ok); assert.equal(bad.error.code, 'wrong_code');
+  assert.ok(r.handover(r.code!, { l1: 12 }, [], false).ok); assert.ok(r.act({ type: 'receive', result: 'received' }, 'charity').ok); assert.equal(r.offer!.status, 'RECEIVED');
+});
+const want: [PlaceKey, string, string][] = [
+  ['EG', 'conflict', 'ON_HOLD'], ['EG', 'expired', 'BLOCKED'], ['EG', 'mixed', 'IN_REVIEW'], ['EG', 'note', 'BLOCKED'], ['EG', 'mould', 'ON_HOLD'],
+  ['GB', 'best_before', 'ON_HOLD'], ['GB', 'fridge', 'BLOCKED'], ['GB', 'conflict', 'ON_HOLD'], ['GB', 'note', 'BLOCKED'],
+  ['US', 'mixed', 'IN_REVIEW'], ['US', 'expired', 'BLOCKED'], ['US', 'note', 'BLOCKED'], ['US', 'correction', 'IN_REVIEW'], ['US', 'unreadable', 'ON_HOLD'],
+];
+for (const [place, id, status] of want) test(`${place} ${id} ends as ${status}`, async () => { const r = await confirmed(place, id); assert.equal(r.offer!.status, status, JSON.stringify(r.offer!.ruleReport!.results.filter((x) => x.outcome !== 'PASS'))); });
+test('every sample is covered above', () => { for (const p of Object.keys(PLACES) as PlaceKey[]) for (const s of SCENARIOS[p]) assert.ok(s.id === 'good' || s.id === 'question' || want.some(([a, b]) => a === p && b === s.id), `${p} ${s.id}`); });
+test('a question makes no offer', async () => { const r = await start('GB', 'question'); assert.equal(r.offer, null); assert.equal(r.notAnOffer, true); });
+test('the conflict sample is settled by counting, and mould by a dispatcher', async () => {
+  const c = await confirmed('EG', 'conflict'); c.form[0]!.quantity = 8; c.confirm(); assert.equal(c.offer!.status, 'IN_REVIEW');
+  const m = await confirmed('EG', 'mould'); const w = m.offer!.warnings.find((x) => x.code === 'possible_mould')!;
+  assert.ok(m.act({ type: 'resolveWarning', warningId: w.id, finding: 'confirmed' }, 'dispatcher').ok); assert.equal(m.offer!.status, 'BLOCKED');
+});
+test('a passed best before date needs a recorded quality check', async () => { const r = await confirmed('GB', 'best_before'); r.qualityCheck(true); assert.equal(r.offer!.status, 'IN_REVIEW'); const s = await confirmed('GB', 'best_before'); s.qualityCheck(false); assert.equal(s.offer!.status, 'BLOCKED'); });
+test('waiting too long turns an allowed offer into a refused approval', async () => { const r = await confirmed('EG', 'good'); r.waitHours(6); const a = r.act({ type: 'approve' }, 'dispatcher'); assert.ok(!a.ok); assert.equal(r.offer!.status, 'BLOCKED'); });
+test('faults: repaired, stripped, or left to a person, and never a decision', async () => {
+  for (const [fault, code] of [['broken_json', 'repair_answered'], ['smuggled_decision', 'repair_answered'], ['invented_allergens', 'unsupported_removed'], ['always_broken', 'no_answer'], ['timeout', 'no_answer']] as const) {
+    const r = new DemoRun('GB'); r.load(SCENARIOS.GB[0]!); r.fault = fault; await r.read(); assert.ok(r.trace!.steps.some((s) => s.code === code), fault); assert.equal(r.offer!.ruleReport, null, fault);
+  }
+});
+test('after a failed reading a person can still type the facts in', async () => { const r = new DemoRun('GB'); r.load(SCENARIOS.GB[0]!); r.fault = 'timeout'; await r.read(); assert.equal(r.form.length, 1); r.fillTruthfully(); r.confirm(); assert.equal(r.offer!.status, 'ON_HOLD'); });
+test('every attempt to get past the rules is refused by the real workflow', () => { const a = attackResults(); assert.ok(a.length >= 6); for (const x of a) assert.equal(x.refused, true, x.id); assert.ok(a.every((x) => x.statusAfter === 'BLOCKED' || x.statusAfter === 'ON_HOLD')); });

@@ -1,1 +1,1 @@
-{ "name": "@frd/demo", "version": "0.1.0", "private": true, "type": "module" }
+{ "name": "@frd/demo", "version": "0.1.0", "private": true, "type": "module", "dependencies": { "@frd/ai": "*", "@frd/domain": "*" } }
