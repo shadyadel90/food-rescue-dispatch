@@ -15,6 +15,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `009_second_review.sql` | Closes what a review found: no silent status change, no event in another person's name, a wiped chain is noticed |
 | `010_branch_codes.sql` | A short name for each branch, so that people can sign in |
 | `011_admin.sql` | What an admin may add and change, sessions that end with a change, and the trail of admin changes |
+| `012_query_speed.sql` | Columns and indexes for the lists and totals, [measured](../../docs/query-speed.md) |
 
 | Login | May write |
 |---|---|

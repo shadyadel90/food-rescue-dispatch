@@ -24,6 +24,7 @@
     "design:frames": "node design/frames.ts",
     "up": "node scripts/up.ts",
     "seed:demo": "node scripts/with-postgres.ts node scripts/seed-demo.ts",
+    "query:speed": "node scripts/with-postgres.ts node scripts/query-speed.ts",
     "app": "node scripts/with-postgres.ts node apps/api/src/main.ts",
     "web:build": "node apps/web/build.ts"
   },
