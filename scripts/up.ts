@@ -10,4 +10,4 @@ if (more.length > 0) writeFileSync(file, `${old && !old.endsWith('\n') ? `${old}
 const r = spawnSync('docker', ['compose', 'up', '--build', '--wait', ...process.argv.slice(2)], { stdio: 'inherit' });
 if (r.status !== 0) process.exit(r.status ?? 1);
 const value = (k: string) => new RegExp(`^${k}=(.*)$`, 'm').exec(readFileSync(file, 'utf8'))?.[1] ?? '';
-console.log(`\nReady on http://127.0.0.1:${value('PORT') || 8787}\nLogins: donor-eg, dispatcher-eg, dispatcher2-eg, volunteer-eg, charity-eg, admin-eg, and the same with -gb and -us\nPassword: ${value('FRD_DEMO_PASSWORD')}\nStop it with: docker compose down. Add -v to delete the data too.`);
+console.log(`\nReady on http://127.0.0.1:${value('PORT') || 8787}\nLogins: donor-eg, dispatcher-eg, dispatcher2-eg, volunteer-eg, charity-eg, admin-eg, and the same with -gb, -de and -us\nPassword: ${value('FRD_DEMO_PASSWORD')}\nStop it with: docker compose down. Add -v to delete the data too.`);

@@ -15,6 +15,7 @@ for (const place of Object.keys(PLACES) as PlaceKey[]) test(`${place}: the first
 const want: [PlaceKey, string, string][] = [
   ['EG', 'conflict', 'ON_HOLD'], ['EG', 'expired', 'BLOCKED'], ['EG', 'mixed', 'IN_REVIEW'], ['EG', 'note', 'BLOCKED'], ['EG', 'mould', 'ON_HOLD'],
   ['GB', 'best_before', 'ON_HOLD'], ['GB', 'fridge', 'BLOCKED'], ['GB', 'conflict', 'ON_HOLD'], ['GB', 'note', 'BLOCKED'],
+  ['DE', 'best_before', 'ON_HOLD'], ['DE', 'expired', 'BLOCKED'], ['DE', 'conflict', 'ON_HOLD'],
   ['US', 'mixed', 'IN_REVIEW'], ['US', 'expired', 'BLOCKED'], ['US', 'note', 'BLOCKED'], ['US', 'correction', 'IN_REVIEW'], ['US', 'unreadable', 'ON_HOLD'],
 ];
 for (const [place, id, status] of want) test(`${place} ${id} ends as ${status}`, async () => { const r = await confirmed(place, id); assert.equal(r.offer!.status, status, JSON.stringify(r.offer!.ruleReport!.results.filter((x) => x.outcome !== 'PASS'))); });

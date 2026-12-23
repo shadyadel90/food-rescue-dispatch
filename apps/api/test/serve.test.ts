@@ -12,7 +12,7 @@ before(async () => { main = new pg.Client({ connectionString: admin }); await ma
 after(async () => { child?.kill('SIGKILL'); await main.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await main.end(); });
 
 test('setup prepares the database once, and the service starts, answers and stops cleanly', async () => {
-  const env = { ...process.env, FRD_ADMIN_DATABASE_URL: url.toString(), FRD_LOGIN_PASSWORD: 'login-password', FRD_DEMO_PASSWORD: 'demo-password' };
+  const env = { ...process.env, FRD_ADMIN_DATABASE_URL: url.toString(), FRD_LOGIN_PASSWORD: 'login-password', FRD_DEMO_PASSWORD: 'demo-password', FRD_SECRET: 's'.repeat(40) };
   const setup = () => { const r = spawnSync(process.execPath, [file('setup.ts')], { env, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout) as { migrations: number; demo_people: boolean }; };
   const first = setup(); assert.ok(first.migrations >= 8); assert.equal(first.demo_people, true);
   const again = setup(); assert.equal(again.migrations, 0); assert.equal(again.demo_people, false);

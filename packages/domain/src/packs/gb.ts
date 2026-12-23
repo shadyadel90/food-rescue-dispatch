@@ -15,7 +15,7 @@ export const GB_PACK: PolicyPack = {
     { label: 'FSA allergen technical guidance, updated 3 Nov 2026', url: 'https://www.gov.uk/government/publications/food-allergen-labelling-and-information-requirements-technical-guidance/food-allergen-labelling-and-information-requirements-technical-guidance', supports: 'The 14 allergens and allergen information duties', checkedOn: '2026-12-23' },
   ],
   unconfirmed: [
-    'Both guides cover England, Wales and Northern Ireland. Scotland has its own guidance, which was not checked.',
+    'Both guides cover England, Wales and Northern Ireland. For Scotland see docs/country-notes.md.',
     'The 24 hour limit for loose bread is a demo choice.',
   ],
 };

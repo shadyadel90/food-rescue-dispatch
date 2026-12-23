@@ -9,11 +9,11 @@ const [cmd, ...args] = process.argv.slice(2);
 if (!cmd) { console.error('Usage: node scripts/with-postgres.ts <command> [args]'); process.exit(2); }
 const freePort = () => new Promise<number>((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = (s.address() as { port: number }).port; s.close(() => ok(p)); }); });
 let child: ChildProcess | null = null;
-const run = (url: string) => new Promise<number>((ok) => { child = spawn(cmd, args, { stdio: 'inherit', env: { ...process.env, FRD_ADMIN_DATABASE_URL: url } }).on('exit', (c) => ok(c ?? 1)); });
+const run = (url: string) => new Promise<number>((ok) => { child = spawn(cmd, args, { stdio: 'inherit', env: { ...process.env, FRD_ADMIN_DATABASE_URL: url, FRD_THROWAWAY: '1' } }).on('exit', (c) => ok(c ?? 1)); });
 // Pass Ctrl+C on and outlive the command, so that the database below is stopped and deleted.
 for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => { child?.kill(s); });
 
-if (process.env['FRD_ADMIN_DATABASE_URL']) process.exit(await run(process.env['FRD_ADMIN_DATABASE_URL']));
+if (process.env['FRD_ADMIN_DATABASE_URL']) { child = spawn(cmd, args, { stdio: 'inherit' }); process.exit(await new Promise<number>((ok) => child!.on('exit', (c) => ok(c ?? 1)))); }
 
 const root = '/usr/lib/postgresql';
 let bin = process.env['PG_BIN'] ?? '';

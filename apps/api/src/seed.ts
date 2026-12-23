@@ -6,10 +6,11 @@ import { PasswordHasher } from '@frd/platform';
 const PLACES = {
   EG: { country: 'EG', region: 'Alexandria', zone: 'Africa/Cairo', locale: 'ar-EG', residency: 'me-central', path: 'eg.alexandria.sidi_gaber', donor: ['فرن السنابل', 31.2189, 29.9422], receiver: ['جمعية المائدة', 31.2256, 29.9561], closes: '21:00', currency: 'EGP' },
   GB: { country: 'GB', region: 'London', zone: 'Europe/London', locale: 'en-GB', residency: 'eu-central', path: 'gb.london.hackney', donor: ['Mare Lane Bakehouse', 51.5423, -0.0554], receiver: ['Canalside Pantry', 51.5361, -0.0713], closes: '20:30', currency: 'GBP' },
+  DE: { country: 'DE', region: 'Berlin', zone: 'Europe/Berlin', locale: 'en-GB', residency: 'eu-central', path: 'de.berlin.kreuzberg', donor: ['Lindenkrume Bakery', 52.4996, 13.4181], receiver: ['Tisch am Ufer', 52.5089, 13.4402], closes: '20:00', currency: 'EUR' },
   US: { country: 'US', region: 'Austin', zone: 'America/Chicago', locale: 'en-US', residency: 'us-east', path: 'us.austin.east', donor: ['Juniper Street Bagels', 30.2621, -97.7201], receiver: ['Eastside Table', 30.2702, -97.7034], closes: '20:00', currency: 'USD' },
 } as const;
 export interface DemoPlace { tenantId: string; regionId: string; countryCode: string }
-export type DemoIds = Record<'EG' | 'GB' | 'US' | 'EG2', DemoPlace>;
+export type DemoIds = Record<'EG' | 'GB' | 'DE' | 'US' | 'EG2', DemoPlace>;
 
 export async function seedDemo(owner: Pool, password: string): Promise<DemoIds> {
   const hash = await new PasswordHasher().hash(password), out: Partial<DemoIds> = {};
@@ -20,7 +21,7 @@ export async function seedDemo(owner: Pool, password: string): Promise<DemoIds> 
     for (const [kind, [name, lat, lng], nonprofit, closes] of [['donor', p.donor, null, null], ['receiver', p.receiver, true, p.closes]] as const) await owner.query('INSERT INTO parties (id, tenant_id, region_id, country_code, org_path, kind, name, lat, lng, cell, nonprofit, closes_local, currency) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [randomUUID(), ...v, path, kind, name, lat, lng, path, nonprofit, closes, p.currency]);
     out[key] = ids;
   };
-  for (const [key, p] of Object.entries(PLACES) as ['EG' | 'GB' | 'US', (typeof PLACES)[keyof typeof PLACES]][]) {
+  for (const [key, p] of Object.entries(PLACES) as [Exclude<keyof DemoIds, 'EG2'>, (typeof PLACES)[keyof typeof PLACES]][]) {
     const ids = { tenantId: randomUUID(), regionId: randomUUID(), countryCode: p.country };
     await owner.query('INSERT INTO tenants VALUES ($1,$2)', [ids.tenantId, `Demo ${p.region}`]);
     await owner.query('INSERT INTO regions VALUES ($1,$2,$3,$4,$5,$6,$7)', [ids.regionId, ids.tenantId, p.country, p.region, p.zone, p.locale, p.residency]);

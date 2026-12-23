@@ -13,6 +13,9 @@ export const EU_PACK: PolicyPack = {
   sources: [{
     label: 'EU guidelines on food donation, Commission Notice 2017/C 361/01', url: 'https://faolex.fao.org/docs/pdf/eur214110.pdf',
     supports: 'Food past use by may not be redistributed, food past best before may be if still safe, allergen information, one step back and one step forward traceability', checkedOn: '2026-12-23',
+  }, {
+    label: 'Lebensmittel spenden, BMEL guide, January 2024 (German)', url: 'https://zugutfuerdietonne.de/fileadmin/zgfdt/inhalt/Service/Materialdatein/23_BMEL_0010_ZgfdT_Leitfaden_Lebensmittel_spenden_210x297_barrierefrei_WEB_4.pdf',
+    supports: 'Germany: past best before only after a check by the business, never past use by', checkedOn: '2026-12-23',
   }],
-  unconfirmed: ['The 24 hour limit for loose bread is a demo choice, not an EU rule.', 'National rules were not checked.'],
+  unconfirmed: ['The 24 hour limit for loose bread is a demo choice, not an EU rule.', 'Germany was read for docs/country-notes.md. The other member states were not checked.'],
 };

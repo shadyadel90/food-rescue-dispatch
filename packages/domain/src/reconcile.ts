@@ -16,9 +16,11 @@ export function parsePrintedDate(raw: string, countryCode: string): { kind: Date
   let y: number, m: number, d: number;
   const named = s.match(/(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})/) ;
   const namedUs = s.match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/);
-  const num = s.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})/);
+  const iso = s.match(/(?<!\d)(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?!\d)/);
+  const num = s.match(/(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/);
   if (named && MONTHS.includes(named[2]!)) [d, m, y] = [Number(named[1]), MONTHS.indexOf(named[2]!) + 1, Number(named[3])];
   else if (namedUs && MONTHS.includes(namedUs[1]!)) [d, m, y] = [Number(namedUs[2]), MONTHS.indexOf(namedUs[1]!) + 1, Number(namedUs[3])];
+  else if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
   else if (num) {
     [d, m, y] = countryCode === 'US' ? [Number(num[2]), Number(num[1]), Number(num[3])] : [Number(num[1]), Number(num[2]), Number(num[3])];
     if (y < 100) y += 2000;
@@ -35,10 +37,11 @@ export function reconcile(ex: Extraction, photos: readonly PhotoObservation[], c
   if (ex.intent === 'not_offer') return { lines: [], warnings, pickupWindowEnd: null };
 
   const labels = photos.filter((p) => p.kind === 'label');
-  const dates = labels.filter((p) => p.readable && p.text).map((p) => parsePrintedDate(p.text!, cap.countryCode)).filter((d) => d !== null);
+  const found = labels.map((p) => (p.readable && p.text ? parsePrintedDate(p.text, cap.countryCode) : null)), dates = found.filter((d) => d !== null);
   // Two labels: the earliest date is the one that matters.
-  const readable = dates.sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
-  const printed: PrintedDate | null = readable ?? (labels.some((p) => !p.readable) ? { kind: 'unreadable', date: null } : null);
+  const earliest = dates.sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+  // A label whose date was not understood is not the same as no label. A person has to read it.
+  const printed: PrintedDate | null = found.includes(null) ? { kind: 'unreadable', date: null } : earliest;
   const counts = [...new Set(photos.map((p) => p.count).filter((c) => c !== null))];
 
   const lines = ex.lines.map((x, i): LineFacts => {

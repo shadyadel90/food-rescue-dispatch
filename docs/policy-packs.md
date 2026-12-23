@@ -20,8 +20,7 @@ In all four: plain dry baked goods only, nothing filled, nothing that needs chil
 
 - No Egyptian limit for donated baked goods was found. A draft food-waste law was reported in December 2026. It is not in force and no rule uses it.
 - **The 24 hour limit is a demo choice in every pack.**
-- Texas and Austin health rules, national rules inside the EU, and Scotland's guidance were not checked.
-- The British guides cover England, Wales and Northern Ireland.
+- Berlin, Scotland, Texas and Austin have [notes with sources](country-notes.md). They changed no rule. The other EU member states were not checked.
 
 ## Changing a pack
 
