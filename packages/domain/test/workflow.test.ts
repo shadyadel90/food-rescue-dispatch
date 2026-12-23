@@ -158,3 +158,23 @@ for (const [name, draft, said] of [
   o = must(o, { type: 'confirmFacts', lines: [goodLine(said)] }, donor); // saying it twice does not help
   assert.equal(o.status, 'ON_HOLD');
 });
+
+test('giving a run back buys no new tries at the code', () => {
+  const wrong = (i: number): Command => ({ type: 'handover', code: `${1000 + i}`, counts: { l1: 10 }, spoilage: [], packagingDamaged: false });
+  let o = claimed(); for (let i = 0; i < 3; i++) o = fail(o, wrong(i), volunteer, 'wrong_code');
+  o = must(must(o, { type: 'releaseClaim' }, volunteer), { type: 'claim', codeHash: 'h' }, { ...volunteer, userId: 'u-vol-2' } as Actor); assert.equal(o.handover!.attempts, 3);
+  o = fail(o, wrong(3), { ...volunteer, userId: 'u-vol-2' } as Actor, 'wrong_code'); o = fail(o, wrong(4), { ...volunteer, userId: 'u-vol-2' } as Actor, 'handover_locked');
+  fail(o, { type: 'releaseClaim' }, { ...volunteer, userId: 'u-vol-2' } as Actor, 'handover_locked');
+  const timed = must(must(o, { type: 'releaseClaim' }, system, ctx(at('16:30'))), { type: 'claim', codeHash: 'h' }, volunteer); assert.equal(timed.handover!.locked, true, 'the timer opens no lock');
+  const desk = must(must(o, { type: 'releaseClaim' }, dispatcher), { type: 'claim', codeHash: 'h' }, volunteer); assert.equal(desk.handover!.attempts, 0, 'a dispatcher does');
+});
+test('a judgement about facts that have changed since is refused', () => {
+  const old = reviewed(), now = must(old, { type: 'confirmFacts', lines: [goodLine({ allergens: ['gluten_wheat', 'milk'] })] }, donor), looked = { ...ctx(), seen: old.factsVersion };
+  fail(now, { type: 'approve' }, dispatcher, 'facts_changed', looked); fail(now, { type: 'confirmFacts', lines: old.lines }, dispatcher, 'facts_changed', looked);
+  assert.equal(must(now, { type: 'approve' }, dispatcher, { ...ctx(), seen: now.factsVersion }).status, 'OFFERED');
+});
+test('a date that was read beside an unreadable label cannot be typed away', () => {
+  const read = must(fresh(), { type: 'recordExtraction', lines: [goodLine({ printedDate: { kind: 'unreadable', date: null } })], warnings: [{ code: 'label_unreadable', lineId: 'l1', params: { read: '2026-12-20' } }], questions: 0 }, model);
+  for (const printedDate of [{ kind: 'use_by', date: '2026-12-25' }, null] as const) { const o = must(read, { type: 'confirmFacts', lines: [goodLine({ printedDate })] }, donor); assert.equal(o.status, 'ON_HOLD'); assert.ok(o.warnings.some((w) => w.code === 'safety_fact_changed' && w.resolvedBy === null)); }
+  assert.equal(must(read, { type: 'confirmFacts', lines: [goodLine({ printedDate: { kind: 'use_by', date: '2026-12-20' } })] }, donor).status, 'BLOCKED');
+});

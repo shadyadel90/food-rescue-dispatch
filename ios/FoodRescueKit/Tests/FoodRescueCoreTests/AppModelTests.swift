@@ -106,7 +106,7 @@ private final class Clock: @unchecked Sendable { // only the test moves it, betw
         await app.start()
         let offer = try #require(one.open.first { $0.status == .accepted })
         await web.answer("POST /v1/offers/\(offer.id)/commands", 409, json: #"{"error":"already_claimed"}"#)
-        #expect(await app.run(.claim, on: offer.id) == nil)
+        #expect(await app.run(.claim, on: offer.id, seen: offer.factsVersion) == nil)
         #expect(app.error == app.words("errors.already_claimed"))
         #expect(await web.asked.last?.query == "lang=en")
     }
@@ -122,6 +122,47 @@ private final class Clock: @unchecked Sendable { // only the test moves it, betw
         await web.goDown(false)
         await app.refresh()
         #expect(!app.isOffline)
+    }
+
+    @Test func anAnswerThatArrivesAfterSigningOutIsDropped() async throws {
+        let (web, _) = try await ready(.donor), session = MemorySessionStore("t"), app = model(web, session)
+        await web.hold("GET /v1/me")
+        let late = Task { await app.start() }
+        while await !web.asked.contains(where: { $0.line == "GET /v1/me" }) { await Task.yield() }
+        await app.signOut()
+        await session.save("next")
+        await web.letGo()
+        await late.value
+        #expect(app.me == nil)
+        #expect(app.openOffers.isEmpty)
+        #expect(await session.token() == "next")
+    }
+
+    @Test func aLateRefusalDoesNotSignTheNextPersonOut() async throws {
+        let (web, one) = try await ready(.charity), session = MemorySessionStore("t"), app = model(web, session)
+        await app.start()
+        let line = "GET /v1/offers/\(one.open[0].id)"
+        await web.answer(line, 401, json: #"{"error":"sign_in_needed"}"#)
+        await web.hold(line)
+        let late = Task { await app.offer(one.open[0].id) }
+        while await !web.asked.contains(where: { $0.line == line }) { await Task.yield() }
+        await app.signOut()
+        await session.save("next")
+        await web.letGo()
+        #expect(await late.value == nil)
+        #expect(await session.token() == "next")
+    }
+
+    @Test func signingOutForgetsWhatAnAdminSaw() async throws {
+        let (web, _) = try await ready(.admin), app = model(web)
+        await web.answer("GET /v1/admin/people", 200, json: #"{"people":[{"id":"p1","name":"x","login":"x","role":"donor","branch":"gb.london","closed":false,"mustChange":false,"you":false}]}"#)
+        await web.answer("GET /v1/admin/branches", 200, json: #"{"branches":[]}"#)
+        await app.start()
+        await app.loadPeople()
+        #expect(app.people.count == 1)
+        await app.signOut()
+        #expect(app.people.isEmpty)
+        #expect(app.secret == nil)
     }
 
     @Test func aNewPasswordIsShownOnce() async throws {

@@ -70,7 +70,7 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 
 Measured on 23 December 2026.
 
-- **Tests:** 328 pass: 193 unit, 86 on Postgres and 49 in a browser. 28 more, in Swift, have never run.
+- **Tests:** 343 pass: 196 unit, 93 on Postgres and 54 in a browser. 32 more, in Swift, have never run.
 - **Evals:** 48 typed cases, 35 of them held out. Three of six targets are met.
 
 | Held-out measure | Result | Target | |

@@ -44,7 +44,7 @@ struct Notice: View {
         Group {
             if let error = model.error { row(error, "exclamationmark.triangle", Theme.block) } else if let note = model.note { row(note, "checkmark", Theme.allow) }
         }
-        .onChange(of: model.error) { _, new in if let new { AccessibilityNotification.Announcement(new).post() } }
+        .onChange(of: model.error, initial: true) { _, new in if let new { AccessibilityNotification.Announcement(new).post() } }
     }
     private func row(_ text: String, _ symbol: String, _ color: Color) -> some View {
         Label(text, systemImage: symbol).font(.callout).foregroundStyle(color).frame(maxWidth: .infinity, alignment: .leading)

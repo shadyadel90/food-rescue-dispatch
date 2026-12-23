@@ -23,3 +23,4 @@ One page for each choice that would be hard to reverse. All were made on 23 Dece
 | [0017](0017-stillwarm.md) | The product is called Stillwarm |
 | [0018](0018-one-iphone-app.md) | One iPhone app, with the words of the web app |
 | [0019](0019-a-release-for-each-merge.md) | A release for each merge, and no deployment |
+| [0020](0020-seen-facts.md) | A judgement names the facts it was made on |

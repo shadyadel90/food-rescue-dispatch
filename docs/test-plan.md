@@ -6,9 +6,9 @@
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 188 |
-| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 69 |
-| `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 43 |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 196 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 93 |
+| `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 54 |
 | `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
 
 ## Rule by rule
@@ -41,6 +41,9 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Approval uses the rules as they stand now | `workflow.test.ts`: `approval runs the rules again`. `api.test.ts`: `an approval too late in the day is refused by the clock` |
 | Damage at the door stops the pickup | `workflow.test.ts`: `damage at the door stops the pickup even when another line…`. `api.test.ts`: `damage found at the door is recorded…` |
 | Calls at the same moment stay inside the daily limit | `gateway.test.ts` and `api.test.ts`: `… cannot pass the daily limit together` |
+| Nobody approves or overwrites facts they have not seen | `workflow.test.ts`: `a judgement about facts that have changed since is refused`. `api.test.ts`: `nobody approves or overwrites facts…`. `web.e2e.ts`: `a dispatcher who is looking at old facts is told…` |
+| Five tries at the code, whoever holds the run | `workflow.test.ts`: `giving a run back buys no new tries at the code` |
+| The rules run with the offer's own bakery and charity | `api.test.ts`: `someone who works above the branches…` |
 | Changed facts need a new approval | `safety-locks.test.ts`: `facts changed after the approval need a new approval, at every later step` |
 | A spent budget never looks like a pass | `evals/suite.test.ts`: `a run that reaches its budget stops with no report…` |
 | One group never sees another's offers | `isolation.test.ts`, eleven of its 13 tests |
@@ -53,9 +56,14 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Each role sees only the offers it needs | `api.test.ts`: `each role lists only what it needs…` |
 | Five people can move an offer from message to receipt in the app | `web.e2e.ts`: `london, at desks…`, `alexandria, on phones…` |
 | Only an admin manages people and branches | `admin.test.ts`, all six tests. `api.test.ts`: `everyone who is not an admin is refused every admin request`. `web.e2e.ts`: `nobody else sees the admin pages…` |
+| A closed account cannot finish a request it had begun | `api.test.ts`: `a closed account cannot finish…` |
+| An admin's new password wins over a change under way | `api.test.ts`: `an admin’s new password always wins…` |
+| Nothing of one person reaches the next on the same screen | `web.e2e.ts`: `a list that arrives after signing out…` |
 | A closed account or a new password ends every session | `api.test.ts`: `an admin adds a person, who has to choose a password…`. `web.e2e.ts`: `an admin adds a volunteer…` |
 | Lists and totals read only the rows they need | `speed.test.ts`, all six tests |
-| An offer written offline is sent once | `web.e2e.ts`: `an offer written without a connection…` |
+| An offer written offline is sent once, and is never lost | `web.e2e.ts`: `an offer written without a connection…`, `two signs of a returning connection…` |
+| A message whose reading broke can be sent again | `api.test.ts`: `a message whose reading broke…` |
+| The page works from the keyboard, at 320 pixels and with wider text | `web.e2e.ts`: `the whole approval works from the keyboard…`, `the smallest screens…` |
 | A spreadsheet cannot run a cell as a formula | `csv.test.ts` |
 | Offers end on time, and never after pickup | `workflow.test.ts`: `the timer waits until an offer is due`, `a run nobody picks up goes back to the list…`. `api.test.ts`: `the timer frees a run that nobody picked up…` |
 | One run, one volunteer | `api.test.ts`: `two volunteers take the same run at the same moment…` |
@@ -72,7 +80,7 @@ Faults were put into a copy of the code on purpose. Broken database locks, times
 ## Not tested
 
 - A live model call. The adapters have only seen hand-written answers.
-- The iPhone app. It has not been compiled, and its 28 Swift tests have not run. Node tests check its words, its lists of codes and the shape of the answers it reads.
+- The iPhone app. It has not been compiled, and its 32 Swift tests have not run. Node tests check its words, its lists of codes and the shape of the answers it reads.
 - Real speech, photos, messages, storage and data regions.
 - Load, and many people changing one offer at once.
 - A person using a screen reader. axe finds only part of what they would.

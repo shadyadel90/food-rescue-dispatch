@@ -33,17 +33,27 @@ actor FakeWeb {
     private var answers: [String: [(Int, Data)]] = [:]
     private(set) var asked: [Asked] = []
     private var isDown = false
+    private var held: String?
+    private var waiting: [CheckedContinuation<Void, Never>] = []
 
     func answer(_ line: String, _ status: Int = 200, _ body: some Encodable) throws { answers[line, default: []].append((status, try JSONEncoder().encode(body))) }
     func answer(_ line: String, _ status: Int, json: String) { answers[line, default: []].append((status, Data(json.utf8))) }
     func goDown(_ down: Bool) { isDown = down }
 
+    /// Answers to this line wait until they are let go, like on a slow connection.
+    func hold(_ line: String) { held = line }
+    func letGo() {
+        held = nil
+        for one in waiting { one.resume() }
+        waiting = []
+    }
     /// The last answer for a line is given again and again.
-    func send(_ request: URLRequest) throws -> (Data, URLResponse) {
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         if isDown { throw URLError(.notConnectedToInternet) }
         guard let url = request.url else { throw URLError(.badURL) }
         let line = "\(request.httpMethod ?? "GET") \(url.path)"
         asked.append(Asked(line: line, query: url.query ?? "", body: request.httpBody, token: request.value(forHTTPHeaderField: "Authorization")))
+        if held == line { await withCheckedContinuation { waiting.append($0) } }
         guard var list = answers[line], let first = list.first else { return (Data(#"{"error":"not_found"}"#.utf8), Self.response(url, 404)) }
         if list.count > 1 { list.removeFirst(); answers[line] = list }
         return (first.1, Self.response(url, first.0))

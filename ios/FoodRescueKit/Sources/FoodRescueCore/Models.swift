@@ -134,6 +134,8 @@ public struct Offer: Codable, Sendable, Equatable, Identifiable {
     }
 
     public let id: String
+    /// The bakery, the charity and the times of this offer. Someone who works above the branches sees offers of several.
+    public let place: Me.Place?
     public let clientKey: String
     public let donorId: String
     public let receiverId: String?

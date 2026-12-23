@@ -55,7 +55,7 @@ export function reconcile(ex: Extraction, photos: readonly PhotoObservation[], c
 
     const bake = resolveBakeTime(x.bakeDay.value, x.bakeHour.value, x.bakeMinute.value, cap.capturedAt, cap.timeZone);
     if (bake.ambiguous) warn('bake_time_ambiguous', lineId, {});
-    if (printed?.kind === 'unreadable') warn('label_unreadable', lineId, {});
+    if (printed?.kind === 'unreadable') warn('label_unreadable', lineId, earliest ? { read: earliest.date! } : {}); // the date that could be read is not lost
     return {
       lineId, itemCode: x.itemCode.value, quantity, unit: x.unit.value === 'sack' ? null : x.unit.value,
       fillings: x.fillings.value, needsChilling: x.keptChilled.value === true || (x.fillings.value ?? []).length > 0 ? true : x.fillings.value !== null ? false : null,

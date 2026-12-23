@@ -24,15 +24,15 @@ import Testing
             return Dictionary(grouping: one.open + one.closed, by: \.status).mapValues { Set($0.map { "\($0.step(for: one.me))" }) }
         }
         let donor = try steps(.donor)
-        #expect(donor[.needsInfo] == ["stateFacts"])
-        #expect(donor[.claimed] == ["showCode"])
-        #expect(donor[.blocked] == ["result"])
+        #expect(donor[.needsInfo] == Set(["stateFacts"]))
+        #expect(donor[.claimed] == Set(["showCode"]))
+        #expect(donor[.blocked] == Set(["result"]))
         let dispatcher = try steps(.dispatcher)
-        #expect(dispatcher[.inReview] == ["approve"])
-        #expect(dispatcher[.onHold] == ["settle"])
-        #expect(try steps(.charity)[.offered] == ["answer"])
-        #expect(try steps(.charity)[.pickedUp] == ["receive"])
-        #expect(try steps(.volunteer)[.accepted] == ["take"])
+        #expect(dispatcher[.inReview] == Set(["approve"]))
+        #expect(dispatcher[.onHold] == Set(["settle"]))
+        #expect(try steps(.charity)[.offered] == Set(["answer"]))
+        #expect(try steps(.charity)[.pickedUp] == Set(["receive"]))
+        #expect(try steps(.volunteer)[.accepted] == Set(["take"]))
         // An admin looks and never decides.
         let admin = try steps(.admin).values.reduce(into: Set<String>()) { $0.formUnion($1) }
         #expect(admin.isDisjoint(with: ["approve", "settle", "answer", "take", "handover", "receive", "stateFacts"]))
@@ -59,6 +59,12 @@ import Testing
         #expect(line.count == 17)
         #expect(line["packaged"] is NSNull)
         #expect(line["allergens"] is NSNull)
+    }
+
+    @Test func aStepSaysWhichFactsWereOnTheScreen() throws {
+        let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(SeenCommand(.approve, seen: 3))) as? [String: Any]
+        #expect(sent?["type"] as? String == "approve")
+        #expect(sent?["seen"] as? Int == 3)
     }
 
     @Test func aHandoverCarriesWhatTheVolunteerSaw() throws {

@@ -73,7 +73,7 @@ private func tokens(_ counter: Counter = Counter()) -> TokenManager {
             for _ in 0..<20 { group.addTask { try await manager.token() } }
             return try await group.reduce(into: Set<String>()) { $0.insert($1) }
         }
-        #expect(values == ["t1"])
+        #expect(values == Set(["t1"]))
         #expect(await counter.value == 1)
     }
 

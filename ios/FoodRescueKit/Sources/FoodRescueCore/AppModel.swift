@@ -22,8 +22,6 @@ public final class AppModel {
             self.now = now
         }
     }
-    private struct SignedOut: Error {}
-
     public private(set) var phase = Phase.starting
     public private(set) var me: Me?
     public private(set) var openOffers: [Offer] = []
@@ -36,6 +34,8 @@ public final class AppModel {
     public private(set) var isOffline = false
     public private(set) var isBusy = false
     public private(set) var canWriteOffline = false
+    /// The last step was refused because someone changed the facts in the meantime.
+    public private(set) var factsMoved = false
     public private(set) var seenAt: Date?
     public var note: String?
     public var error: String?
@@ -43,6 +43,8 @@ public final class AppModel {
 
     private let services: Services
     private let langChanged: @Sendable (Lang) -> Void
+    /// Goes up with each sign-in and sign-out, so an answer to the last person never reaches the next one.
+    private var turn = 0
     private var next: String?
     private var skew: TimeInterval = 0
     private var store: (any OutboxStore)?
@@ -67,18 +69,23 @@ public final class AppModel {
     // MARK: Signing in
 
     public func start() async {
-        guard await services.client.isSignedIn() else { phase = .signedOut; return }
+        let mine = turn
+        guard let token = await services.session.token() else {
+            if mine == turn { phase = .signedOut }
+            return
+        }
         do {
             let me = try await services.client.me()
+            guard mine == turn else { return }
             self.me = me
             if let server = Formats.date(me.now) { skew = server.timeIntervalSince(services.now()) }
             if me.mustChange { phase = .choosePassword; return }
-            prepareOutbox(for: me)
+            prepareOutbox(for: me, token: token)
             phase = .ready
             await sync()
             await refresh()
         } catch {
-            guard let error = error as? APIError else { return }
+            guard mine == turn, let error = error as? APIError else { return }
             if error.endsSession { await leave(note: words("ended")); return }
             loadFailed = true
             isOffline = error.isOffline
@@ -86,15 +93,12 @@ public final class AppModel {
             phase = .ready
         }
     }
-    private func prepareOutbox(for me: Me) {
-        let store = services.outbox(me.id), session = services.session
+    private func prepareOutbox(for me: Me, token: String) {
+        let store = services.outbox(me.id)
         self.store = store
         canWriteOffline = store != nil
-        // There is no refresh on the server. A session lasts eight hours, and then the person signs in again.
-        let tokens = TokenManager(now: services.now) {
-            guard let token = await session.token() else { throw SignedOut() }
-            return AccessToken(value: token, expiresAt: .distantFuture)
-        }
+        // There is no refresh on the server: a session lasts eight hours. The queue only ever uses the token of the person who wrote it.
+        let tokens = TokenManager(now: services.now) { AccessToken(value: token, expiresAt: .distantFuture) }
         engine = store.map { SyncEngine(store: $0, transport: services.transport, tokens: tokens, now: services.now) }
     }
     public func signIn(branch: String, login: String, password: String) async {
@@ -111,8 +115,10 @@ public final class AppModel {
     }
     public func signOut() async { await leave(note: nil) }
     private func leave(note: String?) async {
+        turn += 1
         await services.client.signOut()
         me = nil; openOffers = []; closedOffers = []; totals = []; queue = []; next = nil; store = nil; engine = nil
+        people = []; branches = []; secret = nil; factsMoved = false; canWriteOffline = false; skew = 0
         isLoaded = false; loadFailed = false; isOffline = false; seenAt = nil; trace = nil; error = nil
         self.note = note
         phase = .signedOut
@@ -127,6 +133,8 @@ public final class AppModel {
             await leave(note: words("chosen"))
             return true
         } catch {
+            // A wrong old password is a 409, so a 401 always means that the session is over.
+            if (error as? APIError)?.endsSession == true { await leave(note: words("ended")); return false }
             let code = (error as? APIError)?.code ?? "other"
             self.error = words.has("passwordErrors.\(code)") ? words("passwordErrors.\(code)") : words("passwordErrors.other")
             return false
@@ -137,26 +145,31 @@ public final class AppModel {
 
     public func refresh() async {
         guard let me, phase == .ready else { return }
+        let mine = turn
         do {
             async let first = services.client.offers()
             async let done = services.client.offers(closed: true)
             let (a, b) = try await (first, done)
-            if me.role == .dispatcher || me.role == .admin { totals = try await services.client.totals() }
+            let days = me.role == .dispatcher || me.role == .admin ? try await services.client.totals() : []
+            guard mine == turn else { return }
+            totals = days
             openOffers = a.offers
             closedOffers = b.offers
             next = b.next
             isLoaded = true; loadFailed = false; isOffline = false; trace = nil
             seenAt = Formats.date(a.now)
             if let server = seenAt { skew = server.timeIntervalSince(services.now()) }
-        } catch { await listFailed(error) }
+        } catch { if mine == turn, !Task.isCancelled { await listFailed(error) } } // leaving the app cancels the request, and that is not a lost signal
     }
     public func loadOlder() async {
         guard let from = next else { return }
+        let mine = turn
         do {
             let page = try await services.client.offers(closed: true, before: from)
+            guard mine == turn else { return }
             closedOffers += page.offers.filter { new in !closedOffers.contains { $0.id == new.id } }
             next = page.next
-        } catch { await listFailed(error) }
+        } catch { if mine == turn { await listFailed(error) } }
     }
     private func listFailed(_ error: any Error) async {
         guard let error = error as? APIError else { return }
@@ -169,22 +182,35 @@ public final class AppModel {
     // MARK: One offer
 
     public func offer(_ id: String) async -> Offer? {
-        do { return try await services.client.offer(id, lang) } catch { await say(error); return nil }
+        let mine = turn
+        do {
+            let found = try await services.client.offer(id, lang)
+            return mine == turn ? found : nil
+        } catch {
+            if mine == turn { await say(error) }
+            return nil
+        }
     }
     public func handoverCode(_ id: String) async -> String? { try? await services.client.handoverCode(id) }
 
     /// Runs one step. A refusal can still change the offer, such as a counted wrong code, so the server's copy is returned then too.
-    public func run(_ command: Command, on id: String) async -> Offer? {
+    /// `seen` is the version of the facts that the person was looking at.
+    public func run(_ command: Command, on id: String, seen: Int) async -> Offer? {
         guard !isBusy else { return nil }
         isBusy = true
         defer { isBusy = false }
         error = nil
         note = nil
+        factsMoved = false
+        let mine = turn
         do {
-            let offer = try await services.client.run(command, on: id, lang)
+            let offer = try await services.client.run(command, on: id, seen: seen, lang)
+            guard mine == turn else { return nil }
             await refresh()
             return offer
         } catch {
+            guard mine == turn else { return nil }
+            factsMoved = (error as? APIError)?.code == "facts_changed"
             await say(error)
             return (error as? APIError)?.offer
         }
@@ -209,6 +235,7 @@ public final class AppModel {
     /// Saves on the phone first and then sends, so a lost signal never loses an offer. Returns the offer to open, when there is one.
     public func submit(_ message: String) async -> (saved: Bool, offer: String?) {
         guard !isBusy, !message.trimmed.isEmpty, let engine else { return (false, nil) }
+        let mine = turn
         isBusy = true
         defer { isBusy = false }
         error = nil
@@ -219,24 +246,32 @@ public final class AppModel {
             return (false, nil)
         }
         await sync()
+        guard mine == turn else { return (true, nil) }
         if queue.contains(where: { $0.id.uuidString == draft.clientKey }) { return (true, nil) }
         await refresh()
+        guard mine == turn else { return (true, nil) }
         if let made = openOffers.first(where: { $0.clientKey.caseInsensitiveCompare(draft.clientKey) == .orderedSame }) {
             note = made.draftLines.isEmpty ? nil : words("sent")
             return (true, made.id)
         }
-        if !isOffline { error = words("notOffer") }
+        if !isOffline && trace == nil { error = words("notOffer") } // a list that failed to load proves nothing
         return (true, nil)
     }
     public func sync() async {
         guard let engine, let store else { return }
+        let mine = turn
         _ = try? await engine.sync()
-        queue = (try? await store.all()) ?? queue
+        let left = try? await store.all()
+        guard mine == turn, let left else { return }
+        queue = left
     }
     public func removeFromQueue(_ item: OutboxItem) async {
         guard let store else { return }
+        let mine = turn
         try? await store.remove(item.id)
-        queue = (try? await store.all()) ?? queue
+        let left = try? await store.all()
+        guard mine == turn, let left else { return }
+        queue = left
     }
 
     // MARK: Admin
@@ -247,11 +282,15 @@ public final class AppModel {
     public var secret: (login: String, password: String)?
 
     public func loadPeople() async {
+        let mine = turn
         do {
             async let p = services.client.people()
             async let b = services.client.branches()
-            (people, branches) = try await (p, b)
-        } catch { await adminSay(error) }
+            let (all, places) = try await (p, b)
+            guard mine == turn else { return }
+            people = all
+            branches = places
+        } catch { if mine == turn { await adminSay(error) } }
     }
     public func addPerson(name: String, login: String, role: Role, branch: String) async -> Bool {
         await manage { client in
@@ -273,7 +312,12 @@ public final class AppModel {
         defer { isBusy = false }
         error = nil
         secret = nil
-        do { try await work(services.client) } catch { await adminSay(error); return false }
+        let mine = turn
+        do { try await work(services.client) } catch {
+            if mine == turn { await adminSay(error) }
+            return false
+        }
+        guard mine == turn else { secret = nil; return false }
         await loadPeople()
         return true
     }

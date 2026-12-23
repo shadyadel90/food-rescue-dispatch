@@ -6,7 +6,10 @@ import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
 export interface Pools { app: Pool; rules: Pool; ai: Pool; timer: Pool }
-export interface Person { scope: DbScope; role: Role }
+export interface Person { scope: DbScope; role: Role; /** Goes up when the account, role or password changes. */ session?: string }
+/** The account was closed or changed while the request was on its way. */
+export class SignedOutError extends Error {}
+export interface Place { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number }
 export type Extractor = { extract(i: ExtractionInput, s: Scope, q: QuotaStore): Promise<ExtractResult> };
 const scopeValues = (s: DbScope) => [s.tenantId, s.regionId, s.countryCode];
 
@@ -29,13 +32,13 @@ export class PgQuotaStore implements QuotaStore {
 
 export const NOBODY = '00000000-0000-0000-0000-000000000000';
 export interface AuditEntry { seq: number; at: string; action: string; actorKind: string; actorRole: string | null; actorId: string | null; delta: Record<string, unknown>; hash: string }
-interface Site { time_zone: string; donor: { id: string; name: string; lat: number; lng: number }; receiver: { id: string; name: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
+interface Site { time_zone: string; path: string; donor: { id: string; name: string; lat: number; lng: number }; receiver: { id: string; name: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
 /** Written into the query, not sent beside it: Postgres can only see that the small index of open offers fits when the states stand there. */
 const SHUT = CLOSED.map((s) => `'${s}'`).join(', ');
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
-  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore; readonly #stuck = new Map<string, number>();
+  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore; readonly #stuck = new Map<string, number>(); readonly #reading = new Set<string>();
   constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
 
   async get(who: Person, id: string): Promise<Offer | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1', [id])).rows[0]?.state ?? null); }
@@ -67,37 +70,45 @@ export class OfferService {
   }
   /** Names for the dockets. An admin can see offers of several branches. */
   async parties(who: Person): Promise<Record<string, string>> { return withScope(this.#p.app, who.scope, async (c) => Object.fromEntries((await c.query<{ id: string; name: string }>('SELECT id, name FROM parties')).rows.map((r) => [r.id, r.name]))); }
-  async place(who: Person): Promise<{ timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number }> {
-    const s = await withScope(this.#p.app, who.scope, (c) => this.#site(c));
+  /** The bakery and the charity of an offer, or of the person's own branch. */
+  async place(who: Person, o?: Offer): Promise<Place> {
+    const s = await withScope(this.#p.app, who.scope, (c) => this.#site(c, o));
     return { timeZone: s.time_zone, donor: s.donor.name, receiver: s.receiver.name, closes: s.receiver.closes, ...planRun(this.#iso(), s.donor, s.receiver) };
   }
 
-  async submit(who: Person, input: { clientKey: string; message: string; photos: PhotoObservation[] }): Promise<{ created: boolean; offer: Offer | null; trace: ExtractResult['trace'] | null }> {
+  async submit(who: Person, input: { clientKey: string; message: string; photos: PhotoObservation[] }): Promise<{ created: boolean; offer: Offer | null; trace: ExtractResult['trace'] | null } | 'no_branch'> {
     const s = who.scope, capturedAt = this.#iso();
     const first = await withScope(this.#p.app, s, async (c) => {
-      const site = await this.#site(c);
+      await this.#stillIn(c, who);
+      const site = await this.#site(c); if (site.path !== s.orgPath) return null; // an offer belongs to one branch, and this person works above the branches
       const o = createOffer({ id: randomUUID(), clientKey: input.clientKey, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: s.orgPath, donorId: site.donor.id, receiverId: site.receiver.id, timeZone: site.time_zone, capturedAt, pickupWindowEnd: null });
       const r = await c.query('INSERT INTO offers (id, tenant_id, region_id, country_code, org_path, client_key, status, state, due_at, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (tenant_id, client_key) DO NOTHING', [o.id, ...scopeValues(s), s.orgPath, o.clientKey, o.status, o, dueNext(o)?.at ?? null, capturedAt]);
       if (r.rowCount === 1) return { created: true, offer: o };
       return { created: false, offer: (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE client_key = $1', [input.clientKey])).rows[0]?.state ?? null };
     });
-    if (!first.created || !first.offer) return { ...first, trace: null };
-
-    const id = first.offer.id;
+    if (!first) return 'no_branch';
+    // An offer that is still empty lost its reader half way, for example to a restart. The same message sent again is read again.
+    if (!first.offer || (!first.created && (first.offer.status !== 'CAPTURED' || this.#reading.has(first.offer.id)))) return { ...first, trace: null };
+    this.#reading.add(first.offer.id);
+    try { return { ...(await this.#read(s, first.offer, input)), created: first.created }; }
+    catch (e) { await this.#run(s, first.offer.id, { type: 'extractionFailed', reason: 'reader_error' }, { kind: 'system', name: 'intake' }).catch(() => {}); throw e; } finally { this.#reading.delete(first.offer.id); }
+  }
+  async #read(s: DbScope, o: Offer, input: { message: string; photos: PhotoObservation[] }): Promise<{ offer: Offer | null; trace: ExtractResult['trace'] }> {
+    const id = o.id, capturedAt = o.capturedAt;
     const r = await this.#gateway.extract({ message: input.message, photos: input.photos, locale: COUNTRY_PROFILES[s.countryCode]!.defaultLocale }, s, this.#quotaFor(s));
     await withScope(this.#p.ai, s, (c) => c.query('INSERT INTO extractions (offer_id, tenant_id, region_id, country_code, mode, prompt_version, extraction, trace) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [id, ...scopeValues(s), r.trace.mode, r.trace.promptVersion, r.ok ? r.extraction : null, r.trace]));
-    if (!r.ok) return { created: true, offer: (await this.#run(s, id, { type: 'extractionFailed', reason: r.reason }, { kind: 'system', name: 'intake' }))!.offer, trace: r.trace };
-    if (r.extraction.intent === 'not_offer') { await this.#run(s, id, { type: 'expire' }, { kind: 'system', name: 'intake' }); return { created: true, offer: null, trace: r.trace }; }
+    if (!r.ok) return { offer: (await this.#run(s, id, { type: 'extractionFailed', reason: r.reason }, { kind: 'system', name: 'intake' }))!.offer, trace: r.trace };
+    if (r.extraction.intent === 'not_offer') { await this.#run(s, id, { type: 'expire', notOffer: true }, { kind: 'system', name: 'intake' }); return { offer: null, trace: r.trace }; }
 
-    const draft = reconcile(r.extraction, input.photos, { capturedAt, timeZone: first.offer.timeZone, countryCode: s.countryCode });
+    const draft = reconcile(r.extraction, input.photos, { capturedAt, timeZone: o.timeZone, countryCode: s.countryCode });
     const warnings = [...draft.warnings, ...r.unsupported.map((u) => ({ code: 'unsupported_evidence' as const, lineId: u.line === null ? null : `l${u.line + 1}`, params: { field: u.field } }))];
     const done = await this.#run(s, id, { type: 'recordExtraction', lines: draft.lines, warnings, questions: nextQuestions(draft).length, pickupWindowEnd: draft.pickupWindowEnd }, r.provider);
-    return { created: true, offer: done!.offer, trace: r.trace };
+    return { offer: done!.offer, trace: r.trace };
   }
 
-  command(who: Person, id: string, cmd: Command): Promise<Outcome | null> {
+  command(who: Person, id: string, cmd: Command, seen?: number): Promise<Outcome | null> {
     const c = cmd.type === 'claim' || cmd.type === 'reissueCode' ? { ...cmd, codeHash: this.#codes.issue(id).hash } : cmd;
-    return this.#run(who.scope, id, c, { kind: 'human', userId: who.scope.userId, role: who.role });
+    return this.#run(who.scope, id, c, { kind: 'human', userId: who.scope.userId, role: who.role }, who, seen);
   }
   /** Expires offers that are over and frees runs that nobody picked up. Safe to run in several processes: the row lock and the workflow decide again. */
   async sweep(onError: (offerId: string, error: unknown) => void = () => {}, limit = 100): Promise<number> {
@@ -123,11 +134,12 @@ export class OfferService {
   revealCode(o: Offer): string | null { return o.status === 'CLAIMED' && o.handover ? this.#codes.reveal(o.id, o.handover.codeHash) : null; }
 
   /** One lock, one decision, one save. The rule result is stored by its own database role before the offer may move. */
-  async #run(s: DbScope, id: string, cmd: Command, actor: Actor): Promise<Outcome | null> {
+  async #run(s: DbScope, id: string, cmd: Command, actor: Actor, who?: Person, seen?: number): Promise<Outcome | null> {
     return withScope(this.#p.app, s, async (c) => {
+      if (who) await this.#stillIn(c, who);
       const row = (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1 FOR NO KEY UPDATE', [id])).rows[0];
       if (!row) return null;
-      const before = row.state, r = applyCommand(before, cmd, actor, await this.#context(c, before)), o = r.offer;
+      const before = row.state, r = applyCommand(before, cmd, actor, { ...(await this.#context(c, before)), ...(seen === undefined ? {} : { seen }) }), o = r.offer;
       if (o === before) return r;
       if (o.factsVersion !== before.factsVersion) await withScope(this.#p.rules, s, (x) => x.query('INSERT INTO rule_results (offer_id, tenant_id, region_id, country_code, facts_version, facts, decision, report, pack_id, pack_version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [id, ...scopeValues(s), o.factsVersion, JSON.stringify(o.lines), o.ruleReport!.decision, o.ruleReport, o.ruleReport!.packId, o.ruleReport!.packVersion]));
       if (o.approval && o.approval.factsVersion === o.factsVersion && before.approval === null) await c.query('INSERT INTO approvals (offer_id, tenant_id, region_id, country_code, facts_version, dispatcher_id) VALUES ($1,$2,$3,$4,$5,$6)', [id, ...scopeValues(s), o.factsVersion, o.approval.dispatcherId]);
@@ -136,8 +148,12 @@ export class OfferService {
       return r;
     });
   }
+  /** The first check was before the request had fully arrived. This one is in the transaction that writes. */
+  async #stillIn(c: Client, who: Person): Promise<void> {
+    if (who.session !== undefined && (await c.query('SELECT 1 FROM people WHERE id = $1 AND closed_at IS NULL AND anonymized_at IS NULL AND session_no::text = $2', [who.scope.userId, who.session])).rowCount === 0) throw new SignedOutError();
+  }
   async #context(c: Client, o: Offer): Promise<CommandContext> {
-    const site = await this.#site(c), now = this.#iso();
+    const site = await this.#site(c, o), now = this.#iso();
     // After approval the plan stays what the dispatcher saw. A pickup already under way is measured from now.
     const plan = planRun(now, site.donor, site.receiver);
     const pickupAt = o.status === 'CLAIMED' ? now : plan.pickupAt;
@@ -145,13 +161,13 @@ export class OfferService {
     const [h, m] = (site.receiver.closes ?? '').split(':').map(Number);
     return { now, plan: { pickupAt, dropoffAt, receiverClosesAt: site.receiver.closes === null ? null : zonedToUtc(localParts(now, o.timeZone).date, h!, m!, o.timeZone) }, receiver: { id: site.receiver.id, nonprofit: site.receiver.nonprofit }, verifyCode: (code, hash) => this.#codes.verify(o.id, code, hash) };
   }
-  /** One donor and one receiver for each branch, as in the MVP. */
-  async #site(c: Client): Promise<Site> {
+  /** One bakery and one charity for each branch. An offer names its own, because someone who works above the branches sees several. */
+  async #site(c: Client, o?: Offer): Promise<Site> {
     const zone = (await c.query<{ time_zone: string }>('SELECT time_zone FROM regions')).rows[0]!;
-    const p = (await c.query<{ id: string; name: string; kind: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null }>("SELECT id, name, kind, lat, lng, nonprofit, to_char(closes_local, 'HH24:MI') AS closes FROM parties ORDER BY name")).rows;
-    const donor = p.find((x) => x.kind === 'donor'), receiver = p.find((x) => x.kind === 'receiver');
+    const p = (await c.query<{ id: string; name: string; kind: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null; path: string }>("SELECT id, name, kind, lat, lng, nonprofit, to_char(closes_local, 'HH24:MI') AS closes, org_path::text AS path FROM parties ORDER BY nlevel(org_path), org_path, name")).rows;
+    const donor = p.find((x) => (o ? x.id === o.donorId : x.kind === 'donor')), receiver = p.find((x) => (o ? x.id === o.receiverId : x.kind === 'receiver' && x.path === donor?.path));
     if (!donor || !receiver) throw new Error('This branch has no donor or no receiver');
-    return { time_zone: zone.time_zone, donor, receiver };
+    return { time_zone: zone.time_zone, path: donor.path, donor, receiver };
   }
   #iso(): string { return new Date(this.#now()).toISOString(); }
 }

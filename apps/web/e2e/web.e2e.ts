@@ -172,3 +172,33 @@ test('the whole approval works from the keyboard, with the focus always in sight
   const until = async (sel: string) => { for (let i = 0; i < 60; i++) { await p.keyboard.press('Tab'); if (await p.evaluate((s) => document.activeElement?.matches(s) ?? false, sel)) { const o = await p.evaluate(() => { const c = getComputedStyle(document.activeElement!), r = document.activeElement!.getBoundingClientRect(); return { w: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0, seen: r.top >= 0 && r.bottom <= innerHeight }; }); assert.ok(o.w && o.seen, sel); return; } } assert.fail(`cannot reach ${sel}`); };
   await until(`.slip[href="#${id}"]`); await p.keyboard.press('Enter'); await p.waitForSelector('#picked'); await until('[data-act="approve"]'); await p.keyboard.press('Enter'); await heading(p, /Waiting for the charity/); assert.equal(await status(id), 'OFFERED');
 });
+const accepted = async () => (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE status = 'ACCEPTED' AND country_code = 'GB' LIMIT 1")).rows[0]!.id;
+test('a wrong code leaves the counts that the volunteer typed', async () => {
+  const id = await accepted(), { p } = await signIn('london', 'volunteer-gb'); await go(p, id); await act(p, 'claim'); await p.waitForSelector('#code');
+  await p.fill('[id^="got-"]', '3'); await p.check('input[name="door.torn"][value="false"]'); await act(p, 'lang', 'ar'); await p.waitForSelector('html[lang="ar"]'); assert.equal(western(await p.inputValue('[id^="got-"]')), '3', 'the other language keeps it'); await act(p, 'lang', 'en');
+  await p.check('input[name="door.spoil"][value="false"]'); const donor = await signIn('london', 'donor-gb'); await go(donor.p, id); await donor.p.waitForSelector('.phone output:not(:empty)'); const code = (await donor.p.textContent('.phone output'))!;
+  await p.fill('#code', code === '1111' ? '2222' : '1111'); await act(p, 'handover'); await p.waitForSelector('#left'); assert.equal(await p.inputValue('[id^="got-"]'), '3'); assert.equal(await p.inputValue('#code'), '');
+  await p.fill('#code', code); await act(p, 'handover'); await heading(p, /Going to the charity/); assert.deepEqual(Object.values((await db.owner.query("SELECT state -> 'handover' -> 'counts' AS c FROM offers WHERE id = $1", [id])).rows[0].c), [3]);
+});
+test('two signs of a returning connection send each waiting offer once and lose none', async () => {
+  const { p } = await signIn('london', 'donor-gb'), ctx = p.context(), sent: string[] = [], waiting = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('frd.outbox')).flatMap(([, v]) => JSON.parse(v) as { message: string }[]).map((x) => x.message.slice(0, 2)));
+  await ctx.setOffline(true); await p.waitForSelector('#net:not([hidden])'); for (const n of ['41', '42']) { await p.fill('#message', `${n} plain loaves, baked at 6 this morning, wrapped`); await act(p, 'submit'); await p.waitForFunction((x) => JSON.stringify(localStorage).includes(`${x} plain`), n); }
+  let let42 = false; await p.route('**/v1/offers', async (r) => { if (r.request().method() !== 'POST') return r.continue(); const n = (r.request().postDataJSON() as { message: string }).message.slice(0, 2); sent.push(n); if (n === '42' && !let42) return r.abort(); await new Promise((ok) => setTimeout(ok, 200)); return r.continue(); });
+  await ctx.setOffline(false); await p.evaluate(() => { for (let i = 0; i < 3; i++) document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForFunction(() => !JSON.stringify(localStorage).includes('41 plain')); await p.waitForTimeout(300);
+  assert.deepEqual(sent.filter((x) => x === '41'), ['41']); assert.deepEqual(await waiting(), ['42'], 'the one that failed still waits'); let42 = true; await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForFunction(() => !JSON.stringify(localStorage).includes('42 plain'));
+  assert.equal((await db.owner.query("SELECT count(*)::int n FROM offers WHERE country_code = 'GB' AND state -> 'draftLines' -> 0 ->> 'quantity' IN ('41', '42')")).rows[0].n, 2);
+});
+test('a list that arrives after signing out never reaches the next person', async () => {
+  const { p } = await signIn('london', 'dispatcher-gb'), held: (() => Promise<void>)[] = []; let hold = true; await p.waitForSelector('.slip');
+  await p.route('**/v1/offers?state=*', async (r) => { if (!hold) return r.continue(); const response = await r.fetch(); held.push(() => r.fulfill({ response })); });
+  await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); for (let i = 0; held.length < 2 && i < 100; i++) await p.waitForTimeout(30);
+  assert.equal(held.length, 2); hold = false; await act(p, 'out'); await p.waitForSelector('#sign'); for (const f of held) await f(); await p.waitForTimeout(150); await p.unroute('**/v1/offers?state=*'); let slow = true; await p.route('**/v1/offers?state=*', async (r) => { for (let i = 0; slow && i < 250; i++) await new Promise((ok) => setTimeout(ok, 30)); return r.continue(); });
+  await p.fill('#branch', 'london'); await p.fill('#login', 'charity-gb'); await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.me'); await p.waitForTimeout(150); assert.equal(await p.locator('.slip').count(), 0); slow = false; await p.waitForSelector('.lists');
+});
+test('a dispatcher who is looking at old facts is told, and approves only after seeing the new ones', async () => {
+  const donor = await signIn('london', 'donor-gb'), id = await newOffer(donor.p, '30 plain loaves, baked at 6 this morning, wrapped'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /allow/);
+  const { p } = await signIn('london', 'dispatcher-gb'); await go(p, id); await p.waitForSelector('[data-act="approve"]'); let still = true; await p.route('**/v1/offers?state=*', async (r) => { for (let i = 0; still && i < 250; i++) await new Promise((ok) => setTimeout(ok, 30)); return r.continue(); });
+  await act(donor.p, 'edit'); if (!(await donor.p.isVisible('[id$="-a-milk"]'))) await donor.p.click('.allergens summary'); await donor.p.check('[id$="-a-milk"]'); await act(donor.p, 'confirm'); await heading(donor.p, /allow/);
+  await act(p, 'approve'); await p.waitForFunction(() => /Milk/i.test(document.getElementById('docket')?.textContent ?? '')); still = false; assert.match((await p.textContent('.error'))!, /changed while you were looking/); assert.equal(await status(id), 'IN_REVIEW');
+  await act(p, 'approve'); await heading(p, /Waiting for the charity/); assert.equal(await status(id), 'OFFERED');
+});
