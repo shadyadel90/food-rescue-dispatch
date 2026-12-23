@@ -1,20 +1,47 @@
-# iOS capture module
+# iPhone app
 
-**Not compiled and not run.** No Swift toolchain was available where this was written. The files were only checked with a syntax parser. The one construct it could not read is `nonisolated(unsafe)` in `EncryptedOutboxStore.swift`, which needs Swift 5.10 or later.
+One SwiftUI app for bakers, dispatchers, charities, volunteers and admins, in Arabic and English, on the same API as the web app.
 
-First thing to do on a Mac:
+**Nobody has compiled or run it yet.** It was written on a machine with no Swift compiler. The files were checked with a syntax parser, and Node tests check that every word exists in both languages and that the API still sends what the app reads. Expect to fix some compile errors first.
+
+## First build, on a Mac with Xcode 16 or later
 
 ```sh
-cd ios/FoodRescueKit
-swift test
+cd ios/FoodRescueKit && swift test          # everything but the views, no phone needed
 ```
 
-Then build the `FoodRescueUI` and `FoodRescueStore` schemes for an iPhone in Xcode.
+```sh
+npm install && npm run app                  # in the repository: the API on port 8787, prints the logins
+open ios/Stillwarm.xcodeproj                # then run the Stillwarm scheme on a simulator with iOS 17 or later
+```
 
-| Target | What it holds |
+Without opening Xcode:
+
+```sh
+xcodebuild -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination 'generic/platform=iOS Simulator' build
+```
+
+Sign in with branch `london`, login `donor-gb` and the password that `npm run app` printed. On a real iPhone, set your team under Signing, and set `STILLWARM_SERVER` in the target's build settings to an `https` address.
+
+## Where things are
+
+| Part | What it holds |
 |---|---|
-| FoodRescueCore | Outbox item, sync engine, token manager with one shared refresh, HTTP transport |
-| FoodRescueStore | The outbox in SQLCipher, and its key in the Keychain |
-| FoodRescueUI | SwiftUI capture and read-back screens |
+| `FoodRescueCore` | Models, requests, words, the queue, and `AppModel`: what the app knows and does. All tests are here |
+| `FoodRescueStore` | The queue in SQLCipher, and its key and the session in the Keychain |
+| `FoodRescueUI` | The screens |
+| `Stillwarm` | The app itself: it joins the three and reads the server's address |
 
-Not built: voice recording, the camera, push notifications, background sync, Arabic translations of the screens, and a full app target. The server has no refresh endpoint, so the app has to sign in again when a token ends.
+- `npm run ios:words` writes the words from those of the web app, so nothing is translated twice.
+- `npm run ios:fixtures` writes the API answers that the Swift tests read.
+- `npm run design:frames` draws the screens. They are drawings, not screenshots.
+
+## What it does not do
+
+Photos and voice, push notifications, sending in the background, lists that survive a restart without a connection, and iPad layouts. An admin adds people, makes passwords and closes accounts here. Roles, branches and the list of changes are in the web app.
+
+## Look at these first on a phone
+
+1. Arabic on an iPhone set to English: the back gesture and the bar follow the phone, not the app.
+2. The largest text sizes, and VoiceOver through one whole run.
+3. An offer written in flight mode, then the app closed and opened again.

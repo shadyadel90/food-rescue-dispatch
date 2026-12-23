@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright-core';
 import { page as build } from '../apps/demo/build.ts';
 import { foundations, FOUNDATIONS_CSS } from './foundations.ts';
+import { iphone, IPHONE_CSS } from './iphone.ts';
 
 /**
  * Draws the design frames from the built page, so a frame can never show something the app does not do.
@@ -10,7 +11,7 @@ import { foundations, FOUNDATIONS_CSS } from './foundations.ts';
  */
 type Lang = 'ar' | 'en';
 interface Frame { file: string; screen: string; group: Group; lang: Lang; w: number; theme?: 'dark'; go: (p: Page) => Promise<void> }
-type Group = 'website' | 'dashboard' | 'walkthrough' | 'rules' | 'foundations';
+type Group = 'website' | 'dashboard' | 'walkthrough' | 'rules' | 'iphone' | 'foundations';
 const DESK = 1280, PHONE = 390;
 const act = (p: Page, name: string, arg?: string) => p.click(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`);
 const view = (v: string) => async (p: Page) => { await p.evaluate((h) => { location.hash = h; }, v); await p.waitForFunction((h) => document.body.dataset['view'] === h, v); };
@@ -65,7 +66,7 @@ const capture = (p: Page): Promise<string> => p.evaluate(() => {
 
 const html = await build();
 const style = html.match(/<style>([\s\S]*?)<\/style>/)![1]!.replace(/\bbody \{/g, '.app {');
-const fonts = style.match(/@font-face\{[^}]*\}/g)!.join(''), css = `${style.replace(/@font-face\{[^}]*\}/g, '')}\n${FOUNDATIONS_CSS}.stamp{animation:none}`; // a frame may be read the moment it loads
+const fonts = style.match(/@font-face\{[^}]*\}/g)!.join(''), css = `${style.replace(/@font-face\{[^}]*\}/g, '')}\n${FOUNDATIONS_CSS}${IPHONE_CSS}.stamp{animation:none}`; // a frame may be read the moment it loads
 const wrap = (body: string, f: Pick<Frame, 'lang'>, v: string) => `<div class="app" lang="${f.lang}" dir="${f.lang === 'ar' ? 'rtl' : 'ltr'}" data-view="${v}">${body}</div>`;
 const scheme = (f: Pick<Frame, 'theme'>) => `:root{color-scheme:${f.theme ?? 'light'}}body{margin:0}`;
 
@@ -95,11 +96,12 @@ for (const f of FRAMES) {
   if (await p.getAttribute('html', 'lang') !== f.lang) await act(p, 'lang', f.lang);
   await save(f, await capture(p), (await p.evaluate(() => document.body.dataset['view']))!); await ctx.close();
 }
+for (const d of iphone()) await save({ file: d.file, screen: d.screen, group: 'iphone', lang: d.lang, w: PHONE, ...(d.theme ? { theme: d.theme } : {}) }, d.body, 'iphone');
 await save({ file: 'foundations', screen: 'Foundations: colour, type, spacing, icons and states', group: 'foundations', lang: 'en', w: DESK }, foundations(css), 'foundations');
 await browser.close();
 
 // Lay the frames out: one canvas page a group, a row for each screen size.
-const PAGES: [Group, string][] = [['website', 'Website'], ['dashboard', 'Dashboard'], ['walkthrough', 'Walkthrough'], ['rules', 'Rules and results'], ['foundations', 'Foundations']];
+const PAGES: [Group, string][] = [['website', 'Website'], ['dashboard', 'Dashboard'], ['walkthrough', 'Walkthrough'], ['rules', 'Rules and results'], ['iphone', 'iPhone app'], ['foundations', 'Foundations']];
 const boards: Record<string, object> = {}, order: string[] = [], notes: Record<string, object> = {};
 for (const [g, name] of PAGES) {
   let y = 0;
@@ -112,7 +114,7 @@ for (const [g, name] of PAGES) {
   }
 }
 writeFileSync(`${canvas}canvas.json`, JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString().replace(/\.\d+Z/, 'Z') }, title: 'Stillwarm', launch: { view: 'canvas', page: 'website' }, pages: PAGES.map(([id, name]) => ({ id, name })), boards, order, notes, designSystems: [] }));
-writeFileSync(`${plain}index.md`, `# Design frames\n\nDrawn from the built page by \`npm run design:frames\`. Each file stands alone: styles and fonts are inside, and no script is needed. Every frame shows something that is built.\n\n| File | Screen | Language | Width | Height |\n|---|---|---|---|---|\n${done.map(({ f, h }) => `| ${f.file}.html | ${f.screen} | ${f.lang === 'ar' ? 'Arabic' : 'English'} | ${f.w} | ${h} |`).join('\n')}\n`);
+writeFileSync(`${plain}index.md`, `# Design frames\n\nDrawn from the built page by \`npm run design:frames\`. Each file stands alone: styles and fonts are inside, and no script is needed. Every frame of the website, dashboard and walkthrough shows something that is built. The iPhone frames are drawn from the app\'s own words and real answers of the API, because nobody has run the app yet.\n\n| File | Screen | Language | Width | Height |\n|---|---|---|---|---|\n${done.map(({ f, h }) => `| ${f.file}.html | ${f.screen} | ${f.lang === 'ar' ? 'Arabic' : 'English'} | ${f.w} | ${h} |`).join('\n')}\n`);
 console.log(`Wrote ${done.length} frames to design/dist`);
 /** The same list for a script. `lang` is the page's own language code. */
 writeFileSync(`${plain}index.json`, `${JSON.stringify(done.map(({ f, h }) => ({ file: `${f.file}.html`, title: f.screen, screen: f.group, device: f.w === PHONE ? 'phone' : 'desktop', theme: f.theme ?? 'light', lang: f.lang, width: f.w, height: h })), null, 2)}\n`);

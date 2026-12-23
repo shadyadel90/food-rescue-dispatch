@@ -72,7 +72,7 @@ Faults were put into a copy of the code on purpose. Broken database locks, times
 ## Not tested
 
 - A live model call. The adapters have only seen hand-written answers.
-- The iPhone module. It has not been compiled.
+- The iPhone app. It has not been compiled, and its 28 Swift tests have not run. Node tests check its words, its lists of codes and the shape of the answers it reads.
 - Real speech, photos, messages, storage and data regions.
 - Load, and many people changing one offer at once.
 - A person using a screen reader. axe finds only part of what they would.

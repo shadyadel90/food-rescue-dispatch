@@ -269,6 +269,16 @@ export function canSee(o: Pick<Offer, 'status' | 'approval' | 'claim'>, role: Ro
   if (role === 'volunteer') return o.status === 'ACCEPTED' || o.claim?.volunteerId === userId;
   return true;
 }
+/** Is this offer waiting for the person who is signed in? */
+export function isMine(o: Offer, role: Role, me: string): boolean {
+  switch (role) {
+    case 'donor': return ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'CLAIMED'].includes(o.status);
+    case 'dispatcher': return ['IN_REVIEW', 'ON_HOLD'].includes(o.status) || (o.status === 'CLAIMED' && !!o.handover?.locked);
+    case 'charity': return o.status === 'OFFERED' || o.status === 'PICKED_UP';
+    case 'volunteer': return o.claim?.volunteerId === me && (o.status === 'CLAIMED' || o.status === 'PICKED_UP'); // their run until the charity signs
+    default: return false;
+  }
+}
 /** Stating a fact and settling a doubt are both judgements about safety, so a second person approves after either. */
 export const needsColleague = (o: Offer, userId: string): boolean => o.confirmedBy?.userId === userId || o.warnings.some((w) => w.resolvedBy === userId);
 const isSpoilage = (c: WarningCode) => c === 'possible_mould' || c === 'possible_spoilage';

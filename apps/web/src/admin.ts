@@ -1,41 +1,15 @@
 import { formatDate, localParts, type Lang, type Role } from '@frd/domain';
 import { button, esc, Fmt, icon, options, STRINGS } from '@frd/ui';
+import { ADMIN, type AdminWords, type Tab } from './admin-words.ts';
 import { WORDS } from './words.ts';
 import { api, ApiError, type Account, type AdminEntry, type Branch, type Me } from './api.ts';
 
-export type Tab = 'offers' | 'people' | 'branches' | 'changes';
 export const TABS: readonly Tab[] = ['offers', 'people', 'branches', 'changes'];
 const ROLES: readonly Role[] = ['donor', 'dispatcher', 'charity', 'volunteer', 'admin'];
 /** `secret` is a password that was just made. It is shown until the admin moves on, and is kept nowhere. */
 export interface Desk { tab: Tab; people: Account[]; branches: Branch[]; log: AdminEntry[]; at: string | null; secret: { login: string; password: string } | null; error: string | null; note: string | null; sure: boolean; typed: Record<string, string> }
 export const desk: Desk = { tab: 'offers', people: [], branches: [], log: [], at: null, secret: null, error: null, note: null, sure: false, typed: {} };
 
-interface AdminWords {
-  tabs: Record<Tab, string>; title: Record<'people' | 'branches' | 'changes', string>; lead: Record<'people' | 'branches' | 'changes', string>; addPerson: string; addBranch: string; none: string; pick: string;
-  name: string; login: string; loginHint: string; role: string; branch: string; area: string; save: string; saved: string; closed: string; you: string; ownAccount: string;
-  newPassword: string; close: string; open: string; closeSure: string; keep: string; secret: (login: string) => string; secretHint: string; waiting: string;
-  code: string; codeHint: string; bakery: string; charity: string; lat: string; lng: string; mapHint: string; closes: string; nonprofit: string; unknown: string; people: (n: string) => string;
-  when: string; who: string; what: string; whom: string; actions: Record<string, string>; fromTo: (a: string, b: string) => string; emptyLog: string; errors: Record<string, string>;
-}
-const en: AdminWords = {
-  tabs: { offers: 'Offers', people: 'People', branches: 'Branches', changes: 'Changes' }, title: { people: 'People', branches: 'Branches', changes: 'Changes by admins' },
-  lead: { people: 'Everyone who can sign in to the branches you manage.', branches: 'Each branch has one bakery and one charity.', changes: 'The last 50, newest first. Nobody can edit this list.' }, addPerson: 'Add a person', addBranch: 'Add a branch', none: 'Nothing here yet.', pick: 'Choose one from the list, or add a new one.',
-  name: 'Name', login: 'Login', loginHint: 'Letters, digits, dots and dashes. It cannot be changed here later.', role: 'Role', branch: 'Branch', area: 'All branches of this area', save: 'Save', saved: 'Saved.', closed: 'closed', you: 'you', ownAccount: 'This is your own account. Another admin has to change its role or close it.',
-  newPassword: 'Make a new password', close: 'Close the account', open: 'Open the account again', closeSure: 'Close it? The person is signed out at once and cannot sign in.', keep: 'Leave it open', secret: (l) => `Password for ${l}`, secretHint: 'It is shown only now. Give it to the person yourself. They choose their own when they sign in.', waiting: 'has not chosen a password yet',
-  code: 'Short name', codeHint: 'People type it to sign in. Small letters, digits and dashes, such as east-end.', bakery: 'Bakery', charity: 'Charity', lat: 'Latitude', lng: 'Longitude', mapHint: 'Copy both numbers from a map. They set the distance and the arrival time.', closes: 'Closes at', nonprofit: 'Registered as a nonprofit', unknown: 'Not known', people: (n) => `People: ${n}`,
-  when: 'When', who: 'Admin', what: 'What', whom: 'About', actions: { person_added: 'Added a person', person_changed: 'Changed a person', password_set: 'Set a password', account_closed: 'Closed an account', account_opened: 'Opened an account', person_removed: 'Removed personal details', branch_added: 'Added a branch', party_added: 'Added a bakery or charity', party_changed: 'Changed a bakery or charity' }, fromTo: (a, b) => `${a} to ${b}`, emptyLog: 'No admin has changed anything yet.',
-  errors: { login_taken: 'Someone already has this login. Choose another.', branch_taken: 'A branch already has this short name. Choose another.', outside_your_area: 'That is outside the area you manage.', own_account: 'You cannot change your own role or close your own account.', last_admin: 'This is the last admin here. Make someone else an admin first.', not_valid: 'Something is missing or not in the right form. Check each box.', not_found: 'This is no longer in your list.', offline: 'This needs a connection.', other: 'That did not work. Nothing was changed.' },
-};
-const ar: AdminWords = {
-  tabs: { offers: 'العروض', people: 'الأشخاص', branches: 'الفروع', changes: 'التغييرات' }, title: { people: 'الأشخاص', branches: 'الفروع', changes: 'ما غيّره المشرفون' },
-  lead: { people: 'كل من يستطيع الدخول إلى الفروع التي تديرها.', branches: 'لكل فرع فرن واحد وجمعية واحدة.', changes: 'آخر ٥٠ تغييرًا، والأحدث أولًا. لا يستطيع أحد تعديل هذه القائمة.' }, addPerson: 'أضف شخصًا', addBranch: 'أضف فرعًا', none: 'لا شيء هنا بعد.', pick: 'اختر من القائمة أو أضف جديدًا.',
-  name: 'الاسم', login: 'اسم الدخول', loginHint: 'حروف إنجليزية وأرقام ونقاط وشرطات. لا يمكن تغييره هنا بعد ذلك.', role: 'الدور', branch: 'الفرع', area: 'كل فروع هذه المنطقة', save: 'احفظ', saved: 'تم الحفظ.', closed: 'مغلق', you: 'أنت', ownAccount: 'هذا حسابك. يغيّر دوره أو يغلقه مشرف آخر.',
-  newPassword: 'أنشئ كلمة مرور جديدة', close: 'أغلق الحساب', open: 'افتح الحساب من جديد', closeSure: 'هل تغلقه؟ يخرج الشخص فورًا ولا يستطيع الدخول.', keep: 'اتركه مفتوحًا', secret: (l) => `كلمة المرور لحساب ${l}`, secretHint: 'تظهر الآن فقط. سلّمها للشخص بنفسك، ويختار هو كلمة مرور خاصة به عند الدخول.', waiting: 'لم يختر كلمة مرور بعد',
-  code: 'الاسم المختصر', codeHint: 'يكتبه الناس عند الدخول. حروف إنجليزية صغيرة وأرقام وشرطات، مثل east-end.', bakery: 'الفرن', charity: 'الجمعية', lat: 'خط العرض', lng: 'خط الطول', mapHint: 'انسخ الرقمين من الخريطة. منهما تُحسب المسافة ووقت الوصول.', closes: 'تغلق الساعة', nonprofit: 'مسجلة كجهة غير ربحية', unknown: 'غير معروف', people: (n) => `الأشخاص: ${n}`,
-  when: 'الوقت', who: 'المشرف', what: 'التغيير', whom: 'يخص', actions: { person_added: 'أضاف شخصًا', person_changed: 'غيّر بيانات شخص', password_set: 'وضع كلمة مرور', account_closed: 'أغلق حسابًا', account_opened: 'فتح حسابًا', person_removed: 'أزال البيانات الشخصية', branch_added: 'أضاف فرعًا', party_added: 'أضاف فرنًا أو جمعية', party_changed: 'غيّر بيانات فرن أو جمعية' }, fromTo: (a, b) => `من ${a} إلى ${b}`, emptyLog: 'لم يغيّر أي مشرف شيئًا بعد.',
-  errors: { login_taken: 'اسم الدخول هذا مستخدم. اختر غيره.', branch_taken: 'هذا الاسم المختصر مستخدم لفرع آخر. اختر غيره.', outside_your_area: 'هذا خارج المنطقة التي تديرها.', own_account: 'لا يمكنك تغيير دورك ولا إغلاق حسابك.', last_admin: 'هذا آخر مشرف هنا. اجعل شخصًا آخر مشرفًا أولًا.', not_valid: 'هناك خانة ناقصة أو غير صحيحة. راجع كل خانة.', not_found: 'هذا لم يعد في قائمتك.', offline: 'هذه الخطوة تحتاج إلى اتصال.', other: 'لم ينجح ذلك، ولم يتغير شيء.' },
-};
-export const ADMIN: Record<Lang, AdminWords> = { en, ar };
 
 export const tabs = (lang: Lang): string => `<nav class="tabs" aria-label="${STRINGS[lang].who.admin}">${TABS.map((t) => `<a href="#${t === 'offers' ? '' : t}" ${t === desk.tab ? 'aria-current="page"' : ''}>${ADMIN[lang].tabs[t]}</a>`).join('')}</nav>`;
 export async function load(tab: Tab): Promise<void> {

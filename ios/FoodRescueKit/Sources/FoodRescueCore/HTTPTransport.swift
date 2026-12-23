@@ -65,3 +65,8 @@ public struct OfferDraft: Codable, Sendable, Equatable {
         self.photos = photos
     }
 }
+
+extension OutboxItem {
+    /// What the baker wrote, to show while it waits.
+    public var message: String? { (try? JSONDecoder().decode(OfferDraft.self, from: body))?.message }
+}

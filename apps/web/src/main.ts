@@ -1,6 +1,7 @@
 import { COUNTRY_PROFILES, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
 import { docket, edit, Fmt, readBackText, STRINGS, western } from '@frd/ui';
-import { ADMIN_ACTS, desk, load, submitted, TABS, type Tab } from './admin.ts';
+import type { Tab } from './admin-words.ts';
+import { ADMIN_ACTS, desk, load, submitted, TABS } from './admin.ts';
 import { api, ApiError, session, type Me } from './api.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
@@ -39,7 +40,7 @@ function say(e: unknown): void {
   if (e.status === 401 && st.me) return leave(w.ended);
   if (e.code === 'offline') { st.offline = true; st.error = w.needsNet; return; }
   // A wrong code is shown beside the box it belongs to.
-  st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${w.failed}${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
+  st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${s.errors['other']}.${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
 }
 function leave(note: string | null): void {
   session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], branches: [], log: [], at: null, secret: null, error: null, note: null });
@@ -128,7 +129,8 @@ const ACTS: Record<string, (arg: string) => void | Promise<void>> = {
     st.busy = false;
   },
   edit: () => { st.editing = true; st.error = st.note = null; }, stop: () => { show(st.offer); st.editing = false; },
-  confirm: async () => { st.dirty = false; const by = st.form; await send({ type: 'confirmFacts', lines: by }); if (st.error) { st.form = by; st.editing = true; } },
+  // A quality check belongs to the facts it was made on, so changed facts need a new one.
+  confirm: async () => { st.dirty = false; const by = st.form.map((l) => ({ ...l, qualityInspection: null })); await send({ type: 'confirmFacts', lines: by }); if (st.error) { st.form = by; st.editing = true; } },
   resolve: (a) => { const [id, finding] = a.split(':'); return send({ type: 'resolveWarning', warningId: id!, finding: finding as 'confirmed' }); },
   quality: (a) => send({ type: 'confirmFacts', lines: st.offer!.lines.map((l) => ({ ...l, qualityInspection: { ok: a === 'yes' } as LineFacts['qualityInspection'] })) }),
   approve: () => send({ type: 'approve' }), accept: () => send({ type: 'charityRespond', answer: 'accept_all' }), 'accept-part': () => send({ type: 'charityRespond', answer: 'accept_part', quantities: counts('take') }), decline: () => send({ type: 'charityRespond', answer: 'decline' }),

@@ -14,15 +14,15 @@ let package = Package(
         .package(url: "https://github.com/sqlcipher/SQLCipher.swift.git", from: "4.21.0"),
     ],
     targets: [
-        // Queue, tokens and sync. Foundation only, so the tests need no phone.
-        .target(name: "FoodRescueCore"),
+        // Everything but the views: models, requests, words, queue and what the app does. The tests need no phone.
+        .target(name: "FoodRescueCore", resources: [.process("Resources")]),
         .target(
             name: "FoodRescueStore",
             dependencies: ["FoodRescueCore", .product(name: "SQLCipher", package: "SQLCipher.swift")],
             cSettings: [.define("SQLITE_HAS_CODEC", to: nil)]
         ),
         .target(name: "FoodRescueUI", dependencies: ["FoodRescueCore"]),
-        .testTarget(name: "FoodRescueCoreTests", dependencies: ["FoodRescueCore"]),
+        .testTarget(name: "FoodRescueCoreTests", dependencies: ["FoodRescueCore"], resources: [.copy("Fixtures")]),
     ],
     swiftLanguageModes: [.v6]
 )
