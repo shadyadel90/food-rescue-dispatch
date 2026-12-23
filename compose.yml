@@ -26,6 +26,8 @@ services:
       FRD_SECRET: ${FRD_SECRET:?run npm run up}
       HOST: 0.0.0.0
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      FRD_MAX_CALLS_PER_DAY: ${FRD_MAX_CALLS_PER_DAY:-}
+      FRD_MAX_MICRO_USD_PER_DAY: ${FRD_MAX_MICRO_USD_PER_DAY:-}
     ports: ["127.0.0.1:${PORT:-8787}:8787"]
     read_only: true
     cap_drop: [ALL]
