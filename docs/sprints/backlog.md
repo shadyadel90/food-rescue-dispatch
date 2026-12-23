@@ -2,7 +2,7 @@
 
 In order. Nothing here has a date or an estimate.
 
-## Sprint 2: a reader that can be trusted
+## Sprint 3: a reader that can be trusted
 
 1. **Run the evals with a live model.**
    - The report says `live` and is committed next to the offline one.
@@ -13,18 +13,19 @@ In order. Nothing here has a date or an estimate.
    - Unsafe offers allowed with a dishonest reader and a careless person fall from 16 of 29. The new number is reported, whatever it is.
 3. **Add 20 new held-out cases**, some written by a native Egyptian Arabic speaker who has not seen the reader.
 
-## Sprint 3: a phone in a bakery
+## Sprint 4: a phone in a bakery
 
-4. **Compile and run the iPhone module.** `swift test` passes on a Mac. An offer saved with no signal is sent once, not twice, when it returns.
+4. **Build and run the iPhone app.** `swift test` passes on a Mac. An offer saved with no signal is sent once when it returns. The [three things to look at first](../../ios/README.md) have been looked at on a phone.
 5. **Session refresh on the server.** A stolen refresh token used twice ends the session.
-6. **Run expiry on a timer.** An offer past its window expires with no one pressing anything, and never after pickup.
+6. **Finish the admin panel.** Close a branch, change a login, move open offers when someone changes branch, remove personal details.
+7. **A second factor for admins.** They hold the most power and have one password.
 
 ## Before any pilot
 
-7. **Expert review of one country's pack.** A qualified person signs it, and `status` changes only then.
-8. **Test with five people**, at least one of them a baker and one using a screen reader. Findings become backlog items.
-9. **Move limits and queues out of memory.** They survive a restart, with a test that restarts the process.
-10. **Privacy review**, with a delete date for every kind of record.
+8. **Expert review of one country's pack.** A qualified person signs it, and `status` changes only then.
+9. **Test with five people**, at least one of them a baker and one using a screen reader. Findings become backlog items.
+10. **Move limits and queues out of memory.** They survive a restart, with a test that restarts the process.
+11. **Privacy review**, with a delete date for every kind of record.
 
 ## Not planned
 

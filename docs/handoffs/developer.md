@@ -4,16 +4,20 @@ State on 23 December 2026. Start with the [README](../../README.md), then the [a
 
 ## First hour
 
-1. `npm install`, then `npm run demo`. Run the Alexandria sample from message to receipt, then try the attacks on the Rules view.
+1. `npm install`, then `npm run app`. Sign in as the baker in one window and the dispatcher in another, and move one offer. Then `npm run demo` and try the attacks on the Rules view.
 2. Read `packages/domain/src/rules.ts` and `workflow.ts`. Everything else serves these two.
 3. `npm test`. It needs the Postgres 16 server programs, and Chromium for the last part. See the README for a Mac.
 
 ## Things that look odd but are meant
 
+- **Some commands need `seen`.** It is the version of the facts on the person's screen ([why](../adr/0020-seen-facts.md)).
 - **`draftLines` and `lines` are separate.** The rules never read a draft.
 - **A refused command still returns the offer.** A wrong code is counted, so the offer has changed.
 - **`npm run evals` fails.** The offline reader invents facts in 5 of 35 held-out cases. Do not tune it on those cases.
 - **No enums or parameter properties.** Node strips types and cannot run them.
+- **A person's request is checked twice.** Once when it arrives, and again in the transaction that saves it.
+- **`turn` in the web app and the iPhone app.** It goes up with each sign-in, so a late answer is dropped.
+- **After changing a word,** run `npm run ios:words`. After changing what the API sends, run `npm run ios:fixtures`. A test tells you.
 - **The demo bundles the real packages.** A change in `packages/domain` changes the page.
 
 ## Add a country
@@ -38,7 +42,8 @@ Write the failing test first. Change `rules.ts`, add the reason to `reasons.ts` 
 
 1. A careless person can confirm a wrong draft. See the evals.
 2. No live model has been tried.
-3. The iPhone module has not been compiled.
+3. The iPhone app has not been compiled. Expect errors on the first build.
 4. Limits, queues and dead addresses in `packages/platform` live in memory.
 5. There is no session refresh, so a person signs in again when the session ends.
 6. The API does not accept a warning raised by a person.
+7. An admin has one password and no second factor.

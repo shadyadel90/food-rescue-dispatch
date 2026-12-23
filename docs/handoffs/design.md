@@ -1,6 +1,7 @@
 # Design handoff
 
 - **Canvas:** [37 frames](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj), private to its owner. The last page has colours, type, spacing, icons and states.
+- **Screenshots of the running app:** [20 pictures](../design/screenshots/README.md).
 - **As files:** `npm run design:frames`, then open `design/dist/design-frames/index.md`. `index.json` is the same list for a script.
 - **Source of truth:** the built page. If the canvas and the page differ, the page is right. The canvas is a copy from 23 December 2026 and can fall behind.
 
@@ -29,5 +30,5 @@ Empty, reading, reader failed, one or more warnings, Hold, Block, late approval,
 
 - Nobody has tested this with a baker, a dispatcher or a volunteer.
 - No one has used it with a screen reader.
-- The iPhone screens exist only as code and have never been run.
+- The iPhone screens are drawings made from the app's words and data. Nobody has seen the app run.
 - The wording in both languages needs a native editor, above all the Egyptian Arabic.

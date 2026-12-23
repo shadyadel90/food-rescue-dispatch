@@ -67,4 +67,4 @@ To add one, see the [developer handoff](handoffs/developer.md#add-a-country).
 
 ## Not built
 
-No deployment, no real queue, no message provider, no route planning with live traffic, no payment. The region map decides names only.
+No deployment, no message provider, no route planning with live traffic, no payment. The region map decides names only. The iPhone app is written and has not been compiled.
