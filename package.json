@@ -25,8 +25,6 @@
   },
   "devDependencies": {
     "@fontsource-variable/readex-pro": "^5.3.1",
-    "@fontsource/ibm-plex-sans": "^5.3.1",
-    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@sparticuz/chromium": "^158.0.1",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
