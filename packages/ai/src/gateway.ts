@@ -31,8 +31,9 @@ export class Gateway {
   }
   get providerIds(): string[] { return this.#o.providers.map((p) => p.id); }
 
-  async extract(input: ExtractionInput, scope: Scope): Promise<ExtractResult> {
-    const { quota, cache, clock, providers } = this.#o;
+  /** One gateway should serve every request, since the cache and the breakers live in it. Pass a quota store when it differs by request. */
+  async extract(input: ExtractionInput, scope: Scope, quota: QuotaStore = this.#o.quota): Promise<ExtractResult> {
+    const { cache, clock, providers } = this.#o;
     const steps: TraceStep[] = [];
     const add = (stage: TraceStage, code: string, status: TraceStep['status'] = 'ok', params: TraceStep['params'] = {}, more: Partial<TraceStep> = {}) => { steps.push({ stage, code, status, params, ...more }); };
     const trace = (): Trace => {

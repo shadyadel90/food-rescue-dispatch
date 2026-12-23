@@ -1,12 +1,12 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { QuotaStore } from '@frd/ai';
+import type { QuotaLimits } from '@frd/ai';
 import { packForCountry, type Offer, type Role } from '@frd/domain';
 import { withScope, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner } from '@frd/platform';
 import { OfferService, PgQuotaStore, type Extractor, type Person, type Pools } from './service.ts';
 import { isUuid, parseCommand, parseOffer, parseSession } from './validate.ts';
 
-export interface AppOptions { pools: Pools; secret: string; makeGateway: (q: QuotaStore) => Extractor; simulatedCosts?: () => boolean; limits?: { maxCallsPerDay: number; maxMicroUsdPerDay: number }; now?: () => number }
+export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number }
 class HttpError extends Error { readonly status: number; constructor(status: number, code: string) { super(code); this.status = status; } }
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 
@@ -14,7 +14,7 @@ export function createApp(o: AppOptions): Server {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true);
   const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret);
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
-  const offers = new OfferService({ pools: o.pools, codes, now, extractor: (s) => o.makeGateway(quotaFor(s)) });
+  const offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor });
 
   /** The token says who and where. The role and the branch are read from the database on every request. */
   async function person(req: IncomingMessage): Promise<Person> {
