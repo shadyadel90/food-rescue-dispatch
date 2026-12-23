@@ -18,7 +18,7 @@ Local use only. Nothing is deployed.
 3. Run the evals first. **This costs money.** They stop with no report at `FRD_EVAL_MAX_MICRO_USD`, 2 US dollars unless you change it.
 4. The report says `live`. If it says `mock`, the key was not seen.
 
-`FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY` limit the API for each tenant in one region. Without them the limits are 200 calls and 1 US dollar a day.
+`FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY` limit the API for each tenant in one region. Without them the limits are 200 calls and 1 US dollar a day. Each call is booked at its worst-case cost and corrected afterwards, so a burst can be refused a little early.
 
 ## When something goes wrong
 
