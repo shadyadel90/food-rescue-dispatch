@@ -22,7 +22,8 @@
     "demo": "node apps/demo/build.ts --serve",
     "audit:check": "node scripts/audit-check.ts",
     "design:frames": "node design/frames.ts",
-    "api:dev": "node scripts/with-postgres.ts node apps/api/src/main.ts"
+    "api:dev": "node scripts/with-postgres.ts node apps/api/src/main.ts",
+    "up": "node scripts/up.ts"
   },
   "devDependencies": {
     "@fontsource-variable/readex-pro": "^5.3.1",

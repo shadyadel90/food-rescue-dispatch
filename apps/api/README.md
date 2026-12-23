@@ -1,10 +1,11 @@
 # API
 
-`npm run api:dev` starts a throwaway Postgres, creates demo people and prints their logins and password. It listens on this machine only.
+`npm run api:dev` starts a throwaway Postgres, creates demo people and prints their logins and password. It listens on this machine only. `npm run up` starts the API and Postgres 16 in containers and keeps the data.
 
 | Request | Who | What it does |
 |---|---|---|
 | `GET /healthz` | Anyone | Says it is up |
+| `GET /readyz` | Anyone | Says the database answers and has every migration |
 | `POST /v1/sessions` | Anyone | Signs in |
 | `POST /v1/offers` | Baker, dispatcher | Reads a message into a draft. The same key twice is one offer |
 | `GET /v1/offers/:id` | People in the same scope | Shows an offer |

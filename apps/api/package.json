@@ -1,1 +1,1 @@
-{ "name": "@frd/api", "version": "0.1.0", "private": true, "type": "module", "dependencies": { "@frd/ai": "*", "@frd/db": "*", "@frd/domain": "*", "@frd/platform": "*" } }
+{ "name": "@frd/api", "version": "0.1.0", "private": true, "type": "module", "dependencies": { "@frd/ai": "*", "@frd/db": "*", "@frd/domain": "*", "@frd/platform": "*", "pg": "^8.23.1" } }

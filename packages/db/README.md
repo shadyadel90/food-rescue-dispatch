@@ -11,6 +11,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `005_approval_and_quota.sql` | An approval for the same facts at every later step, and booked model calls |
 | `006_audit_trail.sql` | A trail of decisions that nobody can edit, one hash chain for each tenant |
 | `007_timer_and_two_people.sql` | When an offer is due, a login for the timer, and two people for each approval |
+| `008_readiness.sql` | Lets the API see which migrations are in |
 
 | Login | May write |
 |---|---|

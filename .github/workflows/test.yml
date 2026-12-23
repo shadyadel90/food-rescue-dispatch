@@ -18,11 +18,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the secret scan reads every commit
+      - name: No secret in any commit
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --no-banner
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: No dependency with a known serious fault
+        run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run check:boundaries
       - run: npm run test:unit
@@ -35,3 +41,25 @@ jobs:
           rm -f evals/results/stub.* # a crash then shows as a missing report
           npm run evals || true
           git diff --exit-code -I 'Run at' -I '"generatedAt"' -- evals/results
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Start the containers, as a person would
+        run: npm run up
+      - name: It is ready, it is not root, and it cannot write to its own disk
+        run: |
+          curl -fsS http://127.0.0.1:8787/readyz
+          test "$(docker compose exec -T api id -u)" != 0
+          ! docker compose exec -T api sh -c 'echo x > /srv/x'
+          ! docker compose exec -T api printenv FRD_ADMIN_DATABASE_URL
+      - name: The log is one JSON object a line
+        run: docker compose logs api --no-log-prefix | node -e "require('node:fs').readFileSync(0, 'utf8').trim().split('\n').forEach((l) => JSON.parse(l))"
+      - name: Show the logs of a failed start
+        if: failure()
+        run: docker compose logs --tail 100

@@ -6,8 +6,8 @@
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 173 |
-| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 57 |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 178 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 60 |
 | `npm run test:e2e` | The built page in Chromium, on two screen sizes and in two languages | 28 |
 | `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
 
@@ -48,6 +48,8 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Whoever stated the facts cannot approve them | `workflow.test.ts`: `whoever stated the facts cannot approve them`. `safety-locks.test.ts`: `whoever stated the facts cannot sign the approval`. `api.test.ts`: `a dispatcher who stated the facts needs a colleague to approve` |
 | Offers end on time, and never after pickup | `workflow.test.ts`: `the timer waits until an offer is due`, `a run nobody picks up goes back to the list…`. `api.test.ts`: `the timer frees a run that nobody picked up…` |
 | One run, one volunteer | `api.test.ts`: `two volunteers take the same run at the same moment…` |
+| The log holds no message, name, phone or token | `log.test.ts`. `api.test.ts`: `each request leaves one line with its trace id…` |
+| Containers start, are not root and cannot write to their disk | The `image` job in CI |
 | A retry never makes a second offer | `api.test.ts`: `the same offer sent twice is one offer and one model call` |
 | Hidden instructions change nothing | `gateway.test.ts`: `instructions inside photos and messages are flagged…`. Evals T10 |
 | A stand-in is never shown as a model | `adapters.test.ts`: `environment: no key means the offline mock…`, `a live gateway does not quietly fall back to the mock` |
