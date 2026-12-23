@@ -1,0 +1,51 @@
+import { validate, type JsonSchema } from '@frd/ai';
+import { ALLERGENS, FILLINGS, ITEM_CODES, SPOILAGE, UNITS, type Command, type LineFacts, type PhotoObservation } from '@frd/domain';
+
+const obj = (properties: Record<string, JsonSchema>, optional: string[] = []): JsonSchema => ({ type: 'object', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
+const nul = (s: JsonSchema): JsonSchema => ({ anyOf: [s, { type: 'null' }] });
+const text = (maxLength: number): JsonSchema => ({ type: 'string', maxLength });
+const pick = (e: readonly string[]): JsonSchema => ({ type: 'string', enum: e });
+const list = (e: readonly string[]): JsonSchema => ({ type: 'array', items: pick(e), maxItems: 20 });
+const bool: JsonSchema = { type: 'boolean' }, count: JsonSchema = { type: 'integer', minimum: 0, maximum: 100_000 };
+
+const LINE = obj({
+  lineId: text(20), itemCode: nul(pick(ITEM_CODES)), quantity: nul(count), unit: nul(pick(UNITS)), fillings: nul(list(FILLINGS)), needsChilling: nul(bool), bakedAt: nul(text(40)),
+  printedDate: nul({ anyOf: [obj({ kind: pick(['use_by', 'best_before', 'unspecified']), date: text(10) }), obj({ kind: pick(['unreadable']), date: { type: 'null' } })] }),
+  allergens: nul(list(ALLERGENS)), allergenCheckExhausted: bool, packaged: nul(bool), packagingDamaged: nul(bool), leftUnattended: nul(bool), servedBefore: nul(bool), homeMade: nul(bool), spoilage: nul(list(SPOILAGE)),
+  qualityInspection: nul(obj({ ok: bool })),
+});
+/** Every command a person may send. Unknown types and unknown fields are refused, so there is no place for an "override". */
+const COMMANDS: Partial<Record<Command['type'], JsonSchema>> = {
+  confirmFacts: obj({ type: text(20), lines: { type: 'array', items: LINE, maxItems: 8 } }),
+  resolveWarning: obj({ type: text(20), warningId: text(20), finding: pick(['confirmed', 'not_present', 'corrected']) }, ['finding']),
+  approve: obj({ type: text(20) }), claim: obj({ type: text(20) }), releaseClaim: obj({ type: text(20) }), reissueCode: obj({ type: text(20) }), cancel: obj({ type: text(20) }),
+  charityRespond: obj({ type: text(20), answer: pick(['accept_all', 'accept_part', 'decline']), quantities: { type: 'object' } }, ['quantities']),
+  handover: obj({ type: text(20), code: text(8), counts: { type: 'object' }, spoilage: list(SPOILAGE), packagingDamaged: bool }),
+  receive: obj({ type: text(20), result: pick(['received', 'rejected']) }),
+};
+const isInstant = (s: string) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(s) && !Number.isNaN(Date.parse(s));
+const isDate = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s));
+const counts = (v: unknown) => v === undefined || Object.entries(v as object).every(([k, n]) => /^l\d{1,2}$/.test(k) && Number.isInteger(n) && (n as number) >= 0);
+
+export function parseCommand(b: unknown, by: { userId: string; role: string; at: string }): Command | null {
+  const type = (b as { type?: unknown } | null)?.type;
+  const schema = typeof type === 'string' && Object.hasOwn(COMMANDS, type) ? COMMANDS[type as Command['type']] : undefined;
+  if (!schema) return null;
+  const plain = b as Record<string, unknown>;
+  // The two maps have free keys, which the small validator does not describe, so they are checked on their own.
+  if (validate({ ...plain, ...(plain['quantities'] ? { quantities: {} } : {}), ...(plain['counts'] ? { counts: {} } : {}) }, schema).length > 0 || !counts(plain['quantities']) || !counts(plain['counts'])) return null;
+  if (type === 'confirmFacts') {
+    const lines = plain['lines'] as (LineFacts & { qualityInspection: { ok: boolean } | null })[];
+    const ok = lines.length > 0 && new Set(lines.map((l) => l.lineId)).size === lines.length && lines.every((l) => /^l\d{1,2}$/.test(l.lineId) && (l.bakedAt === null || isInstant(l.bakedAt)) && (!l.printedDate?.date || isDate(l.printedDate.date)));
+    if (!ok) return null;
+    // Only a dispatcher's quality check counts, and the server signs it, not the request.
+    return { type, lines: lines.map((l) => ({ ...l, qualityInspection: l.qualityInspection && by.role === 'dispatcher' ? { by: by.userId, at: by.at, ok: l.qualityInspection.ok } : null })) };
+  }
+  if (type === 'claim' || type === 'reissueCode') return { type, codeHash: '' };
+  return plain as unknown as Command;
+}
+const OFFER = obj({ clientKey: text(80), message: text(4000), photos: { type: 'array', maxItems: 3, items: obj({ photoId: text(40), kind: pick(['label', 'product', 'note']), text: nul(text(1000)), readable: bool, count: nul(count), suspectedSpoilage: list(SPOILAGE) }) } });
+export const parseOffer = (b: unknown): { clientKey: string; message: string; photos: PhotoObservation[] } | null => (validate(b, OFFER).length === 0 && (b as { clientKey: string }).clientKey.length >= 8 ? (b as { clientKey: string; message: string; photos: PhotoObservation[] }) : null);
+const SESSION = obj({ tenantId: text(40), regionId: text(40), countryCode: text(2), login: text(80), password: text(200) });
+export const isUuid = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
+export const parseSession = (b: unknown) => { const s = b as { tenantId: string; regionId: string; countryCode: string; login: string; password: string }; return validate(b, SESSION).length === 0 && isUuid(s.tenantId) && isUuid(s.regionId) && /^[A-Z]{2}$/.test(s.countryCode) ? s : null; };

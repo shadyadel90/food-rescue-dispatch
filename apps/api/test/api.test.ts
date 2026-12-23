@@ -1,0 +1,92 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { Gateway, MockProvider, ProviderError, type Provider } from '@frd/ai';
+import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
+import { createApp, seedDemo } from '../src/index.ts';
+
+const NOW = Date.parse('2026-12-23T14:00:00Z'); // 16:00 in Cairo, 14:00 in London, 08:00 in Austin
+const T1 = 'عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين. تعالوا قبل تسعة بالليل';
+let db: Db, base: string, close: () => void, demo: Awaited<ReturnType<typeof seedDemo>>; let clock = NOW; let extra: Provider[] | null = null;
+before(async () => {
+  db = await freshDb(); demo = await seedDemo(db.owner, 'demo-password');
+  const app = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, makeGateway: (quota) => ({ extract: (i, s) => new Gateway({ providers: extra ?? [new MockProvider()], quota, cache: null, clock: () => clock }).extract(i, s) }) });
+  const s = app.listen(0, '127.0.0.1'); await new Promise((r) => s.once('listening', r)); base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; close = () => s.close();
+});
+after(async () => { close(); await db.close(); });
+
+type Place = 'EG' | 'GB' | 'US' | 'EG2';
+const call = async (method: string, path: string, token: string | null, body?: unknown) => { const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) }); return { status: r.status, body: await r.json() as any }; };
+const tokens = new Map<string, string>();
+const as = async (place: Place, role: string) => { const k = `${place}-${role}`; if (!tokens.has(k)) { const d = demo[place]; const r = await call('POST', '/v1/sessions', null, { tenantId: d.tenantId, regionId: d.regionId, countryCode: d.countryCode, login: `${role}-${place.toLowerCase()}`, password: 'demo-password' }); assert.equal(r.status, 201, JSON.stringify(r.body)); tokens.set(k, r.body.token); } return tokens.get(k)!; };
+const offer = async (place: Place, message: string, o: object = {}) => call('POST', '/v1/offers', await as(place, 'donor'), { clientKey: randomUUID(), message, photos: [], ...o });
+const cmd = async (place: Place, role: string, id: string, c: object) => call('POST', `/v1/offers/${id}/commands`, await as(place, role), c);
+const fill = (l: object, o: object = {}) => ({ ...l, allergens: ['gluten_wheat'], packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], needsChilling: false, ...o });
+
+test('full run over HTTP in three countries, stored in Postgres', async () => {
+  for (const [place, msg] of [['EG', T1], ['GB', '30 plain sourdough loaves, baked at 6 this morning, wrapped. Collect before 8pm'], ['US', '20 plain bagels, baked at 5am today, wrapped. Pick up before 8pm']] as const) {
+    const c = await offer(place, msg); assert.equal(c.status, 201, JSON.stringify(c.body)); const id = c.body.offer.id;
+    assert.equal(c.body.trace.mode, 'mock'); assert.equal(c.body.offer.status, 'NEEDS_INFO');
+    let r = await cmd(place, 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) }); assert.equal(r.body.offer?.status, 'IN_REVIEW', JSON.stringify(r.body));
+    r = await cmd(place, 'dispatcher', id, { type: 'approve' }); assert.equal(r.body.offer?.status, 'OFFERED', JSON.stringify(r.body));
+    r = await cmd(place, 'charity', id, { type: 'charityRespond', answer: 'accept_all' }); assert.equal(r.status, 200, JSON.stringify(r.body));
+    r = await cmd(place, 'volunteer', id, { type: 'claim' }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.doesNotMatch(JSON.stringify(r.body), /codeHash/);
+    assert.equal((await call('GET', `/v1/offers/${id}/handover-code`, await as(place, 'volunteer'))).status, 403);
+    const code = (await call('GET', `/v1/offers/${id}/handover-code`, await as(place, 'donor'))).body.code; assert.match(code, /^\d{4}$/);
+    const wrong = code === '1111' ? '2222' : '1111';
+    r = await cmd(place, 'volunteer', id, { type: 'handover', code: wrong, counts: { l1: 10 }, spoilage: [], packagingDamaged: false }); assert.equal(r.status, 409); assert.equal(r.body.error, 'wrong_code'); assert.equal(r.body.detail.attemptsLeft, 4);
+    r = await cmd(place, 'volunteer', id, { type: 'handover', code, counts: { l1: 10 }, spoilage: [], packagingDamaged: false }); assert.equal(r.status, 200, JSON.stringify(r.body));
+    r = await cmd(place, 'charity', id, { type: 'receive', result: 'received' }); assert.equal(r.body.offer.status, 'RECEIVED');
+    const ev = await db.owner.query('SELECT type, attribution FROM offer_events WHERE offer_id=$1 ORDER BY seq', [id]);
+    assert.deepEqual(ev.rows.map((e) => e.type), ['extraction_recorded', 'facts_confirmed', 'dispatch_approved', 'charity_accepted', 'run_claimed', 'code_rejected', 'pickup_confirmed', 'receipt_confirmed']);
+    assert.equal(ev.rows[2].attribution, 'AI_AGENT_ASSISTED');
+  }
+});
+test('the same offer sent twice is one offer and one model call', async () => {
+  const clientKey = randomUUID(); const a = await offer('EG', T1, { clientKey }), b = await offer('EG', T1, { clientKey });
+  assert.equal(a.status, 201); assert.equal(b.status, 200); assert.equal(a.body.offer.id, b.body.offer.id);
+  assert.equal((await db.owner.query('SELECT count(*)::int n FROM extractions WHERE offer_id=$1', [a.body.offer.id])).rows[0].n, 1);
+});
+test('another tenant, another branch and a stranger all get the same 404 or 401', async () => {
+  const id = (await offer('EG', T1)).body.offer.id;
+  for (const p of ['GB', 'US', 'EG2'] as const) { assert.equal((await call('GET', `/v1/offers/${id}`, await as(p, 'dispatcher'))).status, 404, p); assert.equal((await cmd(p, 'dispatcher', id, { type: 'approve' })).status, 404, p); }
+  assert.equal((await call('GET', `/v1/offers/${id}`, null)).status, 401); assert.equal((await call('GET', `/v1/offers/${id}`, 'a.b')).status, 401);
+  assert.equal((await call('GET', '/v1/offers/not-a-uuid', await as('EG', 'dispatcher'))).status, 404);
+});
+test('no request can override a BLOCK or a HOLD', async () => {
+  for (const [facts, status] of [[{ servedBefore: true }, 'BLOCKED'], [{ allergens: null }, 'ON_HOLD']] as const) {
+    const c = await offer('EG', T1); const id = c.body.offer.id;
+    assert.equal((await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l, facts)) })).body.offer.status, status);
+    for (const [body, want] of [[{ type: 'approve' }, 409], [{ type: 'approve', override: true }, 400], [{ type: 'approve', force: true, reason: 'manager said yes' }, 400], [{ type: 'override' }, 400], [{ type: 'recordExtraction', lines: [], warnings: [], questions: 0 }, 400], [{ type: 'setStatus', status: 'OFFERED' }, 400]] as const)
+      for (const role of ['dispatcher', 'admin']) { const r = await cmd('EG', role, id, body); assert.ok(r.status === want || (role === 'admin' && r.status === 403), `${JSON.stringify(body)} ${role} ${r.status}`); }
+    assert.equal((await call('GET', `/v1/offers/${id}`, await as('EG', 'dispatcher'))).body.offer.status, status);
+  }
+});
+test('roles are taken from the database, not from the request', async () => {
+  const c = await offer('EG', T1); const id = c.body.offer.id; await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
+  for (const role of ['donor', 'volunteer', 'charity']) assert.equal((await cmd('EG', role, id, { type: 'approve' })).status, 403, role);
+  assert.equal((await cmd('EG', 'donor', id, { type: 'approve', actor: { role: 'dispatcher' } })).status, 400);
+});
+test('malformed facts are refused before they reach the rules', async () => {
+  const c = await offer('EG', T1); const id = c.body.offer.id, l = fill(c.body.offer.draftLines[0]);
+  for (const bad of [{ ...l, quantity: '40' }, { ...l, extra: 1 }, { ...l, itemCode: 'gold' }, { ...l, bakedAt: 'yesterday' }, { ...l, spoilage: ['none'] }, null]) assert.equal((await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: [bad] })).status, 400, JSON.stringify(bad));
+  assert.equal((await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: [] })).status, 400); assert.equal((await call('POST', `/v1/offers/${id}/commands`, await as('EG', 'donor'), '{oops')).status, 400);
+});
+test('when the model is down the offer waits for a person', async () => {
+  extra = [{ id: 'down', model: 'x', mode: 'live', price: { inputMicroUsdPerMTok: 1, outputMicroUsdPerMTok: 1 }, complete: async () => { throw new ProviderError('timeout', 'x'); } }];
+  try { const r = await offer('EG', T1); assert.equal(r.status, 201); assert.equal(r.body.offer.status, 'NEEDS_INFO'); assert.equal(r.body.offer.draftLines.length, 0); assert.equal(r.body.trace.steps.at(-1).code, 'no_answer'); } finally { extra = null; }
+});
+test('quota is per tenant and is read from Postgres', async () => {
+  const q = await call('GET', '/v1/quota', await as('EG', 'admin')); assert.equal(q.status, 200); assert.ok(q.body.used.calls > 0 && Number.isInteger(q.body.used.microUsd)); assert.equal(q.body.simulated, true);
+  assert.equal((await call('GET', '/v1/quota', await as('EG', 'volunteer'))).status, 403);
+});
+test('a stranger’s question makes no offer lines', async () => { const r = await offer('EG', 'هو انتوا فاتحين النهارده؟'); assert.equal(r.body.offer, null); assert.equal(r.body.reason, 'not_an_offer'); });
+test('sign-in: wrong password and wrong tenant look the same', async () => {
+  const d = demo.EG, b = { tenantId: d.tenantId, regionId: d.regionId, countryCode: 'EG', login: 'donor-eg' };
+  const x = await call('POST', '/v1/sessions', null, { ...b, password: 'nope' }), y = await call('POST', '/v1/sessions', null, { ...b, tenantId: demo.GB.tenantId, password: 'demo-password' }); assert.equal(x.status, 401); assert.deepEqual(x.body, y.body);
+});
+test('an approval too late in the day is refused by the clock', async () => {
+  const c = await offer('EG', T1); const id = c.body.offer.id; await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
+  clock = Date.parse('2026-12-23T20:00:00Z'); try { const r = await cmd('EG', 'dispatcher', id, { type: 'approve' }); assert.equal(r.status, 409); assert.equal(r.body.error, 'rules_not_allow'); assert.equal(r.body.offer.status, 'BLOCKED'); } finally { clock = NOW; }
+});
