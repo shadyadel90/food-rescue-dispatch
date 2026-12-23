@@ -1,0 +1,20 @@
+# 0008. Failed evals are shown and stop a release
+
+**Accepted, 23 December 2026**
+
+## Why a decision was needed
+
+An average score hides the one unsafe loaf. A demo is also tempted to show only what works.
+
+## Decision
+
+Six targets, each with its own number. Safety is counted, never averaged. Held-out cases are reported apart and are not used for tuning. `npm run evals` exits with 1 while a target is missed, and the page shows the same table.
+
+## Rejected
+
+- **One overall score.** It would look better and say less.
+- **Tune on the held-out misses until they pass.** Then they measure nothing.
+
+## What it costs
+
+The command fails today. A model may do better than the keyword reader, but that has not been measured.

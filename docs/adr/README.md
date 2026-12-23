@@ -1,0 +1,17 @@
+# Decision records
+
+One page for each choice that would be hard to reverse. All were made on 23 December 2026, during sprint 1. A changed decision gets a new record that names the one it replaces.
+
+| | Decision |
+|---|---|
+| [0001](0001-rules-decide-models-draft.md) | Rules decide, a model only drafts |
+| [0002](0002-one-workflow-function.md) | One workflow function in one codebase |
+| [0003](0003-second-lock-in-postgres.md) | A second safety lock in Postgres |
+| [0004](0004-row-security-by-scope.md) | Row security by tenant, region and country |
+| [0005](0005-policy-packs.md) | Country rules as versioned packs |
+| [0006](0006-pluggable-readers.md) | Pluggable readers, with an honest offline mode |
+| [0007](0007-evidence-for-every-value.md) | Every value needs evidence |
+| [0008](0008-publish-failed-evals.md) | Failed evals are shown and stop a release |
+| [0009](0009-run-typescript-directly.md) | Run TypeScript directly in Node |
+| [0010](0010-one-page-demo.md) | The demo runs the real packages in one page |
+| [0011](0011-offline-outbox.md) | Offers wait in an encrypted outbox on the phone |
