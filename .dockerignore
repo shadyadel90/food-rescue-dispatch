@@ -1,0 +1,9 @@
+**
+!package.json
+!package-lock.json
+!packages/**
+!apps/**
+**/node_modules
+**/test
+**/e2e
+**/dist

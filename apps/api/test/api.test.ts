@@ -5,16 +5,17 @@ import type { AddressInfo } from 'node:net';
 import { Gateway, MemoryCache, MemoryQuotaStore, MockProvider, ProviderError, type Provider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
 import { withScope } from '@frd/db';
+import { jsonLog } from '@frd/platform';
 import { createApp, seedDemo, type App } from '../src/index.ts';
 
 const NOW = Date.parse('2026-12-23T14:00:00Z'); // 16:00 in Cairo, 14:00 in London, 08:00 in Austin
 const T1 = 'عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين. تعالوا قبل تسعة بالليل';
 let db: Db, base: string, app: App, close: () => void, demo: Awaited<ReturnType<typeof seedDemo>>; let clock = NOW;
 const reader = (providers: Provider[] = [new MockProvider()], cache = false) => new Gateway({ providers, cache: cache ? new MemoryCache() : null, clock: () => clock, quota: new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 }) });
-let gateway = reader();
+let gateway = reader(); const lines: string[] = [];
 before(async () => {
   db = await freshDb(); demo = await seedDemo(db.owner, 'demo-password');
-  app = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, limits: { maxCallsPerDay: 60, maxMicroUsdPerDay: 100_000_000 }, gateway: { extract: (i, s, q) => gateway.extract(i, s, q) } });
+  app = createApp({ log: jsonLog((l) => lines.push(l)), pools: db, secret: 's'.repeat(40), now: () => clock, limits: { maxCallsPerDay: 60, maxMicroUsdPerDay: 100_000_000 }, gateway: { extract: (i, s, q) => gateway.extract(i, s, q) } });
   const s = app.listen(0, '127.0.0.1'); await new Promise((r) => s.once('listening', r)); base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`; close = () => s.close();
 });
 after(async () => { close(); await db.close(); });
@@ -132,6 +133,22 @@ test('the timer frees a run that nobody picked up, then expires the offer, and l
 test('a dispatcher who stated the facts needs a colleague to approve', async () => {
   const c = await offer('EG', T1), id = c.body.offer.id; await cmd('EG', 'dispatcher', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
   assert.equal((await cmd('EG', 'dispatcher', id, { type: 'approve' })).body.error, 'same_person'); assert.equal((await cmd('EG', 'dispatcher2', id, { type: 'approve' })).body.offer.status, 'OFFERED');
+});
+test('ready means that the database answers and has every migration', async () => {
+  assert.deepEqual(await call('GET', '/readyz', null), { status: 200, body: { ready: true } });
+  await db.owner.query("DELETE FROM schema_migrations WHERE name = '007_timer_and_two_people.sql'");
+  try { assert.deepEqual(await call('GET', '/readyz', null), { status: 503, body: { ready: false, reason: 'migrations_missing', missing: 1 } }); assert.equal((await call('GET', '/healthz', null)).status, 200); } finally { await db.owner.query("INSERT INTO schema_migrations (name) VALUES ('007_timer_and_two_people.sql')"); }
+});
+test('each request leaves one line with its trace id, and nothing a person typed', async () => {
+  lines.length = 0; const trace = 'c'.repeat(32), t = await as('EG', 'donor');
+  const r = await fetch(`${base}/v1/offers`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}`, traceparent: `00-${trace}-${'d'.repeat(16)}-01` }, body: JSON.stringify({ clientKey: randomUUID(), message: `${T1} call 01001234567`, photos: [] }) });
+  assert.equal(r.headers.get('x-trace-id'), trace); const { offer: o } = await r.json() as { offer: { id: string } };
+  await call('GET', `/v1/offers/${o.id}`, t); await call('GET', '/mona@example.com?token=abc', t); await call('GET', '/v1/offers/01001234567', null);
+  await new Promise((ok) => setTimeout(ok, 20)); // the line is written after the answer has left
+  const seen = lines.map((l) => JSON.parse(l)).filter((l) => l.msg === 'request');
+  assert.deepEqual(seen.map((l) => [l.method, l.route, l.status]), [['POST', 'POST /v1/offers', 201], ['GET', 'GET /v1/offers/:id', 200], ['GET', 'unmatched', 404], ['GET', 'unmatched', 401]]);
+  assert.equal(seen[0].trace_id, trace); assert.equal(seen[1].offer_id, o.id); assert.equal(seen[1].tenant_id, demo.EG.tenantId); assert.equal(seen[1].role, 'donor');
+  assert.doesNotMatch(lines.join('\n'), /رغيف|0100123|mona|abc|donor-eg|password/);
 });
 test('quota is per tenant and is read from Postgres', async () => {
   const q = await call('GET', '/v1/quota', await as('EG', 'admin')); assert.equal(q.status, 200); assert.ok(q.body.used.calls > 0 && Number.isInteger(q.body.used.microUsd)); assert.equal(q.body.simulated, true);

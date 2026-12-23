@@ -1,0 +1,36 @@
+# npm run up writes the passwords to .env, then starts this.
+name: food-rescue-dispatch
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: frd_owner
+      POSTGRES_PASSWORD: ${FRD_OWNER_PASSWORD:?run npm run up}
+      POSTGRES_DB: frd
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "frd_owner", "-d", "frd"], interval: 2s, timeout: 3s, retries: 30 }
+  setup: # the only service that holds the owner's login, and it ends before the API starts
+    build: .
+    image: food-rescue-dispatch
+    command: ["node", "apps/api/src/setup.ts"]
+    healthcheck: { disable: true }
+    environment:
+      FRD_ADMIN_DATABASE_URL: postgres://frd_owner:${FRD_OWNER_PASSWORD}@db:5432/frd
+      FRD_LOGIN_PASSWORD: ${FRD_LOGIN_PASSWORD:?run npm run up}
+      FRD_DEMO_PASSWORD: ${FRD_DEMO_PASSWORD:-}
+    depends_on: { db: { condition: service_healthy } }
+  api:
+    image: food-rescue-dispatch
+    environment:
+      FRD_DATABASE_URL: postgres://frd_app:${FRD_LOGIN_PASSWORD}@db:5432/frd
+      FRD_SECRET: ${FRD_SECRET:?run npm run up}
+      HOST: 0.0.0.0
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      FRD_MAX_CALLS_PER_DAY: ${FRD_MAX_CALLS_PER_DAY:-}
+      FRD_MAX_MICRO_USD_PER_DAY: ${FRD_MAX_MICRO_USD_PER_DAY:-}
+    ports: ["127.0.0.1:${PORT:-8787}:8787"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: { setup: { condition: service_completed_successfully } }
+volumes: { data: {} }

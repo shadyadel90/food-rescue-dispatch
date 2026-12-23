@@ -22,6 +22,17 @@ export async function migrate(adminUrl: string): Promise<string[]> {
     return todo;
   } finally { await c.end(); }
 }
+/** Which migrations this build has and the database does not. Empty means it is safe to take requests. */
+export async function missingMigrations(app: pg.Pool): Promise<string[]> {
+  const done = new Set((await app.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
+  return (await readdir(MIGRATIONS)).filter((f) => f.endsWith('.sql') && !done.has(f));
+}
+/** Every login the services use. The owner is not one of them. */
+export const LOGINS = ['frd_app', 'frd_rules', 'frd_ai', 'frd_audit', 'frd_timer'] as const satisfies readonly DbRole[];
+export async function setLoginPasswords(owner: pg.Client | pg.Pool, password: string): Promise<void> {
+  for (const role of LOGINS) await owner.query(`ALTER ROLE ${role} PASSWORD ${pg.escapeLiteral(password)}`);
+}
+/** The same database under another login. A password in the address is kept. */
 export function poolFor(adminUrl: string, role: DbRole): pg.Pool {
   const u = new URL(adminUrl); u.username = role;
   return new pg.Pool({ connectionString: u.toString(), max: 5 });

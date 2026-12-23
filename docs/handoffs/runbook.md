@@ -7,8 +7,11 @@ Local use only. Nothing is deployed.
 | To | Run |
 |---|---|
 | Open the demo | `npm run demo`, then http://localhost:4173. Set `PORT` to change it |
-| Start the API | `npm run api:dev`, on port 8787. Logins are printed |
-| Check it is up | `curl http://127.0.0.1:8787/healthz` |
+| Start the API for development | `npm run api:dev`, on port 8787. Logins are printed |
+| Start it in containers, and keep the data | `npm run up`. It writes passwords to `.env` and prints the demo login |
+| Check it can work | `curl http://127.0.0.1:8787/readyz` |
+| Read the log of the containers | `docker compose logs api` |
+| Stop the containers | `docker compose down`. Add `-v` to delete the data |
 | Stop either | Ctrl+C. The throwaway database is deleted |
 
 ## Use a real model
@@ -20,6 +23,10 @@ Local use only. Nothing is deployed.
 
 `FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY` limit the API for each tenant in one region. Without them the limits are 200 calls and 1 US dollar a day. Each call is booked at its worst-case cost and corrected afterwards, so a burst can be refused a little early.
 
+## Find one request in the log
+
+Every answer has an `x-trace-id` header. Search the log for it. A person who reports a fault can read it from the error, and it says nothing about them.
+
 ## When something goes wrong
 
 | You see | It means | Do this |
@@ -27,6 +34,8 @@ Local use only. Nothing is deployed.
 | The offer waits in `NEEDS_INFO` with no draft | Every reader failed, or the quota is used up | Type the facts in by hand. The rules work the same |
 | `quota_exceeded` | The tenant's daily limit | Look at `GET /v1/quota`. Raise the limit only if the use is real |
 | `breaker_open` in the trace | A reader failed three times in a row and is being skipped | Wait. One call is let through after 30 seconds |
+| `/readyz` says `migrations_missing` | The API is newer than its database | Run `setup.ts` again, or `npm run up` |
+| `/readyz` says `database` | Postgres does not answer, or the login is wrong | Look for `not ready` in the log |
 | `handover_locked` | Five wrong codes | A dispatcher sends a new code, after checking who is at the door |
 | `same_person` on approval | This dispatcher stated the facts or recorded the check | A colleague approves |
 | `already_claimed` | Another volunteer took the run first | Pick another. It comes back after 90 minutes if nobody picks it up |
