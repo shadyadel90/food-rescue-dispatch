@@ -18,7 +18,7 @@ npm install
 npm run demo        # http://localhost:4173
 npm test            # types, boundaries, unit, database and browser tests
 npm run evals       # exits with 1 on purpose, see below
-npm run app         # the API on a throwaway Postgres with sample data, prints the logins
+npm run app         # the web app and its API with sample data, http://localhost:8787, prints the logins
 npm run seed:demo   # makes the sample data, prints what is in it, then deletes it
 npm run up          # the API and Postgres 16 in containers, and keeps the data
 ```
@@ -34,7 +34,7 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 | AI gateway: schema check, one repair, evidence check, quota, cost, failover | Real, tested with fake answers |
 | Anthropic and OpenAI style adapters | Written and tested on hand-written HTTP answers. **No live call has been made** |
 | The reader in the demo and evals | An offline keyword reader, **not a model**. Its cost is simulated |
-| HTTP API | Runs locally. Not deployed |
+| Web app for five roles, and its HTTP API | Real, on Postgres. Runs locally or in containers. Not deployed |
 | Notifications, storage, data regions | Interfaces and logic with fakes. No provider is wired in |
 | Voice and photos | Typed transcripts and staged photo notes. No speech or image recognition |
 | iPhone module | **Not compiled and not run** |
@@ -67,6 +67,8 @@ Measured on 23 December 2026.
 | [packages/db](packages/db) | Postgres schema, row security and safety locks |
 | [packages/platform](packages/platform) | Sign-in, notifications, media and data regions |
 | [apps/api](apps/api) | HTTP API |
+| [apps/web](apps/web) | The web app for bakers, dispatchers, charities, volunteers and admins |
+| [packages/ui](packages/ui) | What the app and the demo draw in the same way |
 | [apps/demo](apps/demo) | Website, walkthrough and dashboard on one page |
 | [evals](evals) | Cases, scoring and the last report |
 | [ios](ios) | Offline outbox in Swift |

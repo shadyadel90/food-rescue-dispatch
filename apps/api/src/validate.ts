@@ -50,4 +50,6 @@ const OFFER = obj({ clientKey: text(80), message: text(4000), photos: { type: 'a
 export const parseOffer = (b: unknown): { clientKey: string; message: string; photos: PhotoObservation[] } | null => (validate(b, OFFER).length === 0 && (b as { clientKey: string }).clientKey.length >= 8 ? (b as { clientKey: string; message: string; photos: PhotoObservation[] }) : null);
 const SESSION = obj({ tenantId: text(40), regionId: text(40), countryCode: text(2), login: text(80), password: text(200) });
 export const isUuid = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
+const BRANCH = obj({ branch: text(40), login: text(80), password: text(200) });
+export const parseBranchSession = (b: unknown) => (validate(b, BRANCH).length === 0 ? (b as { branch: string; login: string; password: string }) : null);
 export const parseSession = (b: unknown) => { const s = b as { tenantId: string; regionId: string; countryCode: string; login: string; password: string }; return validate(b, SESSION).length === 0 && isUuid(s.tenantId) && isUuid(s.regionId) && /^[A-Z]{2}$/.test(s.countryCode) ? s : null; };

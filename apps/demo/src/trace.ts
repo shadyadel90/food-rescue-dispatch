@@ -1,5 +1,6 @@
 import { packForCountry, type ExtractedLine, type Field } from '@frd/domain';
-import { esc, Fmt, icon, verdict, type Ui } from './view.ts';
+import { Fmt, esc, icon, verdict } from '@frd/ui';
+import type { Ui } from './ui.ts';
 
 /** Raw message, reader output, checks, cost, then the rules. Drawn from the gateway's own trace, not from a script. */
 export function trace(ui: Ui): string {

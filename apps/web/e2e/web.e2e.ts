@@ -1,0 +1,138 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import type { AddressInfo } from 'node:net';
+import { chromium, type Browser, type Page } from 'playwright-core';
+import { Gateway, MemoryQuotaStore, MockProvider } from '@frd/ai';
+import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
+import { createApp, sampleOffers, seedDemo } from '../../api/src/index.ts';
+import { files } from '../build.ts';
+
+/** People in a browser, on the real API and a real Postgres. Only the reader is the offline one. */
+const NOON = Date.parse('2026-12-23T14:00:00Z'), began = Date.now(), secret = 's'.repeat(40);
+let ahead = 0; const now = () => NOON + ahead + Date.now() - began;
+let db: Db, browser: Browser, base: string, stop: () => void;
+before(async () => {
+  db = await freshDb(); const demo = await seedDemo(db.owner, 'demo-password');
+  await sampleOffers({ owner: db.owner, pools: db, demo, secret, now: now(), days: 3 });
+  const gateway = new Gateway({ providers: [new MockProvider()], cache: null, clock: now, quota: new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 }) });
+  const app = createApp({ pools: db, secret, now, gateway, web: await files() });
+  await new Promise<void>((ok) => { app.listen(0, '127.0.0.1', ok); }); base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`; stop = () => { app.closeAllConnections(); app.close(); };
+  const local = process.env['CHROMIUM_PATH'], bundled = local ? null : (await import('@sparticuz/chromium')).default;
+  browser = await chromium.launch({ executablePath: local ?? (await bundled!.executablePath()), args: bundled?.args ?? [], headless: true });
+});
+after(async () => { await browser.close(); stop(); await db.close(); });
+
+const PHONE = { width: 375, height: 780 }, DESK = { width: 1280, height: 900 };
+interface Seat { p: Page; faults: string[] }
+async function open(o: { phone?: boolean; lang?: 'ar' | 'en'; quiet?: boolean } = {}): Promise<Seat> {
+  const ctx = await browser.newContext({ viewport: o.phone ? PHONE : DESK, locale: 'en-GB', reducedMotion: 'reduce' }), p = await ctx.newPage(), faults: string[] = [];
+  p.setDefaultTimeout(8000); p.on('pageerror', (e) => faults.push(String(e)));
+  p.on('console', (m) => { if (m.type() === 'error' && !/status of (4\d\d|5\d\d)|ERR_INTERNET_DISCONNECTED/.test(m.text())) faults.push(m.text()); });
+  if (o.lang) await p.addInitScript((l) => { if (!localStorage.getItem('frd.lang')) localStorage.setItem('frd.lang', l); }, o.lang);
+  await p.goto(base); await p.waitForSelector('#sign');
+  return { p, faults };
+}
+async function signIn(branch: string, login: string, o: { phone?: boolean; lang?: 'ar' | 'en'; password?: string } = {}): Promise<Seat> {
+  const s = await open(o); await s.p.fill('#branch', branch); await s.p.fill('#login', login); await s.p.fill('#password', o.password ?? 'demo-password'); await s.p.click('#sign button'); await s.p.waitForSelector('.app'); return s;
+}
+const act = (p: Page, name: string, arg?: string) => p.click(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`);
+const go = async (p: Page, id: string) => { await p.evaluate((x) => { location.hash = ''; setTimeout(() => { location.hash = x; }, 0); }, id); await p.waitForSelector(`.slip[href="#${id}"][aria-current="true"]`, { state: 'attached' }); await p.waitForSelector('#picked'); };
+const heading = async (p: Page, text: RegExp) => { await p.waitForFunction((t) => new RegExp(t).test(document.getElementById('work-h')?.textContent ?? ''), text.source); };
+const status = async (id: string) => (await db.owner.query<{ status: string }>('SELECT status FROM offers WHERE id = $1', [id])).rows[0]!.status;
+const fits = async (p: Page, where: string) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} is wider than the screen`);
+const western = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+/** Answers the safety list the way an honest baker would. */
+async function answer(p: Page): Promise<void> {
+  if (!(await p.isVisible('[id$="-a-gluten_wheat"]'))) await p.click('.allergens summary');
+  await p.check('[id$="-a-gluten_wheat"]');
+  for (const [k, v] of [['packaged', true], ['needsChilling', false], ['packagingDamaged', false], ['leftUnattended', false], ['servedBefore', false], ['homeMade', false], ['spoilage', false]] as const) await p.check(`input[name="l1.${k}"][value="${v}"]`);
+}
+async function newOffer(p: Page, message: string): Promise<string> { await p.fill('#message', message); await act(p, 'submit'); await p.waitForSelector('[data-act="confirm"]'); return p.evaluate(() => location.hash.slice(1)); }
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+async function scan(p: Page, where: string): Promise<void> {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await p.emulateMedia({ colorScheme, reducedMotion: 'reduce' }); await p.evaluate(axe);
+    const bad = await p.evaluate(async () => (await (window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 160)}`));
+    assert.deepEqual(bad, [], `${where}, ${colorScheme}`);
+  }
+}
+
+for (const [branch, cc, phone, message, dir] of [['london', 'gb', false, '30 plain loaves, baked at 6 this morning, wrapped', 'ltr'], ['alexandria', 'eg', true, 'عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين', 'rtl']] as const)
+  test(`${branch}, ${phone ? 'on phones' : 'at desks'}: five people move one offer from message to receipt`, async () => {
+    const [donor, dispatcher, charity, volunteer] = await Promise.all(['donor', 'dispatcher', 'charity', 'volunteer2'].map((r) => signIn(branch, `${r}-${cc}`, { phone }))) as [Seat, Seat, Seat, Seat];
+    assert.equal(await donor.p.getAttribute('html', 'dir'), dir);
+    const id = await newOffer(donor.p, message); await fits(donor.p, 'the form'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /allow|تسمح/); assert.equal(await status(id), 'IN_REVIEW');
+    await dispatcher.p.reload(); await dispatcher.p.waitForSelector('.app'); await go(dispatcher.p, id); await fits(dispatcher.p, 'the approval'); await act(dispatcher.p, 'approve'); await heading(dispatcher.p, /Waiting for the charity|في انتظار الجمعية/);
+    await charity.p.reload(); await charity.p.waitForSelector('.app'); await go(charity.p, id); await fits(charity.p, 'the acceptance'); await charity.p.fill('#take-l1', cc === 'eg' ? '٢٥' : '25'); await act(charity.p, 'accept-part'); await heading(charity.p, /volunteer|متطوع/);
+    await volunteer.p.reload(); await volunteer.p.waitForSelector('.app'); await go(volunteer.p, id); await fits(volunteer.p, 'the run'); await act(volunteer.p, 'claim'); await volunteer.p.waitForSelector('#code');
+    await donor.p.reload(); await donor.p.waitForSelector('.phone output:not(:empty)'); const code = western((await donor.p.textContent('.phone output'))!); assert.match(code, /^\d{4}$/);
+    await volunteer.p.fill('#code', code === '1111' ? '2222' : '1111'); await act(volunteer.p, 'handover'); await volunteer.p.waitForSelector('.error');
+    await volunteer.p.check('input[name="door.torn"][value="false"]'); await volunteer.p.check('input[name="door.spoil"][value="false"]'); await volunteer.p.fill('#code', code === '1111' ? '2222' : '1111'); await act(volunteer.p, 'handover'); await volunteer.p.waitForSelector('#left'); assert.equal(await volunteer.p.evaluate(() => document.activeElement?.id), 'code');
+    await volunteer.p.fill('#code', code); await act(volunteer.p, 'handover'); await heading(volunteer.p, /Going to the charity|في الطريق/); assert.equal(await status(id), 'PICKED_UP');
+    await charity.p.reload(); await charity.p.waitForSelector('[data-act="receive"]'); await act(charity.p, 'receive', 'received'); await heading(charity.p, /Received|تم الاستلام/); assert.equal(await status(id), 'RECEIVED');
+    assert.equal(await charity.p.locator('.signs .ink').count(), 6); assert.match(western((await charity.p.textContent('#docket'))!), /25/);
+    for (const s of [donor, dispatcher, charity, volunteer]) assert.deepEqual(s.faults, []);
+  });
+
+test('a dispatcher who stated the facts is sent to a colleague, who can approve', async () => {
+  const one = await signIn('berlin', 'dispatcher-de'), id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'DE' AND status = 'NEEDS_INFO' LIMIT 1")).rows[0]!.id;
+  await go(one.p, id); await act(one.p, 'edit'); await answer(one.p); await act(one.p, 'confirm'); await one.p.waitForSelector('text=a colleague has to approve it'); assert.equal(await one.p.locator('[data-act="approve"]').count(), 0);
+  const two = await signIn('berlin', 'dispatcher2-de'); await go(two.p, id); await act(two.p, 'approve'); await heading(two.p, /Waiting for the charity/); assert.equal(await status(id), 'OFFERED');
+});
+test('a held offer is settled at the desk, and a blocked one shows why and offers no way round', async () => {
+  const { p } = await signIn('london', 'dispatcher2-gb'); const id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'ON_HOLD' LIMIT 1")).rows[0]!.id;
+  await go(p, id); await heading(p, /hold/); await act(p, 'edit'); await p.fill('#l1-qty', '18'); await act(p, 'confirm'); await heading(p, /allow/); assert.equal(await status(id), 'IN_REVIEW');
+  const no = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'BLOCKED' ORDER BY created_at DESC LIMIT 1")).rows[0]!.id;
+  await go(p, no); await heading(p, /block/); assert.equal(await p.locator('#work button').count(), 0);
+});
+test('sign-in says what went wrong without saying which part, and signing out clears the tab', async () => {
+  const { p } = await open(); await p.fill('#branch', 'london'); await p.fill('#login', 'donor-gb'); await p.fill('#password', 'wrong'); await p.click('#sign button');
+  await p.waitForSelector('text=The branch, the login or the password is wrong.'); assert.equal(await p.inputValue('#login'), 'donor-gb'); assert.equal(await p.inputValue('#password'), '');
+  await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.app'); await act(p, 'out'); await p.waitForSelector('#sign'); assert.equal(await p.evaluate(() => sessionStorage.length), 0);
+});
+test('a person who is removed is signed out on the next look, with a reason', async () => {
+  await db.owner.query("INSERT INTO people SELECT gen_random_uuid(), tenant_id, region_id, country_code, org_path, 'admin', 'leaving-us', 'Demo', NULL, password_hash, NULL FROM people WHERE login = 'donor-us'");
+  const { p } = await signIn('austin', 'leaving-us'); await db.owner.query("SELECT anonymize_person(id) FROM people WHERE login = 'leaving-us'");
+  await p.reload(); await p.waitForSelector('text=You were signed out.');
+});
+test('loading, failing and empty each say what is going on', async () => {
+  const s = await open(), { p } = s; let mode: 'slow' | 'broken' | 'ok' = 'slow'; let let_go = () => {};
+  await p.route('**/v1/offers?*', async (r) => { if (mode === 'slow') { await new Promise<void>((ok) => { let_go = ok; }); return r.continue(); } if (mode === 'broken') return r.fulfill({ status: 500, headers: { 'x-trace-id': 'abcdef0123456789abcdef0123456789' }, contentType: 'application/json', body: '{"error":"internal"}' }); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ offers: [], next: null, now: new Date(now()).toISOString() }) }); });
+  await p.fill('#branch', 'london'); await p.fill('#login', 'charity-gb'); await p.fill('#password', 'demo-password'); await p.click('#sign button');
+  await p.waitForSelector('[aria-busy="true"] >> text=Loading your offers'); await scan(p, 'loading');
+  mode = 'broken'; let_go(); await p.reload(); await p.waitForSelector('text=The offers did not load.'); assert.match((await p.textContent('.wait'))!, /abcdef012345/); await scan(p, 'failed');
+  mode = 'ok'; await act(p, 'retry'); await p.waitForSelector('text=No offer is waiting for your answer.'); await scan(p, 'empty'); assert.deepEqual(s.faults, []);
+});
+test('an offer written without a connection waits on the device and is sent once', async () => {
+  const { p } = await signIn('austin', 'donor-us', { phone: true }), count = async () => (await db.owner.query<{ n: number }>("SELECT count(*)::int n FROM offers WHERE country_code = 'US'")).rows[0]!.n, before = await count();
+  await p.context().setOffline(true); await p.waitForSelector('#net:not([hidden])'); assert.match((await p.textContent('#net'))!, /You are offline/); await scan(p, 'offline');
+  await p.fill('#message', '20 plain bagels, baked at 5am today, wrapped'); await act(p, 'submit'); await p.waitForSelector('text=Waiting to be sent: 1'); assert.equal(await count(), before);
+  await p.context().setOffline(false); await p.waitForSelector('.queued', { state: 'detached' }); await p.waitForTimeout(200); assert.equal(await count(), before + 1); assert.equal(await p.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith('frd.outbox'))![1]), '[]');
+});
+test('an offer that moves on while someone types is not drawn over their work', async () => {
+  const { p } = await signIn('berlin', 'donor-de'), id = await newOffer(p, '22 plain rolls, baked at 7am today, wrapped'); await p.fill('#l1-qty', '21');
+  const other = await signIn('berlin', 'dispatcher2-de'); await go(other.p, id); await act(other.p, 'ask'); await act(other.p, 'withdraw'); await heading(other.p, /Cancelled/);
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(300); assert.equal(await p.inputValue('#l1-qty'), '21');
+  await answer(p); await act(p, 'confirm'); await p.waitForSelector('text=Not possible at this point in the run'); assert.equal(await status(id), 'CANCELLED');
+});
+test('a dispatcher downloads the days as a file, and the table adds up', async () => {
+  const { p } = await signIn('austin', 'dispatcher-us'); const [d] = await Promise.all([p.waitForEvent('download'), act(p, 'csv')]); assert.match(d.suggestedFilename(), /^offers-2026-12-23\.csv$/);
+  const text = readFileSync((await d.path())!, 'utf8'); assert.match(text, /^\uFEFF?day,offer,status/); assert.ok(text.split('\r\n').length > 10);
+  const row = (await p.locator('.totals tbody tr').first().locator('td').allTextContents()).map((x) => Number(x)); assert.equal(row[0], row[1]! + row[2]! + row[3]! + row[4]!);
+});
+test('markup in a message, and in a person’s name, is shown as text', async () => {
+  await db.owner.query("UPDATE parties SET name = '<img src=x onerror=alert(1)>' WHERE kind = 'donor' AND country_code = 'DE'");
+  const s = await signIn('berlin', 'donor-de'); await s.p.fill('#message', '12 plain rolls <img src=x onerror=alert(1)>, baked at 6am today, wrapped'); await act(s.p, 'submit'); await s.p.waitForSelector('[data-act="confirm"]');
+  assert.equal(await s.p.locator('img').count(), 0); assert.match((await s.p.textContent('#docket'))!, /<img src=x/); assert.deepEqual(s.faults, []);
+});
+test('the page may load nothing from anywhere else', async () => {
+  const r = await fetch(base), csp = r.headers.get('content-security-policy')!; assert.match(csp, /default-src 'none'/); assert.doesNotMatch(csp, /unsafe|https?:|\*/); assert.equal((await fetch(`${base}/../package.json`)).status, 401);
+});
+test('every role passes the accessibility scan, in light and dark, on both screen sizes', async () => {
+  for (const [role, lang, phone] of [['donor', 'ar', true], ['dispatcher', 'en', false], ['charity', 'ar', false], ['volunteer', 'en', true], ['admin', 'en', false]] as const) {
+    const { p } = await signIn('alexandria', `${role}-eg`, { lang, phone }); await fits(p, `${role} list`); await scan(p, `${role} list`);
+    await p.locator('.slip').first().click(); await p.waitForSelector('#picked'); await fits(p, role); await scan(p, role);
+  }
+});

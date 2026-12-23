@@ -1,0 +1,170 @@
+import { COUNTRY_PROFILES, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
+import { docket, edit, Fmt, readBackText, STRINGS, western } from '@frd/ui';
+import { api, ApiError, session, type Me } from './api.ts';
+import { EMPTY_LINE, foot, home, signIn, top, view, type State } from './screens.ts';
+import { WORDS } from './words.ts';
+
+const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T | null;
+const params = new URLSearchParams(location.search), asked = { branch: params.get('branch') ?? '', login: params.get('login') ?? '' };
+const savedLang = localStorage.getItem('frd.lang');
+const st: State = {
+  lang: savedLang === 'ar' || savedLang === 'en' ? savedLang : navigator.language.startsWith('ar') ? 'ar' : 'en', me: null, now: new Date().toISOString(), load: 'loading', trace: null, offline: !navigator.onLine, seenAt: '',
+  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, door: { torn: null, spoil: null }, busy: false, note: null, error: null, queue: [], draft: '',
+};
+let skew = 0; // the server's clock is the one that counts
+const queueKey = (me: Me) => `frd.outbox.${me.id}`;
+const words = () => WORDS[st.lang];
+
+function render(focus?: string): void {
+  const root = document.documentElement; root.lang = st.lang; root.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
+  st.now = new Date(Date.now() + skew).toISOString();
+  $('top')!.innerHTML = top(st);
+  $('main')!.innerHTML = st.me ? home(st) : session.get() ? '' : signIn(st, asked);
+  $('foot')!.innerHTML = foot(st);
+  document.body.dataset['picked'] = String(st.offer !== null);
+  for (const el of document.querySelectorAll<HTMLElement>('[data-w]')) el.style.width = `${el.dataset['w']}%`;
+  const net = $('net')!, w = words(); net.hidden = !st.offline || !st.me;
+  if (!net.hidden) net.textContent = `${w.offline(st.seenAt ? new Fmt(view(st, st.open[0] ?? st.closed[0] ?? BLANK())).time(st.seenAt) : '')}${st.me?.role === 'donor' ? ` ${w.offlineNew}` : ''}`;
+  if (st.offline) for (const b of document.querySelectorAll<HTMLButtonElement>('#picked button')) b.disabled = true;
+  $('live')!.textContent = st.error ?? st.note ?? '';
+  if (focus) $(focus)?.focus({ preventScroll: focus !== 'work-h' });
+}
+const BLANK = () => ({ id: '0000', confirmedBy: null, draftLines: [], lines: [] }) as unknown as Offer;
+
+function say(e: unknown): void {
+  const s = STRINGS[st.lang], w = words();
+  st.note = null;
+  if (!(e instanceof ApiError)) { st.error = w.failed; throw e; }
+  if (e.status === 401 && st.me) return leave(w.ended);
+  if (e.code === 'offline') { st.offline = true; st.error = w.needsNet; return; }
+  // A wrong code is shown beside the box it belongs to.
+  st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${w.failed}${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
+}
+function leave(note: string | null): void {
+  session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading' });
+  history.replaceState(null, '', location.pathname + location.search);
+}
+/** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
+function show(o: Offer | null): void {
+  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null } });
+  const from = o ? (o.confirmedBy ? o.lines : o.draftLines) : [];
+  st.form = structuredClone(from.length > 0 ? from : [EMPTY_LINE]) as LineFacts[];
+  st.editing = !!o && st.me!.role === 'donor' && ['NEEDS_INFO', 'READ_BACK'].includes(o.status);
+}
+async function pick(id: string | null): Promise<void> {
+  st.error = st.note = null;
+  if (!id) return show(null);
+  try { show(await api.one(id)); await code(); } catch (e) { show(null); if (e instanceof ApiError && e.status === 404) st.error = words().notHere; else say(e); }
+}
+async function code(): Promise<void> { if (st.me?.role === 'donor' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked) st.code = await api.code(st.offer.id).catch(() => null); }
+
+/** Reads the lists again. A form that someone is filling in is left alone, and says so if the offer has moved on. */
+async function refresh(): Promise<boolean> {
+  const before = JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length]);
+  const manages = st.me!.role === 'dispatcher' || st.me!.role === 'admin';
+  const [a, b, t] = await Promise.all([api.list('open'), api.list('closed'), manages ? api.totals() : null]);
+  const older = st.closed.filter((o) => !b.offers.some((x) => x.id === o.id) && b.offers.length > 0 && o.capturedAt < b.offers.at(-1)!.capturedAt);
+  Object.assign(st, { open: a.offers, closed: [...b.offers, ...older], totals: t, offline: false, seenAt: a.now, load: 'ready', trace: null });
+  if (older.length === 0) st.next = b.next;
+  skew = Date.parse(a.now) - Date.now();
+  const now = [...st.open, ...st.closed].find((o) => o.id === st.id);
+  if (st.offer && now && (now.status !== st.offer.status || now.factsVersion !== st.offer.factsVersion || now.handover?.attempts !== st.offer.handover?.attempts)) { if (st.dirty) st.stale = true; else { const o = await api.one(now.id).catch(() => null); if (o) { show(o); await code(); } } return true; }
+  return before !== JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length]);
+}
+async function flush(): Promise<void> {
+  while (st.queue.length > 0) {
+    const first = st.queue[0]!;
+    try { await api.submit(first.clientKey, first.message); } catch (e) { if (e instanceof ApiError && (e.code === 'offline' || e.status >= 500 || e.status === 401)) throw e; }
+    st.queue.shift(); keep(); // the same key twice is one offer, so a lost answer does no harm
+  }
+}
+const keep = () => localStorage.setItem(queueKey(st.me!), JSON.stringify(st.queue));
+
+async function start(): Promise<void> {
+  if (!session.get()) return render(st.error ? 'branch' : undefined);
+  try {
+    st.me = await api.me(); skew = Date.parse(st.me.now) - Date.now();
+    if (!savedLang && !localStorage.getItem('frd.lang')) st.lang = COUNTRY_PROFILES[st.me.country]?.dir === 'rtl' ? 'ar' : 'en';
+    st.queue = JSON.parse(localStorage.getItem(queueKey(st.me)) ?? '[]') as State['queue']; st.note = st.error = null;
+    render(); await flush(); await refresh(); await pick(location.hash.slice(1) || null);
+  } catch (e) { if (e instanceof ApiError && e.status === 401) leave(words().ended); else { st.load = 'failed'; st.trace = e instanceof ApiError ? e.trace : null; st.offline = e instanceof ApiError && e.code === 'offline'; if (!st.me) return failedEarly(); } }
+  render();
+}
+/** Nothing is known yet, not even who this is, so only the message and the button can be drawn. */
+function failedEarly(): void { const w = words(); render(); $('main')!.innerHTML = `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p><div class="actions"><button type="button" class="main" data-act="retry">${w.retry}</button></div></section>`; }
+
+const send = async (c: Command | { type: 'claim' | 'reissueCode' }): Promise<void> => {
+  st.busy = true; st.error = st.note = null; st.asking = false;
+  try { const o = await api.command(st.offer!.id, c); show(o); await code(); } catch (e) { if (e instanceof ApiError && e.offer) { const kept = st.door; show({ ...e.offer }); st.door = kept; } say(e); }
+  st.busy = false;
+  if (st.me && !st.offline) await refresh().catch(say);
+};
+const counts = (prefix: string) => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>(`[id^="${prefix}-"]`)].map((e) => [e.id.slice(prefix.length + 1), /^\d+$/.test(western(e.value)) ? Number(western(e.value)) : -1]));
+
+const ACTS: Record<string, (arg: string) => void | Promise<void>> = {
+  lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); },
+  out: () => leave(null), retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
+  older: async () => { try { const r = await api.list('closed', st.next!); st.closed.push(...r.offers); st.next = r.next; } catch (e) { say(e); } },
+  submit: async () => {
+    const message = st.draft.trim(); if (!message) { $('message')!.focus(); return; }
+    st.busy = true; st.error = st.note = null; st.queue.push({ clientKey: crypto.randomUUID(), message }); st.draft = ''; keep(); show(null); render();
+    const mine = st.queue.at(-1)!;
+    try {
+      const waiting = st.queue.slice(0, -1); st.queue = waiting; await flush(); st.queue = [mine]; keep();
+      const { offer } = await api.submit(mine.clientKey, mine.message); st.queue = []; keep();
+      if (offer) { show(offer); st.note = offer.draftLines.length > 0 ? words().sent : null; history.replaceState(null, '', `#${offer.id}`); } else st.error = words().notOffer;
+      await refresh();
+    } catch (e) { if (!st.queue.includes(mine)) st.queue.push(mine); if (e instanceof ApiError && e.code !== 'offline' && e.status < 500) { st.queue = st.queue.filter((x) => x !== mine); st.draft = message; } keep(); say(e); if (st.offline) st.error = null; }
+    st.busy = false;
+  },
+  edit: () => { st.editing = true; st.error = st.note = null; }, stop: () => { show(st.offer); st.editing = false; },
+  confirm: async () => { st.dirty = false; const by = st.form; await send({ type: 'confirmFacts', lines: by }); if (st.error) { st.form = by; st.editing = true; } },
+  resolve: (a) => { const [id, finding] = a.split(':'); return send({ type: 'resolveWarning', warningId: id!, finding: finding as 'confirmed' }); },
+  quality: (a) => send({ type: 'confirmFacts', lines: st.offer!.lines.map((l) => ({ ...l, qualityInspection: { ok: a === 'yes' } as LineFacts['qualityInspection'] })) }),
+  approve: () => send({ type: 'approve' }), accept: () => send({ type: 'charityRespond', answer: 'accept_all' }), 'accept-part': () => send({ type: 'charityRespond', answer: 'accept_part', quantities: counts('take') }), decline: () => send({ type: 'charityRespond', answer: 'decline' }),
+  claim: () => send({ type: 'claim' }), release: () => send({ type: 'releaseClaim' }), reissue: () => send({ type: 'reissueCode' }),
+  handover: () => { const { torn, spoil } = st.door; if (torn === null || spoil === null) { st.error = STRINGS[st.lang].answerBoth; return; } return send({ type: 'handover', code: western($('code')!.value), counts: counts('got'), spoilage: spoil ? ['damage'] : [], packagingDamaged: torn }); },
+  receive: (a) => send({ type: 'receive', result: a as 'received' }), ask: () => { st.asking = true; }, keep: () => { st.asking = false; }, withdraw: () => send({ type: 'cancel' }),
+  csv: async () => { try { const url = URL.createObjectURL(await api.csv()), a = document.createElement('a'); a.href = url; a.download = `offers-${st.now.slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); } catch (e) { say(e); } },
+};
+document.addEventListener('click', async (e) => {
+  const el = (e.target as Element).closest<HTMLElement>('[data-act],[data-skip]'); if (!el) return;
+  if (el.dataset['skip'] !== undefined) { e.preventDefault(); $('main')!.focus(); return; }
+  if (st.busy) return;
+  const name = el.dataset['act']!, arg = el.dataset['arg'] ?? '', before = st.offer?.status; if (name === 'back') e.preventDefault();
+  await ACTS[name]!(arg);
+  if (name === 'back') return;
+  const still = name === 'handover' && before === 'CLAIMED' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked;
+  render(still ? (st.error ? undefined : 'code') : ['lang', 'csv', 'older'].includes(name) ? undefined : st.me ? (st.offer ? 'work-h' : 'g-mine') : 'branch');
+  if (['lang', 'csv', 'older'].includes(name)) document.querySelector<HTMLElement>(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true });
+});
+document.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement | HTMLSelectElement, key = el.dataset['f'] ?? (/^l\d+\./.test(el.name) ? el.name : null);
+  if (el.id === 'branch') asked.branch = el.value; else if (el.id === 'login') asked.login = el.value; else if (el.id === 'message') st.draft = el.value;
+  else if (el.name === 'door.torn') { st.door.torn = el.value === 'true'; st.dirty = true; } else if (el.name === 'door.spoil') { st.door.spoil = el.value === 'true'; st.dirty = true; }
+  else if (key && st.offer) {
+    st.dirty = true; const page = view(st, st.offer); edit(page, key, el);
+    const line = key.split('.')[0]!;
+    if (key.endsWith('.exhausted') && (el as HTMLInputElement).checked) document.querySelectorAll<HTMLInputElement>(`[data-f="${line}.allergen"]`).forEach((x) => { x.checked = false; });
+    if (key.endsWith('.allergen')) $(`${line}-a-none`)!.checked = false;
+    $('said')!.innerHTML = readBackText(page); $('docket')!.innerHTML = docket(page);
+  } else if (/^(code|take-|got-)/.test(el.id)) st.dirty = true;
+});
+document.addEventListener('submit', async (e) => {
+  e.preventDefault(); if ((e.target as Element).id !== 'sign' || st.busy) return;
+  const password = $('password')!.value; st.busy = true; st.error = null;
+  try { session.set((await api.signIn(asked.branch, asked.login, password)).token); st.busy = false; await start(); }
+  catch (x) { st.busy = false; const errs = words().signInErrors; st.error = x instanceof ApiError ? errs[x.code] ?? errs['other']! : errs['other']!; render('password'); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as Element).id === 'code') document.querySelector<HTMLElement>('[data-act="handover"]')?.click(); });
+addEventListener('hashchange', async () => { if (!st.me || (location.hash.slice(1) || null) === st.id) return; await pick(location.hash.slice(1) || null); render(st.offer ? 'work-h' : 'g-mine'); });
+
+/** The list keeps itself current. Nothing is drawn unless something changed, so a reader's place and focus stay. */
+async function tick(): Promise<void> {
+  if (!st.me || st.busy || document.hidden) return;
+  try { await flush(); if (await refresh() && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
+}
+const typing = () => st.dirty || document.activeElement?.id === 'message';
+setInterval(tick, 10_000); addEventListener('online', () => { st.offline = false; void tick().then(() => render()); }); addEventListener('offline', () => { st.offline = true; render(); });
+document.addEventListener('visibilitychange', () => { void tick(); });
+render(); void start();

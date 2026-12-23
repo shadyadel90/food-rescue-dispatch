@@ -261,6 +261,14 @@ function runRules(o: Offer, ctx: CommandContext): void {
   });
   o.status = o.ruleReport.decision === 'ALLOW' ? 'IN_REVIEW' : o.ruleReport.decision === 'HOLD' ? 'ON_HOLD' : 'BLOCKED';
 }
+/** Statuses from which nothing more happens. */
+export const CLOSED: readonly Status[] = ['BLOCKED', 'DECLINED', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'];
+/** What each role needs to see. A charity sees an offer once it is approved, and a volunteer sees free runs and their own. */
+export function canSee(o: Pick<Offer, 'status' | 'approval' | 'claim'>, role: Role, userId: string): boolean {
+  if (role === 'charity') return o.approval !== null;
+  if (role === 'volunteer') return o.status === 'ACCEPTED' || o.claim?.volunteerId === userId;
+  return true;
+}
 /** Stating a fact and settling a doubt are both judgements about safety, so a second person approves after either. */
 export const needsColleague = (o: Offer, userId: string): boolean => o.confirmedBy?.userId === userId || o.warnings.some((w) => w.resolvedBy === userId);
 const isSpoilage = (c: WarningCode) => c === 'possible_mould' || c === 'possible_spoilage';

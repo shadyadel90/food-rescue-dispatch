@@ -22,7 +22,7 @@ A country in the European Union already has a pack. It needs step 1, and steps 4
 
 1. Add a profile to `COUNTRY_PROFILES` in `packages/domain/src/locale.ts`. A new data region also goes in `ResidencyRegion` and, by a new migration, in the check on `regions.residency`.
 2. Write a pack in `packages/domain/src/packs`, with sources, the date you read them, and what you could not confirm. Register it in `packs/index.ts`.
-3. Add the pack's words to `apps/demo/src/strings.ts`, in both languages: its name under `packs`, its open points under `open`, and any new note. **The Rules view breaks without them, and the type check does not notice.** The browser tests do.
+3. Add the pack's words to `packages/ui/src/strings.ts`, in both languages: its name under `packs`, its open points under `open`, and any new note. **The Rules view breaks without them, and the type check does not notice.** The browser tests do.
 4. If dates there are written month first, change `reconcile.ts`, which does that for the US only.
 5. For eval cases, add the country to `evals/cases.ts` and `PLACE` in `evals/suite.ts`. Write at least three cases.
 6. To show it in the demo, add it to `PLACES` in `apps/demo/src/engine.ts`. For the API's logins and sample data, add it to `apps/api/src/seed.ts` and `sample.ts`.

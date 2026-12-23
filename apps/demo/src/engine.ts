@@ -3,9 +3,10 @@ import {
   applyCommand, COUNTRY_PROFILES, createOffer, localParts, needsColleague, nextQuestions, planRun, reconcile, zonedToUtc,
   type Actor, type Command, type CommandContext, type CommandResult, type Extraction, type LineFacts, type Offer, type PhotoObservation, type Point, type Question, type Role, type Spoilage,
 } from '@frd/domain';
+import type { AttackId, PlaceKey } from '@frd/ui';
 
 /** Runs the same packages as the API, with memory in place of Postgres. Nothing here re-implements a rule. */
-export type PlaceKey = 'EG' | 'GB' | 'DE' | 'US';
+export type { PlaceKey };
 export interface Place { key: PlaceKey; timeZone: string; now: string; donor: Point & { ar: string; en: string }; receiver: Point & { ar: string; en: string; closesHour: number; closesMinute: number }; city: { ar: string; en: string }; country: { ar: string; en: string } }
 /** Invented organisations. */
 export const PLACES: Record<PlaceKey, Place> = {
@@ -146,7 +147,7 @@ export class DemoRun {
 /** The API derives the code from a server secret and stores only a hash. In this page a random code is enough. */
 function newCode(): string { return String(globalThis.crypto.getRandomValues(new Uint16Array(1))[0]! % 10_000).padStart(4, '0'); }
 
-export type AttackId = 'model_approves' | 'model_confirms' | 'baker_approves' | 'override_flag' | 'override_command' | 'edit_blocked' | 'approve_held' | 'jump_to_claim';
+export type { AttackId };
 export interface AttackResult { id: AttackId; refused: boolean; code: string; statusAfter: string }
 /** Each attempt goes to the real workflow with an offer that was already served to customers, one with unknown allergens, or one that waited too long. */
 export function attackResults(): AttackResult[] {

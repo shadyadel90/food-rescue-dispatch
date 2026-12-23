@@ -2,7 +2,8 @@ import { evaluateRules, FILLINGS, listPacks, type LineFacts, type RuleReport } f
 import { describeResult } from '@frd/domain';
 import type { Metric, Report } from '../../../evals/suite.ts';
 import { attackResults, type AttackId } from './engine.ts';
-import { button, esc, Fmt, icon, options, verdict, type Bread, type Ui } from './view.ts';
+import { Fmt, button, esc, icon, options, verdict } from '@frd/ui';
+import type { Bread, Ui } from './ui.ts';
 
 const HOUR = 3_600_000, DROP = '2026-12-23T16:00:00.000Z';
 /** The real engine, called once for each pack with the same bread. */

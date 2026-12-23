@@ -10,7 +10,7 @@ Pencil is what the reader proposed. Ink is what a person confirmed. The stamp is
 
 ## Values
 
-Tokens are at the top of `apps/demo/src/styles.css`, each with a light and a dark value. The Foundations frame shows them with their contrast.
+Tokens are at the top of `packages/ui/src/styles.css`, each with a light and a dark value. The Foundations frame shows them with their contrast.
 
 - One accent, petrol. Green, amber and red mean Allow, Hold and Block and nothing else.
 - Status is always an icon and a word as well as a colour.

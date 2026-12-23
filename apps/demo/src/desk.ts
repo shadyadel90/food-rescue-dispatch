@@ -1,9 +1,8 @@
 import type { Status } from '@frd/domain';
 import type { Report } from '../../../evals/suite.ts';
 import { PLACES, type DemoRun, type PlaceKey } from './engine.ts';
-import { docket } from './docket.ts';
-import { SITE } from './site-strings.ts';
-import { button, DECISION_ICON, esc, Fmt, icon, type Ui } from './view.ts';
+import { DECISION_ICON, Fmt, SITE, button, docket, esc, icon } from '@frd/ui';
+import type { Ui } from './ui.ts';
 import { workspace } from './workspace.ts';
 
 type Group = 'needs' | 'moving' | 'closed';

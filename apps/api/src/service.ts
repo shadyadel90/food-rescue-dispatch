@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { fits, type Booking, type ExtractResult, type ExtractionInput, type QuotaStore, type QuotaUsage, type Scope } from '@frd/ai';
-import { applyCommand, COUNTRY_PROFILES, createOffer, dueNext, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
+import { addDays, applyCommand, canSee, CLOSED, COUNTRY_PROFILES, createOffer, dueNext, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role, type Status } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
@@ -29,7 +29,9 @@ export class PgQuotaStore implements QuotaStore {
 
 export const NOBODY = '00000000-0000-0000-0000-000000000000';
 export interface AuditEntry { seq: number; at: string; action: string; actorKind: string; actorRole: string | null; actorId: string | null; delta: Record<string, unknown>; hash: string }
-interface Site { time_zone: string; donor: { id: string; lat: number; lng: number }; receiver: { id: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
+interface Site { time_zone: string; donor: { id: string; name: string; lat: number; lng: number }; receiver: { id: string; name: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
+/** A message that turned out to be a question is kept as an expired offer with nothing in it. No list or total counts it. */
+const REAL = "NOT (status = 'EXPIRED' AND state->'lines' = '[]' AND state->'draftLines' = '[]')";
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
@@ -37,6 +39,32 @@ export class OfferService {
   constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
 
   async get(who: Person, id: string): Promise<Offer | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1', [id])).rows[0]?.state ?? null); }
+
+  /** Newest first. The page after this one starts at `next`. Events stay out, because a list does not show them. */
+  async list(who: Person, open: boolean, before: string | null, limit = 50): Promise<{ offers: Offer[]; next: string | null }> {
+    const [at, id] = before?.split('_') ?? [], own = who.role === 'volunteer' ? "AND (status = 'ACCEPTED' OR state->'claim'->>'volunteerId' = $5)" : who.role === 'charity' ? "AND state->>'approval' IS NOT NULL AND $5::text IS NOT NULL" : 'AND $5::text IS NOT NULL';
+    const rows = await withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer; created_at: Date }>(`SELECT state || '{"events": []}' AS state, created_at FROM offers WHERE ${open ? 'NOT' : ''} status = ANY($1) AND ${REAL} AND (created_at, id) < ($2, $3) ${own} ORDER BY created_at DESC, id DESC LIMIT $4`, [CLOSED, at ?? 'infinity', id ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1, who.scope.userId])).rows);
+    const page = rows.slice(0, limit), last = page.at(-1);
+    return { offers: page.map((x) => x.state).filter((o) => canSee(o, who.role, who.scope.userId)), next: rows.length > limit && last ? `${last.created_at.toISOString()}_${last.state.id}` : null };
+  }
+  /** How many offers of each day ended in which way, by the days of the city. */
+  async totals(who: Person, days: number): Promise<{ day: string; status: Status; n: number }[]> {
+    return withScope(this.#p.app, who.scope, async (c) => {
+      const zone = (await this.#site(c)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
+      return (await c.query<{ day: string; status: Status; n: number }>(`SELECT to_char(created_at AT TIME ZONE $1, 'YYYY-MM-DD') AS day, status, count(*)::int AS n FROM offers WHERE created_at >= $2 AND ${REAL} GROUP BY 1, 2 ORDER BY 1, 2`, [zone, from])).rows;
+    });
+  }
+  /** Every line of every offer in those days, for a spreadsheet. Codes and numbers only, no names. */
+  async export(who: Person, days: number): Promise<{ timeZone: string; offers: Offer[] }> {
+    return withScope(this.#p.app, who.scope, async (c) => {
+      const zone = (await this.#site(c)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
+      return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND ${REAL} ORDER BY created_at, id LIMIT 20000`, [from])).rows.map((r) => r.state) };
+    });
+  }
+  async place(who: Person): Promise<{ timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number }> {
+    const s = await withScope(this.#p.app, who.scope, (c) => this.#site(c));
+    return { timeZone: s.time_zone, donor: s.donor.name, receiver: s.receiver.name, closes: s.receiver.closes, ...planRun(this.#iso(), s.donor, s.receiver) };
+  }
 
   async submit(who: Person, input: { clientKey: string; message: string; photos: PhotoObservation[] }): Promise<{ created: boolean; offer: Offer | null; trace: ExtractResult['trace'] | null }> {
     const s = who.scope, capturedAt = this.#iso();
@@ -114,7 +142,7 @@ export class OfferService {
   /** One donor and one receiver for each branch, as in the MVP. */
   async #site(c: Client): Promise<Site> {
     const zone = (await c.query<{ time_zone: string }>('SELECT time_zone FROM regions')).rows[0]!;
-    const p = (await c.query<{ id: string; kind: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null }>("SELECT id, kind, lat, lng, nonprofit, to_char(closes_local, 'HH24:MI') AS closes FROM parties ORDER BY name")).rows;
+    const p = (await c.query<{ id: string; name: string; kind: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null }>("SELECT id, name, kind, lat, lng, nonprofit, to_char(closes_local, 'HH24:MI') AS closes FROM parties ORDER BY name")).rows;
     const donor = p.find((x) => x.kind === 'donor'), receiver = p.find((x) => x.kind === 'receiver');
     if (!donor || !receiver) throw new Error('This branch has no donor or no receiver');
     return { time_zone: zone.time_zone, donor, receiver };

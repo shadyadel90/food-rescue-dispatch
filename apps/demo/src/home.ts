@@ -1,8 +1,7 @@
 import type { Report } from '../../../evals/suite.ts';
 import type { DemoRun } from './engine.ts';
-import { docket } from './docket.ts';
-import { SITE } from './site-strings.ts';
-import { esc, Fmt, icon, stamp, type Ui } from './view.ts';
+import { Fmt, SITE, docket, esc, icon, stamp } from '@frd/ui';
+import type { Ui } from './ui.ts';
 
 /** The website. Every figure and every fact on it is read from a real run or from the saved test report. */
 export function homePage(ui: Ui, sample: DemoRun, rep: Report): string {

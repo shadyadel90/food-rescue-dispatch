@@ -1,10 +1,10 @@
 import type { OfferEvent } from '@frd/domain';
-import { esc, Fmt, stamp, type Ui } from './view.ts';
+import { esc, Fmt, stamp, type Page } from './view.ts';
 
 const SIGN = [['confirmed', 'facts_confirmed'], ['approved', 'dispatch_approved'], ['accepted', 'charity_accepted'], ['claimed', 'run_claimed'], ['handed', 'pickup_confirmed'], ['received', 'receipt_confirmed']] as const;
 
 /** The one paper record of the run. Pencil is a proposal, ink is a person's word, the stamp is the rules. */
-export function docket(ui: Ui): string {
+export function docket(ui: Page): string {
   const f = new Fmt(ui), s = f.s.docket, { run, lang } = ui, o = run.offer;
   const inked = !!o?.confirmedBy && !run.editing;
   const lines = !o ? [] : inked ? o.lines : run.form;

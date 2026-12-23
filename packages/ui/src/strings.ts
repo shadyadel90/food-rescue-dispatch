@@ -1,6 +1,7 @@
 import type { Lang, Role, RuleId, Status } from '@frd/domain';
-import type { AttackId } from './engine.ts';
 
+/** The ways round the rules that the demo lets a visitor try. */
+export type AttackId = 'model_approves' | 'model_confirms' | 'baker_approves' | 'override_flag' | 'override_command' | 'edit_blocked' | 'approve_held' | 'jump_to_claim';
 type N = (x: number) => string;
 export interface Strings {
   name: string; tagline: string; lead: string; mode: string; place: string; language: string; views: Record<ViewId, string>; skip: string;
