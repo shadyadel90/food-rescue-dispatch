@@ -14,4 +14,4 @@ With a key set, the offline reader is never used as a fallback.
 
 **No live call has been made with either adapter.** Their tests use hand-written HTTP answers. Prices are in `src/node.ts`, copied on 23 December 2026, so check them first.
 
-To add a reader, implement `Provider` from `src/types.ts`: an id, a model, a price, a mode and one `extract` call. Throw a `ProviderError` when it fails, so the gateway can move on.
+To add a reader, implement `Provider` from `src/types.ts`: an id, a model, a price, a mode and one `complete` call. Throw a `ProviderError` when it fails, so the gateway can move on.

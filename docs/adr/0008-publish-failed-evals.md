@@ -8,7 +8,7 @@ An average score hides the one unsafe loaf. A demo is also tempted to show only 
 
 ## Decision
 
-Six targets, each with its own number. Safety is counted, never averaged. Held-out cases are reported apart and are not used for tuning. `npm run evals` exits with 1 while a target is missed, and the page shows the same table.
+Six targets, each with its own number. Safety is counted, never averaged. Held-out cases are reported apart and are not used for tuning. `npm run evals` exits with 1 while a target that blocks release is missed: unsafe offers allowed, or invented facts. The page shows the same table.
 
 ## Rejected
 
