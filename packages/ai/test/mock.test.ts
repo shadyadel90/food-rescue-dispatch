@@ -12,3 +12,4 @@ test('two different items become two lines with their own counts', () => assert.
 test('a question is not an offer', () => assert.equal(p('هو انتوا فاتحين النهارده؟').intent, 'not_offer'));
 test('unstated facts stay empty', () => { const l = p('عندي فينو').lines[0]!; for (const k of ['quantity', 'fillings', 'bakeDay', 'bakeHour', 'allergens', 'packaged'] as const) assert.equal(l[k].value, null, k); });
 test('sesame bagels do not count as a full allergen list', () => assert.equal(p('10 sesame bagels').lines[0]!.allergens.value, null));
+test('"bagels" is not read as bags', () => { assert.equal(p('36 plain bagels, baked this morning at 5:30, wrapped').lines[0]!.unit.value, 'piece'); assert.equal(p('4 bags of plain rolls').lines[0]!.unit.value, 'bag'); });

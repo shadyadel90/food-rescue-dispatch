@@ -20,7 +20,7 @@ const ITEMS: [RegExp, ItemCode, Filling[]?][] = [
   [/باتيه|savou?ry pastr(?:y|ies)/, 'plain_pate'], [/كحك|بسكوت|بسكويت|biscuits?|cookies/, 'biscuit'], [/bagels?|بيجل/, 'bagel'], [/scones?/, 'scone'],
   [/sourdough(?: loaves| loaf)?|loaves|loaf|توست/, 'loaf'], [/(?:bread |dinner )?rolls?|buns?/, 'bread_roll'],
 ];
-const UNIT_WORDS: [RegExp, Unit | 'sack'][] = [[/شوال|اشوله|sacks?/, 'sack'], [/علبه|علب|box(?:es)?/, 'box'], [/صينيه|صواني|trays?/, 'tray'], [/كيس|اكياس|bags?/, 'bag'], [/كيلو|kilos?|kg/, 'kg'], [/رغيف|ارغفه|قطعه|loaves|loaf|pieces?/, 'piece']];
+const UNIT_WORDS: [RegExp, Unit | 'sack'][] = [[/شوال|اشوله|sacks?/, 'sack'], [/علبه|علب|box(?:es)?/, 'box'], [/صينيه|صواني|trays?/, 'tray'], [/كيس|اكياس|\bbags?\b/, 'bag'], [/كيلو|kilos?|kg/, 'kg'], [/رغيف|ارغفه|قطعه|loaves|loaf|pieces?/, 'piece']];
 const FILLING_WORDS: [RegExp, Filling][] = [[/كريمه|كريم|cream(?!y)/, 'cream'], [/كاسترد|custard/, 'custard'], [/جبنه|جبن|cheese/, 'cheese'], [/لحمه|فراخ|سوسيس|بسطرمه|ham|chicken|beef|sausage|bacon/, 'meat'], [/بالبيض|egg (?:filling|mayo)/, 'egg'], [/نوتيلا|شوكولاته|عجوه|ملبن|chocolate|jam/, 'other']];
 const ALLERGEN_WORDS: [RegExp, Allergen][] = [[/قمح|دقيق|جلوتين|wheat|gluten|flour/, 'gluten_wheat'], [/لبن|سمنه|زبده|milk|butter|dairy/, 'milk'], [/بيض|\beggs?\b/, 'egg'], [/سمسم|sesame/, 'sesame'], [/مكسرات|لوز|بندق|\bnuts?\b|almonds?|walnuts?|pecans?/, 'nuts'], [/فول سوداني|peanuts?/, 'peanut'], [/صويا|soy/, 'soy']];
 const ALLERGEN_CUE = /(?:فيه|فيهم|يحتوي|مكونات\S*|حساسيه)|contains?|allergens?|ingredients|made with/;
