@@ -1,6 +1,6 @@
 # Decision records
 
-One page for each choice that would be hard to reverse. All were made on 23 December 2026, during sprint 1. A changed decision gets a new record that names the one it replaces.
+One page for each choice that would be hard to reverse. All were made on 23 December 2026, in sprints 1 and 2. A changed decision gets a new record that names the one it replaces.
 
 | | Decision |
 |---|---|
@@ -22,3 +22,4 @@ One page for each choice that would be hard to reverse. All were made on 23 Dece
 | [0016](0016-admin-panel.md) | Admins manage people and branches, and the database checks them too |
 | [0017](0017-stillwarm.md) | The product is called Stillwarm |
 | [0018](0018-one-iphone-app.md) | One iPhone app, with the words of the web app |
+| [0019](0019-a-release-for-each-merge.md) | A release for each merge, and no deployment |

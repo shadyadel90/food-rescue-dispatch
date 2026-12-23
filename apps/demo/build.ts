@@ -17,9 +17,15 @@ export async function page(): Promise<string> {
   return readFileSync(at('index.html'), 'utf8').replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => js);
 }
 
+/** The headers in vercel.json, in the form that Cloudflare Pages and Netlify read. */
+export function headersFile(): string {
+  const { headers } = JSON.parse(readFileSync(at('../../vercel.json'), 'utf8')) as { headers: { headers: { key: string; value: string }[] }[] };
+  return `/*\n${headers[0]!.headers.map((h) => `  ${h.key}: ${h.value}\n`).join('')}`;
+}
+
 if (import.meta.main) {
   const html = await page(), out = at('dist/index.html');
-  mkdirSync(at('dist'), { recursive: true }); writeFileSync(out, html);
+  mkdirSync(at('dist'), { recursive: true }); writeFileSync(out, html); writeFileSync(at('dist/_headers'), headersFile());
   console.log(`Wrote apps/demo/dist/index.html, ${Math.round(html.length / 1024)} KB`);
   if (process.argv.includes('--serve')) {
     const port = Number(process.env['PORT'] ?? 4173);

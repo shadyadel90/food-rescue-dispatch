@@ -103,6 +103,8 @@ Measured on 23 December 2026.
 ## Documents
 
 - [Architecture](docs/architecture.md)
+- [Put the demo online](docs/hosting.md), ready but not done
+- [Releases](https://github.com/shadyadel90/food-rescue-dispatch/releases), one for each merge
 - [Decision records](docs/adr/README.md)
 - [Policy packs, with sources and open points](docs/policy-packs.md)
 - [Query speed, before and after](docs/query-speed.md)

@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: test-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # a release that has begun is left to finish
 
 jobs:
   test:
@@ -43,6 +43,7 @@ jobs:
           git diff --exit-code -I 'Run at' -I '"generatedAt"' -- evals/results
 
   image:
+    if: github.event_name == 'pull_request' # on main the release job runs the same checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -52,15 +53,40 @@ jobs:
           node-version: 22
       - name: Start the containers, as a person would
         run: npm run up
-      - name: It is ready, it is not root, and it cannot write to its own disk
-        run: |
-          curl -fsS http://127.0.0.1:8787/readyz
-          curl -fsS http://127.0.0.1:8787/ | grep -q app.js
-          uid=$(docker compose exec -T api id -u); echo "runs as $uid"; [ "$uid" -gt 0 ]
-          if docker compose exec -T api sh -c 'echo x > /tmp/x'; then echo "It can write to its disk"; exit 1; fi
-          if docker compose exec -T api printenv FRD_ADMIN_DATABASE_URL; then echo "It holds the owner's login"; exit 1; fi
-      - name: The log is one JSON object a line
-        run: docker compose logs api --no-log-prefix | node -e "require('node:fs').readFileSync(0, 'utf8').trim().split('\n').forEach((l) => JSON.parse(l))"
+      - name: It is ready, not root, cannot write to its disk, and logs JSON
+        run: sh scripts/check-containers.sh
       - name: Show the logs of a failed start
         if: failure()
         run: docker compose logs --tail 100
+
+  # Every green merge becomes a release. It is a download for people who can read this repository: nothing is deployed.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # to make the tag and the release
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run demo:build
+      - run: npm run up
+      - run: sh scripts/check-containers.sh
+      - name: Pack what was just checked
+        run: |
+          mkdir out && cp apps/demo/dist/index.html out/stillwarm-demo.html
+          docker save food-rescue-dispatch | gzip > out/stillwarm-server.tar.gz
+          (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.head_commit.message }}
+        run: |
+          version="v$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").${{ github.run_number }}"
+          { printf '%s\n\n' "$TITLE" | sed 's/@/@ /g'; cat docs/release-notes.md; } > notes.md
+          gh release create "$version" out/* --target "$GITHUB_SHA" --title "Stillwarm $version" --notes-file notes.md

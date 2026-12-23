@@ -1,0 +1,33 @@
+name: Demo page on GitHub Pages
+
+# Off until someone starts it by hand. A Pages site is public, even when the repository is not.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run demo:build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/demo/dist
+      - id: go
+        uses: actions/deploy-pages@v4
