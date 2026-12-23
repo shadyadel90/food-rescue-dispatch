@@ -14,10 +14,11 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `008_readiness.sql` | Lets the API see which migrations are in |
 | `009_second_review.sql` | Closes what a review found: no silent status change, no event in another person's name, a wiped chain is noticed |
 | `010_branch_codes.sql` | A short name for each branch, so that people can sign in |
+| `011_admin.sql` | What an admin may add and change, sessions that end with a change, and the trail of admin changes |
 
 | Login | May write |
 |---|---|
-| `frd_app` | Offers, approvals, history, files, notifications and some fields of a person. **Not** rule results |
+| `frd_app` | Offers, approvals, history, files, notifications and some fields of a person. For an admin also people, branches and parties. **Not** rule results |
 | `frd_rules` | Rule results, and nothing else |
 | `frd_ai` | Readings and costs. It may correct the cost of a call, and nothing else |
 | `frd_timer` | Nothing. It sees where an offer is and when it is due |

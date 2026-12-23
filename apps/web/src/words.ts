@@ -2,6 +2,7 @@ import type { Lang, Role } from '@frd/domain';
 
 /** Words that only the app needs. The rest come from @frd/ui, so the app and the demo call things by the same name. */
 export interface Words {
+  choose: string; chooseHint: string; old: string; fresh: string; chosen: string; passwordErrors: Record<string, string>; changePassword: string;
   signIn: string; branch: string; branchHint: string; login: string; password: string; signOut: string; signInErrors: Record<string, string>; ended: string;
   title: Record<Role, string>; groups: Record<Role, { mine: string; others: string }>; closed: string; more: string;
   empty: Record<Role, string>; emptyOthers: string; emptyClosed: string; pick: string;
@@ -13,6 +14,7 @@ export interface Words {
   totals: string; day: string; offers: string; received: string; stopped: string; turned: string; open: string; download: string; downloadHint: string; readOnly: string; reader: Record<'offline' | 'live', string>; staged: string;
 }
 const en: Words = {
+  choose: 'Choose a new password', chooseHint: 'Twelve characters or more. A short sentence works well.', old: 'Password you signed in with', fresh: 'New password', chosen: 'Your new password is set. Sign in with it.', passwordErrors: { password_too_short: 'The new password needs at least twelve characters.', wrong_password: 'The first password is wrong.', same_password: 'Choose a password that is different from the old one.', offline: 'This needs a connection.', other: 'That did not work. Your password has not changed.' }, changePassword: 'Change password',
   signIn: 'Sign in', branch: 'Branch', branchHint: 'The short name of your branch, such as alexandria', login: 'Login', password: 'Password', signOut: 'Sign out',
   signInErrors: { sign_in_failed: 'The branch, the login or the password is wrong.', too_many_tries: 'Too many wrong passwords. Try again in 15 minutes.', offline: 'You are offline. Sign in when the connection is back.', other: 'Signing in did not work. Try again.' }, ended: 'You were signed out. Sign in to go on.',
   title: { donor: 'Your offers', dispatcher: 'Offers to decide', charity: 'Food on its way to you', volunteer: 'Runs', admin: 'All offers' },
@@ -27,6 +29,7 @@ const en: Words = {
   totals: 'The last 14 days', day: 'Day', offers: 'Offers', received: 'Received', stopped: 'Blocked by the rules', turned: 'Refused or ended', open: 'Still open', download: 'Download for a spreadsheet', downloadHint: 'One row for each item. No names.', readOnly: 'You can look at everything here. Decisions belong to the dispatchers.', reader: { offline: 'Messages are read by an offline keyword reader, not an AI model.', live: 'Messages are read by an AI model. It only drafts.' }, staged: 'Demo rules, not food-safety advice.',
 };
 const ar: Words = {
+  choose: 'اختر كلمة مرور جديدة', chooseHint: '١٢ حرفًا أو أكثر. جملة قصيرة اختيار جيد.', old: 'كلمة المرور التي دخلت بها', fresh: 'كلمة المرور الجديدة', chosen: 'تم تغيير كلمة المرور. سجّل الدخول بها.', passwordErrors: { password_too_short: 'كلمة المرور الجديدة تحتاج إلى ١٢ حرفًا على الأقل.', wrong_password: 'كلمة المرور الأولى غير صحيحة.', same_password: 'اختر كلمة مرور مختلفة عن القديمة.', offline: 'هذه الخطوة تحتاج إلى اتصال.', other: 'لم ينجح ذلك، ولم تتغير كلمة المرور.' }, changePassword: 'غيّر كلمة المرور',
   signIn: 'تسجيل الدخول', branch: 'الفرع', branchHint: 'الاسم المختصر لفرعك، مثل alexandria', login: 'اسم الدخول', password: 'كلمة المرور', signOut: 'خروج',
   signInErrors: { sign_in_failed: 'الفرع أو اسم الدخول أو كلمة المرور غير صحيح.', too_many_tries: 'محاولات خاطئة كثيرة. حاول بعد ١٥ دقيقة.', offline: 'لا يوجد اتصال. سجّل الدخول عند عودته.', other: 'لم ينجح تسجيل الدخول. حاول مرة أخرى.' }, ended: 'انتهت جلستك. سجّل الدخول للمتابعة.',
   title: { donor: 'عروضك', dispatcher: 'عروض تنتظر القرار', charity: 'طعام في طريقه إليكم', volunteer: 'الرحلات', admin: 'كل العروض' },

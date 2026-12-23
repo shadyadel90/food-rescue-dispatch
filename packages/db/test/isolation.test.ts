@@ -47,7 +47,9 @@ test('no service role can bypass row security or owns a table', async () => {
   const o = await db.owner.query("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tableowner IN ('frd_app','frd_rules','frd_ai')"); assert.equal(o.rowCount, 0);
 });
 test('people are anonymised, not deleted', async () => {
-  await withScope(db.app, a.scope, (c) => c.query('SELECT anonymize_person($1)', [a.donorPerson]));
+  await withScope(db.app, a.scope, (c) => c.query('SELECT anonymize_person($1)', [a.donorPerson])); // someone else, and not an admin: nothing happens
+  assert.notEqual((await db.owner.query('SELECT login FROM people WHERE id=$1', [a.donorPerson])).rows[0].login, null);
+  await withScope(db.app, { ...a.scope, userId: a.donorPerson }, (c) => c.query('SELECT anonymize_person($1)', [a.donorPerson]));
   const r = await withScope(db.app, a.scope, (c) => c.query('SELECT login, display_name, phone_e164, password_hash FROM people WHERE id=$1', [a.donorPerson]));
   assert.deepEqual(r.rows[0], { login: null, display_name: 'Removed person', phone_e164: null, password_hash: null });
   await assert.rejects(withScope(db.app, a.scope, (c) => c.query('DELETE FROM people WHERE id=$1', [a.donorPerson])), /permission denied/);

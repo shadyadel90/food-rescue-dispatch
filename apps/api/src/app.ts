@@ -5,8 +5,9 @@ import { canSee, packForCountry, type Offer, type Role } from '@frd/domain';
 import { missingMigrations, withScope, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log } from '@frd/platform';
 import { NOBODY, OfferService, PgQuotaStore, type Extractor, type Person, type Pools } from './service.ts';
+import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
-import { isCommand, isUuid, parseBranchSession, parseCommand, parseOffer, parseSession } from './validate.ts';
+import { isCommand, isPath, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
@@ -20,16 +21,17 @@ export function createApp(o: AppOptions): App {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true), log = o.log ?? (() => {});
   const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret);
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
+  const admin = new AdminService(o.pools.app, hasher, now);
   const offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor });
 
   /** The token says who and where. The role and the branch are read from the database on every request. */
-  async function person(req: IncomingMessage): Promise<Person & { name: string }> {
+  async function person(req: IncomingMessage): Promise<Person & { name: string; mustChange: boolean }> {
     const t = tokens.verify((req.headers.authorization ?? '').replace(/^Bearer /, ''));
     if (!t) throw new HttpError(401, 'sign_in_needed');
     const wide = { tenantId: t['tenantId']!, regionId: t['regionId']!, countryCode: t['countryCode']!, orgPath: t['orgPath']!, userId: t['userId']! };
-    const p = await withScope(o.pools.app, wide, async (c) => (await c.query<{ role: Role; org_path: string; display_name: string }>('SELECT role, org_path::text, display_name FROM people WHERE id = $1 AND anonymized_at IS NULL', [wide.userId])).rows[0]);
+    const p = await withScope(o.pools.app, wide, async (c) => (await c.query<{ role: Role; org_path: string; display_name: string; must_change: boolean }>('SELECT role, org_path::text, display_name, must_change FROM people WHERE id = $1 AND anonymized_at IS NULL AND closed_at IS NULL AND session_no::text = $2', [wide.userId, t['session'] ?? ''])).rows[0]);
     if (!p) throw new HttpError(401, 'sign_in_needed');
-    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, name: p.display_name };
+    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, name: p.display_name, mustChange: p.must_change };
   }
   /** Ten wrong passwords for one login, then a wait. Held in memory, so each process counts for itself. */
   const misses = new Map<string, { n: number; until: number }>(), LIMIT = 10, WAIT = 15 * 60_000;
@@ -41,7 +43,7 @@ export function createApp(o: AppOptions): App {
     const key = `${s.tenantId} ${s.login}`, seen = misses.get(key);
     if (seen && seen.until > now() && seen.n >= LIMIT) throw new HttpError(429, 'too_many_tries');
     const root = s.countryCode.toLowerCase();
-    const p = await withScope(o.pools.app, { ...s, orgPath: root, userId: NOBODY }, async (c) => (await c.query<{ id: string; org_path: string; password_hash: string | null }>('SELECT id, org_path::text, password_hash FROM people WHERE login = $1', [s.login])).rows[0]);
+    const p = await withScope(o.pools.app, { ...s, orgPath: root, userId: NOBODY }, async (c) => (await c.query<{ id: string; org_path: string; password_hash: string | null; session_no: number }>('SELECT id, org_path::text, password_hash, session_no FROM people WHERE login = $1 AND closed_at IS NULL', [s.login])).rows[0]);
     // An unknown login still costs one hash, so the answer time does not reveal it.
     const ok = p?.password_hash ? await hasher.verify(p.password_hash, s.password) : (await hasher.hash(s.password), false);
     if (!p || !ok) {
@@ -50,11 +52,11 @@ export function createApp(o: AppOptions): App {
       throw new HttpError(401, 'sign_in_failed');
     }
     misses.delete(key);
-    return { token: tokens.sign({ userId: p.id, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: p.org_path }, 8 * 3600) };
+    return { token: tokens.sign({ userId: p.id, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: p.org_path, session: String(p.session_no) }, 8 * 3600) };
   }
 
   async function route(req: IncomingMessage, seen: Seen): Promise<[number, unknown]> {
-    const { pathname, searchParams: q } = new URL(req.url ?? '/', 'http://localhost'), parts = pathname.split('/').filter(Boolean), at = `${req.method} /${parts.map((p, i) => (parts[1] === 'offers' && i === 2 ? ':id' : p)).join('/')}`;
+    const { pathname, searchParams: q } = new URL(req.url ?? '/', 'http://localhost'), parts = pathname.split('/').filter(Boolean), at = `${req.method} /${parts.map((p, i) => ((parts[1] === 'offers' && i === 2) || (parts[1] === 'admin' && i === 3) ? ':id' : p)).join('/')}`;
     if (at === 'GET /healthz') { seen.route = at; return [200, { ok: true }]; }
     if (at === 'GET /readyz') { seen.route = at; return ready(); }
     const file = req.method === 'GET' ? o.web?.get(pathname) : undefined;
@@ -64,8 +66,17 @@ export function createApp(o: AppOptions): App {
     seen.who = who;
     if (parts[1] === 'offers' && isUuid(parts[2] ?? '')) seen.offer = parts[2]!;
     if (ROUTES.has(at)) seen.route = at;
+    if (who.mustChange && at !== 'GET /v1/me' && at !== 'POST /v1/me/password') throw new HttpError(403, 'password_change_needed');
+    if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, req);
     switch (at) {
-      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, now: new Date(now()).toISOString(), place: await offers.place(who), reader: simulated() ? 'offline' : 'live' }];
+      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), reader: simulated() ? 'offline' : 'live' }];
+      case 'POST /v1/me/password': {
+        const p = parseOwnPassword(await json(req));
+        if (!p) throw new HttpError(400, 'password_too_short');
+        const r = await admin.ownPassword(who, p.old, p.fresh);
+        if (r !== 'ok') throw new HttpError(409, r);
+        return [200, { ok: true }]; // the sessions from before have ended, so the person signs in again
+      }
       case 'GET /v1/offers': {
         const before = q.get('before');
         if (before !== null && !/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z_[0-9a-f-]{36}$/.test(before)) throw new HttpError(400, 'not_valid');
@@ -133,6 +144,26 @@ export function createApp(o: AppOptions): App {
       return missing.length === 0 ? [200, { ready: true }] : [503, { ready: false, reason: 'migrations_missing', missing: missing.length }];
     } catch (error) { log('not ready', { error }); return [503, { ready: false, reason: 'database' }]; }
   }
+  /** Everything an admin manages. The role is checked here, and again by row security as each query runs. */
+  async function adminRoute(at: string, id: string, who: Person, req: IncomingMessage): Promise<[number, unknown]> {
+    if (!ROUTES.has(at)) throw new HttpError(404, 'not_found');
+    if (who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
+    const need = <T>(x: T | null): T => { if (x === null) throw new HttpError(400, 'not_valid'); return x; }, found = (ok: boolean): [number, unknown] => { if (!ok) throw new HttpError(404, 'not_found'); return [200, { ok }]; };
+    if (at.includes('/people/:id') && !isUuid(id)) throw new HttpError(404, 'not_found');
+    if (at.includes('/branches/:id') && !isPath(id)) throw new HttpError(404, 'not_found');
+    try {
+      switch (at) {
+        case 'GET /v1/admin/people': return [200, { people: await admin.people(who) }];
+        case 'POST /v1/admin/people': return [201, await admin.addPerson(who, need(parsePerson(await json(req))))];
+        case 'PATCH /v1/admin/people/:id': return found(await admin.changePerson(who, id, need(parsePersonChange(await json(req)))));
+        case 'POST /v1/admin/people/:id/password': { const password = await admin.newPassword(who, id); if (!password) throw new HttpError(404, 'not_found'); return [200, { password }]; }
+        case 'GET /v1/admin/branches': return [200, { branches: await admin.branches(who) }];
+        case 'POST /v1/admin/branches': return [201, { path: await admin.addBranch(who, need(parseBranch(await json(req)))) }];
+        case 'PATCH /v1/admin/branches/:id': return found(await admin.changeBranch(who, id, need(parseBranchChange(await json(req)))));
+        default: return [200, { entries: await admin.log(who) }];
+      }
+    } catch (e) { const word = adminRefusal(e); if (word) throw new HttpError(word === 'not_valid' ? 400 : 409, word); throw e; }
+  }
   /** Row security already hides other scopes. "Not yours" and "does not exist" get the same answer. */
   async function mine(who: Person, id: string, toSee = true): Promise<Offer> {
     const offer = isUuid(id) ? await offers.get(who, id) : null;
@@ -155,7 +186,7 @@ export function createApp(o: AppOptions): App {
 }
 /** The page may load its own files, talk to its own server, and nothing else. */
 const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'GET /v1/offers', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** The code hash is never sent out, not even to the volunteer. */
 function view(o: Offer) { const { handover, ...rest } = o; return { ...rest, handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }
 function send(res: ServerResponse, status: number, body: unknown): void {

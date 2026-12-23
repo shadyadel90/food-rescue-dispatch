@@ -136,3 +136,23 @@ test('every role passes the accessibility scan, in light and dark, on both scree
     await p.locator('.slip').first().click(); await p.waitForSelector('#picked'); await fits(p, role); await scan(p, role);
   }
 });
+test('an admin adds a volunteer, who chooses a password and then sees the runs, and closes the account again', async () => {
+  const boss = await signIn('london', 'admin-gb', { lang: 'en' }), { p } = boss; await p.click('.tabs a[href="#people"]'); await act(p, 'admin-new'); await scan(p, 'add a person');
+  await p.fill('#p-name', 'Invented <b>Rider</b>'); await p.fill('#p-login', 'donor-gb'); await p.click('#person button'); await p.waitForSelector('text=Someone already has this login.'); assert.equal(await p.locator('.secret').count(), 0); assert.equal(await p.inputValue('#p-name'), 'Invented <b>Rider</b>', 'what was typed stays');
+  await p.fill('#p-login', 'Rider'); await p.click('#person button'); const first = (await p.textContent('.secret output'))!; assert.match(first, /^[a-z2-9-]{14}$/); await heading(p, /Invented <b>Rider<\/b>/); await scan(p, 'a new password');
+  const rider = await open({ phone: true }), q = rider.p, enter = async (password: string) => { await q.fill('#branch', 'london'); await q.fill('#login', 'rider'); await q.fill('#password', password); await q.click('#sign button'); };
+  await enter(first); await q.waitForSelector('#own'); await fits(q, 'the password form'); await scan(q, 'choose a password'); await q.fill('#old', first); await q.fill('#fresh', 'short'); await q.click('#own button'); await q.waitForSelector('text=at least twelve characters');
+  await q.fill('#old', first); await q.fill('#fresh', 'bread before seven'); await q.click('#own button'); await q.waitForSelector('text=Your new password is set.'); await enter('bread before seven'); await q.waitForSelector('.app'); assert.equal(await q.locator('.tabs').count(), 0);
+  await p.click('.tabs a[href="#branches"]'); await p.click('.tabs a[href="#people"]'); await p.waitForSelector('.manage'); assert.equal(await p.locator('.secret').count(), 0, 'a password is shown once');
+  await p.click('.slip:has-text("Rider")'); await act(p, 'admin-ask'); await act(p, 'admin-close'); await p.waitForSelector('[data-act="admin-open"]'); await q.reload(); await q.waitForSelector('text=You were signed out.');
+  await p.click('.tabs a[href="#changes"]'); await p.waitForSelector('text=Closed an account'); await scan(p, 'changes'); assert.deepEqual([...boss.faults, ...rider.faults], []);
+});
+test('an admin adds a branch and corrects it, in Arabic and on a phone', async () => {
+  const s = await signIn('alexandria', 'admin-eg', { lang: 'ar', phone: true }), { p } = s; await p.click('.tabs a[href="#branches"]'); await act(p, 'admin-new'); await fits(p, 'add a branch'); await scan(p, 'add a branch');
+  const fill = async () => { for (const [k, v] of [['b-code', 'mandara'], ['d-name', 'فرن مخترع'], ['d-lat', '31.28'], ['d-lng', '30.01'], ['r-name', 'جمعية مخترعة'], ['r-lat', '31.27'], ['r-lng', '30.0']] as const) await p.fill(`#${k}`, v); };
+  await p.click('#branch button'); await p.waitForSelector('.error'); await fill(); await p.click('#branch button'); await p.waitForSelector('.ok'); await heading(p, /mandara/);
+  await p.fill('#r-closes', '18:30'); await Promise.all([p.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok()), p.click('#branch button')]); assert.equal((await db.owner.query("SELECT to_char(closes_local, 'HH24:MI') AS at FROM parties WHERE name = 'جمعية مخترعة'")).rows[0].at, '18:30'); assert.deepEqual(s.faults, []);
+});
+test('nobody else sees the admin pages, even with the address', async () => {
+  const { p } = await signIn('london', 'dispatcher-gb'); await p.goto(`${base}/#people`); await p.reload(); await p.waitForSelector('.app'); assert.equal(await p.locator('.tabs, .manage').count(), 0);
+});

@@ -47,6 +47,12 @@ Every answer has an `x-trace-id` header. Search the log for it. A person who rep
 | `pg_config ENOENT`, or `initdb` not found | Postgres server programs are missing | Install Postgres 16, or set `PG_BIN` |
 | Browser tests cannot start | No Chromium | Set `CHROMIUM_PATH` |
 
+## Let someone in, or shut them out
+
+Sign in as an admin and open **People**. Add the person, then give them the password yourself: it is shown once. They choose their own at the first sign-in. **Close the account** signs them out at once and keeps their name on past approvals.
+
+If no admin can sign in, only the owner's database login can help. Set `closed_at` to null for one admin and give them a hash made with `PasswordHasher` from `packages/platform`.
+
 ## Check the audit trail
 
 ```sh
