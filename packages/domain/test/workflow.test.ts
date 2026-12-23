@@ -72,6 +72,13 @@ test('mould found at the door blocks the pickup even with the right code', () =>
   const o = fail(claimed(), { type: 'handover', code: '4271', counts: { l1: 38 }, spoilage: ['mould'], packagingDamaged: false }, volunteer, 'rules_not_allow');
   assert.equal(o.status, 'BLOCKED');
 });
+test('damage at the door stops the pickup even when another line of the offer is still fine', () => {
+  const lines = [goodLine(), goodLine({ lineId: 'l2' })];
+  let o = must(must(fresh(), { type: 'recordExtraction', lines, warnings: [], questions: 0 }, model), { type: 'confirmFacts', lines }, donor);
+  o = must(must(must(o, { type: 'approve' }, dispatcher), { type: 'charityRespond', answer: 'accept_part', quantities: { l1: 10 } }, charity), { type: 'claim', codeHash: 'h' }, volunteer);
+  o = fail(o, { type: 'handover', code: '4271', counts: { l1: 10 }, spoilage: [], packagingDamaged: true }, volunteer, 'rules_not_allow');
+  assert.equal(o.status, 'IN_REVIEW'); assert.equal(o.approval, null); assert.equal(o.handover!.at, null);
+});
 test('a count above what was approved is refused', () => { fail(claimed(), { type: 'handover', code: '4271', counts: { l1: 90 }, spoilage: [], packagingDamaged: false }, volunteer, 'count_not_valid'); });
 test('partial acceptance caps the count', () => {
   let o = must(reviewed(), { type: 'approve' }, dispatcher);
