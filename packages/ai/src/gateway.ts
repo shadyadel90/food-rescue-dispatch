@@ -5,7 +5,7 @@ import { scanForInstructions } from './injection.ts';
 import { costMicroUsd, type QuotaStore } from './meter.ts';
 import { buildPrompt, PROMPT_VERSION } from './prompt.ts';
 import { EXTRACTION_SCHEMA, validate } from './schema.ts';
-import { ProviderError, type ExtractionInput, type Provider, type ProviderReply, type ProviderRequest, type Scope, type Trace, type TraceStage, type TraceStep } from './types.ts';
+import { ProviderError, type ExtractionInput, type Provider, type ProviderFailure, type ProviderReply, type ProviderRequest, type Scope, type Trace, type TraceStage, type TraceStep } from './types.ts';
 
 export interface GatewayOptions {
   /** Tried in order. */
@@ -20,6 +20,9 @@ export type ExtractResult =
   | { ok: true; extraction: Extraction; unsupported: Unsupported[]; provider: Extract<Actor, { kind: 'model' }>; trace: Trace }
   | { ok: false; reason: 'quota_exceeded' | 'all_providers_failed'; trace: Trace };
 
+/** Failures that say the provider is down. A refusal or a cut-off answer is about one message, and must not switch the provider off for everyone. */
+const OUTAGE: readonly ProviderFailure[] = ['timeout', 'network', 'http'];
+
 /** The only way to reach a model. It returns observations or a failure. It holds no reference to rules, offers or commands. */
 export class Gateway {
   readonly #o: Required<Omit<GatewayOptions, 'cache'>> & { cache: ExtractionCache | null };
@@ -31,8 +34,9 @@ export class Gateway {
   }
   get providerIds(): string[] { return this.#o.providers.map((p) => p.id); }
 
-  async extract(input: ExtractionInput, scope: Scope): Promise<ExtractResult> {
-    const { quota, cache, clock, providers } = this.#o;
+  /** One gateway should serve every request, since the cache and the breakers live in it. Pass a quota store when it differs by request. */
+  async extract(input: ExtractionInput, scope: Scope, quota: QuotaStore = this.#o.quota): Promise<ExtractResult> {
+    const { cache, clock, providers } = this.#o;
     const steps: TraceStep[] = [];
     const add = (stage: TraceStage, code: string, status: TraceStep['status'] = 'ok', params: TraceStep['params'] = {}, more: Partial<TraceStep> = {}) => { steps.push({ stage, code, status, params, ...more }); };
     const trace = (): Trace => {
@@ -58,10 +62,9 @@ export class Gateway {
 
     const key = cache ? await cacheKey(scope, input, PROMPT_VERSION) : '';
     const hit = cache?.get(key);
-    if (hit) { add('cache', 'cache_hit'); return finish(hit, { kind: 'model', provider: 'cache', model: PROMPT_VERSION }); }
+    if (hit) { add('cache', 'cache_hit', 'ok', {}, hit.by); return finish(hit.extraction, { kind: 'model', provider: hit.by.provider, model: hit.by.model }); }
 
     const prompt = buildPrompt(input);
-    const limits = await quota.limits(scope.tenantId);
     for (const [i, p] of providers.entries()) {
       const breaker = this.#breakers.get(p.id)!;
       const who = { provider: p.id, model: p.model, mode: p.mode };
@@ -71,37 +74,37 @@ export class Gateway {
       for (let attempt = 0; attempt < 2; attempt++) {
         // Four characters is a low count for a token in Arabic, so two are used for the worst case.
         const worstCase = costMicroUsd({ inputTokens: Math.ceil((prompt.system.length + prompt.user.length) / 2), outputTokens: this.#o.maxOutputTokens }, p.price);
-        const used = await quota.usage(scope.tenantId, day);
-        if (used.calls >= limits.maxCallsPerDay || used.microUsd + worstCase > limits.maxMicroUsdPerDay) {
-          add('quota', 'quota_exceeded', 'fail', { calls: used.calls, microUsd: used.microUsd });
+        const booked = await quota.book(scope.tenantId, day, worstCase);
+        if (!booked.ok) {
+          add('quota', 'quota_exceeded', 'fail', { calls: booked.used.calls, microUsd: booked.used.microUsd });
           return { ok: false, reason: 'quota_exceeded', trace: trace() };
         }
-        if (i === 0 && attempt === 0) add('quota', 'within_quota', 'ok', { callsLeft: limits.maxCallsPerDay - used.calls });
+        if (i === 0 && attempt === 0) add('quota', 'within_quota', 'ok', { callsLeft: booked.limits.maxCallsPerDay - booked.used.calls });
 
         const started = clock();
         let reply: ProviderReply;
         try {
           reply = await this.#call(p, { ...prompt, schema: EXTRACTION_SCHEMA, maxOutputTokens: this.#o.maxOutputTokens, repair, input });
         } catch (e) {
-          breaker.failed(clock());
-          await quota.add(scope.tenantId, day, 0);
-          add('provider', 'provider_failed', 'fail', { reason: e instanceof ProviderError ? e.reason : 'network' }, who);
+          const reason = e instanceof ProviderError ? e.reason : 'network';
+          if (OUTAGE.includes(reason)) breaker.failed(clock());
+          await booked.settle(0);
+          add('provider', 'provider_failed', 'fail', { reason }, who);
           break;
         }
         const cost = costMicroUsd(reply, p.price);
-        await quota.add(scope.tenantId, day, cost);
+        await booked.settle(cost);
         add('provider', repair ? 'repair_answered' : 'provider_answered', 'ok', {}, { ...who, inputTokens: reply.inputTokens, outputTokens: reply.outputTokens, costMicroUsd: cost, ms: clock() - started });
 
         const { value, problems } = parse(reply.text);
         if (value) {
           breaker.succeeded();
           add('schema', 'schema_valid');
-          cache?.set(key, value);
+          cache?.set(key, { extraction: value, by: who });
           return finish(value, { kind: 'model', provider: p.id, model: p.model });
         }
         add('schema', 'schema_invalid', 'warn', { count: problems.length, first: problems[0]! });
         if (attempt === 0) { repair = { previous: reply.text.slice(0, 20_000), problems }; add('schema', 'repair_requested', 'warn'); }
-        else breaker.failed(clock());
       }
       if (i < providers.length - 1) add('provider', 'failover', 'warn', { to: providers[i + 1]!.id });
     }

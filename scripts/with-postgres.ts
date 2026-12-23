@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { chmodSync, chownSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,10 @@ import { join } from 'node:path';
 const [cmd, ...args] = process.argv.slice(2);
 if (!cmd) { console.error('Usage: node scripts/with-postgres.ts <command> [args]'); process.exit(2); }
 const freePort = () => new Promise<number>((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = (s.address() as { port: number }).port; s.close(() => ok(p)); }); });
-const run = (url: string) => new Promise<number>((ok) => spawn(cmd, args, { stdio: 'inherit', env: { ...process.env, FRD_ADMIN_DATABASE_URL: url } }).on('exit', (c) => ok(c ?? 1)));
+let child: ChildProcess | null = null;
+const run = (url: string) => new Promise<number>((ok) => { child = spawn(cmd, args, { stdio: 'inherit', env: { ...process.env, FRD_ADMIN_DATABASE_URL: url } }).on('exit', (c) => ok(c ?? 1)); });
+// Pass Ctrl+C on and outlive the command, so that the database below is stopped and deleted.
+for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => { child?.kill(s); });
 
 if (process.env['FRD_ADMIN_DATABASE_URL']) process.exit(await run(process.env['FRD_ADMIN_DATABASE_URL']));
 

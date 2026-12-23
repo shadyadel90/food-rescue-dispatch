@@ -1,30 +1,38 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
-import type { ExtractResult, ExtractionInput, QuotaStore, Scope } from '@frd/ai';
-import { applyCommand, createOffer, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
+import { fits, type Booking, type ExtractResult, type ExtractionInput, type QuotaStore, type QuotaUsage, type Scope } from '@frd/ai';
+import { applyCommand, COUNTRY_PROFILES, createOffer, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
 export interface Pools { app: Pool; rules: Pool; ai: Pool }
 export interface Person { scope: DbScope; role: Role }
-export type Extractor = { extract(i: ExtractionInput, s: Scope): Promise<ExtractResult> };
+export type Extractor = { extract(i: ExtractionInput, s: Scope, q: QuotaStore): Promise<ExtractResult> };
 const scopeValues = (s: DbScope) => [s.tenantId, s.regionId, s.countryCode];
 
 /** Counts the day's calls and spend from the cost rows, so the cap survives a restart. */
 export class PgQuotaStore implements QuotaStore {
   readonly #pool: Pool; readonly #scope: DbScope; readonly #limits; readonly #simulated: () => boolean;
   constructor(pool: Pool, scope: DbScope, limits: { maxCallsPerDay: number; maxMicroUsdPerDay: number }, simulated: () => boolean) { this.#pool = pool; this.#scope = scope; this.#limits = limits; this.#simulated = simulated; }
-  async limits() { return this.#limits; }
-  async usage(_tenant: string, day: string) { const r = await withScope(this.#pool, this.#scope, (c) => c.query<{ calls: number; micro: string }>('SELECT count(*)::int AS calls, coalesce(sum(micro_usd), 0)::text AS micro FROM llm_costs WHERE day = $1', [day])); return { calls: r.rows[0]!.calls, microUsd: Number(r.rows[0]!.micro) }; }
-  async add(_tenant: string, day: string, microUsd: number) { await withScope(this.#pool, this.#scope, (c) => c.query('INSERT INTO llm_costs (tenant_id, region_id, country_code, day, micro_usd, simulated) VALUES ($1,$2,$3,$4,$5,$6)', [...scopeValues(this.#scope), day, microUsd, this.#simulated()])); }
+  async usage(_tenant: string, day: string) { return withScope(this.#pool, this.#scope, (c) => this.#sum(c, day)); }
+  async #sum(c: Client, day: string): Promise<QuotaUsage> { const r = await c.query<{ calls: number; micro: string }>('SELECT count(*)::int AS calls, coalesce(sum(micro_usd), 0)::text AS micro FROM llm_costs WHERE day = $1', [day]); return { calls: r.rows[0]!.calls, microUsd: Number(r.rows[0]!.micro) }; }
+  /** The lock makes bookings of one tenant and region take turns. It is held for two short queries, never during a call. */
+  book(_tenant: string, day: string, worst: number): Promise<Booking> {
+    return withScope(this.#pool, this.#scope, async (c) => {
+      await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`quota|${this.#scope.tenantId}|${this.#scope.regionId}|${day}`]);
+      const used = await this.#sum(c, day), ok = fits(used, this.#limits, worst);
+      const id = ok ? (await c.query<{ id: string }>('INSERT INTO llm_costs (tenant_id, region_id, country_code, day, micro_usd, simulated) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [...scopeValues(this.#scope), day, worst, this.#simulated()])).rows[0]!.id : null;
+      return { ok, used, limits: this.#limits, settle: async (cost) => { await withScope(this.#pool, this.#scope, (x) => x.query('UPDATE llm_costs SET micro_usd = $2 WHERE id = $1', [id, cost])); } };
+    });
+  }
 }
 
 interface Site { time_zone: string; donor: { id: string; lat: number; lng: number }; receiver: { id: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
-  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #extractor: (s: DbScope) => Extractor;
-  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; extractor: (s: DbScope) => Extractor }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#extractor = o.extractor; }
+  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore;
+  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
 
   async get(who: Person, id: string): Promise<Offer | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1', [id])).rows[0]?.state ?? null); }
 
@@ -40,7 +48,7 @@ export class OfferService {
     if (!first.created || !first.offer) return { ...first, trace: null };
 
     const id = first.offer.id;
-    const r = await this.#extractor(s).extract({ message: input.message, photos: input.photos, locale: s.countryCode === 'EG' ? 'ar-EG' : 'en' }, s);
+    const r = await this.#gateway.extract({ message: input.message, photos: input.photos, locale: COUNTRY_PROFILES[s.countryCode]!.defaultLocale }, s, this.#quotaFor(s));
     await withScope(this.#p.ai, s, (c) => c.query('INSERT INTO extractions (offer_id, tenant_id, region_id, country_code, mode, prompt_version, extraction, trace) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [id, ...scopeValues(s), r.trace.mode, r.trace.promptVersion, r.ok ? r.extraction : null, r.trace]));
     if (!r.ok) return { created: true, offer: (await this.#run(s, id, { type: 'extractionFailed', reason: r.reason }, { kind: 'system', name: 'intake' }))!.offer, trace: r.trace };
     if (r.extraction.intent === 'not_offer') { await this.#run(s, id, { type: 'expire' }, { kind: 'system', name: 'intake' }); return { created: true, offer: null, trace: r.trace }; }

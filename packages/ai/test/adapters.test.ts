@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ProviderError, EXTRACTION_SCHEMA, buildPrompt } from '../src/index.ts';
-import { AnthropicProvider, OpenAICompatibleProvider, gatewayFromEnv } from '../src/node.ts';
+import { AnthropicProvider, OpenAICompatibleProvider, gatewayFromEnv, limitsFromEnv } from '../src/node.ts';
 
 // Hand-written HTTP answers in each provider's documented shape. No live call is made in this file.
 const KEY = 'test-key-not-real';
@@ -49,6 +49,11 @@ test('environment: no key means the offline mock, a key puts live providers firs
   assert.deepEqual(gatewayFromEnv(both).providerIds, ['anthropic', 'openai-compatible']);
   assert.throws(() => gatewayFromEnv({ FRD_OPENAI_COMPAT_API_KEY: KEY }), /FRD_OPENAI_COMPAT_BASE_URL/);
   assert.throws(() => gatewayFromEnv({ ANTHROPIC_API_KEY: KEY, FRD_ANTHROPIC_MODEL: 'unlisted' }), /price/i);
+});
+test('daily limits come from the environment, and a limit that is not a number is refused', () => {
+  assert.deepEqual(limitsFromEnv({}), { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 });
+  assert.deepEqual(limitsFromEnv({ FRD_MAX_CALLS_PER_DAY: '5', FRD_MAX_MICRO_USD_PER_DAY: '' }), { maxCallsPerDay: 5, maxMicroUsdPerDay: 1_000_000 });
+  assert.throws(() => limitsFromEnv({ FRD_MAX_CALLS_PER_DAY: 'many' }), /whole number/);
 });
 test('a live gateway does not quietly fall back to the mock', async () => {
   const g = gatewayFromEnv({ ANTHROPIC_API_KEY: KEY }, { fetch: reply(500, { type: 'error', error: { type: 'api_error', message: 'x' } }).fetch });

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-23T12:47:37.198Z",
+ "generatedAt": "2026-12-23T17:33:45.423Z",
  "reader": {
   "mode": "mock",
   "providers": [
@@ -8,6 +8,7 @@
   "note": "Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy."
  },
  "cases": 48,
+ "unread": 0,
  "dev": 13,
  "holdout": 35,
  "metrics": {

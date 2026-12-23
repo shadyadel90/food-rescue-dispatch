@@ -8,13 +8,14 @@ export async function cacheKey(s: Scope, i: ExtractionInput, promptVersion: stri
   const hash = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-export interface ExtractionCache { get(key: string): Extraction | undefined; set(key: string, value: Extraction): void }
+export interface CachedReading { extraction: Extraction; by: { provider: string; model: string; mode: 'mock' | 'live' } }
+export interface ExtractionCache { get(key: string): CachedReading | undefined; set(key: string, value: CachedReading): void }
 export class MemoryCache implements ExtractionCache {
-  readonly #m = new Map<string, Extraction>();
+  readonly #m = new Map<string, CachedReading>();
   readonly #max: number;
   constructor(max = 500) { this.#max = max; }
   get(k: string) { const v = this.#m.get(k); return v && structuredClone(v); }
-  set(k: string, v: Extraction) {
+  set(k: string, v: CachedReading) {
     if (this.#m.size >= this.#max) this.#m.delete(this.#m.keys().next().value!);
     this.#m.set(k, structuredClone(v));
   }
