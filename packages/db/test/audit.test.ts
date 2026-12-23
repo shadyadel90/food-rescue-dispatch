@@ -42,6 +42,8 @@ test('the check finds a changed, a removed and a cut-off entry', async () => {
   assert.equal((await tamper("DELETE FROM audit_log WHERE tenant_id = $1 AND seq = 4")).problem, 'the newest entry is missing');
   assert.deepEqual(await tamper(`UPDATE audit_log SET delta = '{"factsVersion": 9}' WHERE tenant_id = $1 AND seq = 2`), { seq: '2', problem: 'was changed' });
   assert.deepEqual(await tamper('DELETE FROM audit_log WHERE tenant_id = $1 AND seq = 2'), { seq: '3', problem: 'an entry before this one is missing' });
+  const t = (await seed(db)).scope; await event(t, await newOffer(db, t), 1, 'dispatch_approved', {}); await db.owner.query('DELETE FROM audit_heads WHERE tenant_id = $1', [t.tenantId]);
+  assert.equal((await check(t))[0].problem, 'the record of the newest entry is missing');
 });
 test('a new version of the rules is written once', async () => {
   const s = (await seed(db)).scope; for (const v of [1, 1]) await addResult(db, s, await newOffer(db, s), v, 'HOLD', [LINE]);

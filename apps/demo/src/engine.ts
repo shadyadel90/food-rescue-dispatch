@@ -1,6 +1,6 @@
 import { Gateway, MemoryQuotaStore, MockProvider, type MockFault, type Trace } from '@frd/ai';
 import {
-  applyCommand, COUNTRY_PROFILES, createOffer, localParts, nextQuestions, planRun, reconcile, zonedToUtc,
+  applyCommand, COUNTRY_PROFILES, createOffer, localParts, needsColleague, nextQuestions, planRun, reconcile, zonedToUtc,
   type Actor, type Command, type CommandContext, type CommandResult, type Extraction, type LineFacts, type Offer, type PhotoObservation, type Point, type Question, type Role, type Spoilage,
 } from '@frd/domain';
 
@@ -110,8 +110,8 @@ export class DemoRun {
     const me = people(this.place.key, role);
     return this.#apply(cmd, { kind: 'human', userId: cmd.type === 'approve' && this.needsColleague ? `${me}-2` : me, role });
   }
-  /** The dispatcher who stated the facts may not approve them, so the demo hands the approval to a second one. */
-  get needsColleague(): boolean { return this.offer?.confirmedBy?.userId === people(this.place.key, 'dispatcher'); }
+  /** The dispatcher who stated or settled something may not approve them, so the demo hands the approval to a second one. */
+  get needsColleague(): boolean { return this.offer !== null && needsColleague(this.offer, people(this.place.key, 'dispatcher')); }
   claim(): CommandResult { this.code = newCode(); this.door = { torn: null, spoil: null, counts: {} }; const r = this.act({ type: 'claim', codeHash: 'kept in this page' }, 'volunteer'); return r; }
   reissue(): CommandResult { this.code = newCode(); return this.act({ type: 'reissueCode', codeHash: 'kept in this page' }, 'dispatcher'); }
   handover(code: string, counts: Record<string, number>, spoilage: Spoilage[], packagingDamaged: boolean): CommandResult { return this.act({ type: 'handover', code, counts, spoilage, packagingDamaged }, 'volunteer'); }

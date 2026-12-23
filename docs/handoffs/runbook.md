@@ -37,7 +37,7 @@ Every answer has an `x-trace-id` header. Search the log for it. A person who rep
 | `/readyz` says `migrations_missing` | The API is newer than its database | Run `setup.ts` again, or `npm run up` |
 | `/readyz` says `database` | Postgres does not answer, or the login is wrong | Look for `not ready` in the log |
 | `handover_locked` | Five wrong codes | A dispatcher sends a new code, after checking who is at the door |
-| `same_person` on approval | This dispatcher stated the facts or recorded the check | A colleague approves |
+| `same_person` on approval | This dispatcher stated the facts, or settled a warning or a check | A colleague approves |
 | `already_claimed` | Another volunteer took the run first | Pick another. It comes back after 90 minutes if nobody picks it up |
 | `rules_not_allow` on approval | The answer changed since the check, often because of the time | Read the new reason. There is no way round it |
 | No rows, or `violates row-level security policy` | No scope was set for the transaction | Use the client in `packages/db`, never a bare connection |
@@ -48,7 +48,8 @@ Every answer has an `x-trace-id` header. Search the log for it. A person who rep
 ## Check the audit trail
 
 ```sh
-FRD_ADMIN_DATABASE_URL=... npm run audit:check -- <tenant id>
+docker compose exec api node apps/api/src/audit-check.ts <tenant id>   # in containers
+FRD_DATABASE_URL=... npm run audit:check -- <tenant id>                # anywhere else, with the password of the service logins
 ```
 
 It exits with 1 and names the first entry that was changed or is missing. Keep the line it prints somewhere outside the database: it is what would show a chain that someone rebuilt.

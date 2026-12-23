@@ -117,7 +117,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
     }
     case 'extractionFailed':
       o.status = 'NEEDS_INFO';
-      return done('extraction_failed', { reason: cmd.reason });
+      return done('extraction_failed', { reason: cmd.reason, failure: cmd.reason });
     case 'confirmFacts': {
       const delta = factsDelta(o.confirmedBy ? o.lines : o.draftLines, cmd.lines);
       o.lines = structuredClone(cmd.lines);
@@ -128,13 +128,16 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
         const changed = softened(o.draftLines.find((d) => d.lineId === l.lineId), l, o.countryCode);
         if (changed) addWarning(o, 'safety_fact_changed', l.lineId, { field: changed }, 'system');
       }
+      // A line that was left out, or came back under another name, is a changed fact too.
+      const dropped = kind === 'dispatcher' ? undefined : o.draftLines.filter((d) => !o.lines.some((l) => l.lineId === d.lineId)).map((d) => softened(d, null, o.countryCode)).find((x) => x !== null);
+      if (dropped) addWarning(o, 'safety_fact_changed', null, { field: dropped }, 'system');
       check();
       return done('facts_confirmed', { factsVersion: o.factsVersion, decision: o.ruleReport!.decision, ...delta }, o.draftedBy !== null);
     }
     case 'raiseWarning':
       addWarning(o, cmd.code, cmd.lineId, cmd.params, actor.kind);
       if (o.confirmedBy) check();
-      return done('warning_raised', { code: cmd.code });
+      return done('warning_raised', { code: cmd.code, warning: cmd.code });
     case 'resolveWarning': {
       const w = o.warnings.find((x) => x.id === cmd.warningId && x.resolvedBy === null);
       if (!w) return refuse('warning_not_found');
@@ -148,10 +151,10 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       }
       w.resolvedBy = userId; w.finding = cmd.finding ?? 'corrected';
       if (o.confirmedBy) check();
-      return done('warning_resolved', { code: w.code, finding: w.finding });
+      return done('warning_resolved', { code: w.code, warning: w.code, finding: w.finding });
     }
     case 'approve': {
-      if (o.confirmedBy?.userId === userId) return refuse('same_person');
+      if (needsColleague(o, userId)) return refuse('same_person');
       check(); // the clock has moved since the last check
       if (o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'approval_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
       o.approval = { dispatcherId: userId, at: ctx.now, factsVersion: o.factsVersion };
@@ -258,16 +261,18 @@ function runRules(o: Offer, ctx: CommandContext): void {
   });
   o.status = o.ruleReport.decision === 'ALLOW' ? 'IN_REVIEW' : o.ruleReport.decision === 'HOLD' ? 'ON_HOLD' : 'BLOCKED';
 }
+/** Stating a fact and settling a doubt are both judgements about safety, so a second person approves after either. */
+export const needsColleague = (o: Offer, userId: string): boolean => o.confirmedBy?.userId === userId || o.warnings.some((w) => w.resolvedBy === userId);
 const isSpoilage = (c: WarningCode) => c === 'possible_mould' || c === 'possible_spoilage';
 /** These need someone other than the person offering the food to look at the photo. */
 const needsDispatcher = (c: WarningCode) => isSpoilage(c) || c === 'safety_fact_changed';
 /** Did the donor edit out something the reader saw that would have blocked the line? A misread is possible, so a dispatcher decides. */
-function softened(draft: LineFacts | undefined, l: LineFacts, country: string): string | null {
+function softened(draft: LineFacts | undefined, l: LineFacts | null, country: string): string | null {
   if (!draft) return null;
   const pack = packForCountry(country);
-  if (draft.printedDate?.date && (l.printedDate?.date !== draft.printedDate.date || l.printedDate.kind !== draft.printedDate.kind)) return 'printedDate';
-  if ((draft.fillings ?? []).some((f) => pack.blockedFillings.includes(f) && !(l.fillings ?? []).includes(f))) return 'fillings';
-  if (draft.itemCode !== null && !pack.allowedItems.includes(draft.itemCode) && l.itemCode !== draft.itemCode) return 'itemCode';
+  if (draft.printedDate?.date && (l?.printedDate?.date !== draft.printedDate.date || l.printedDate.kind !== draft.printedDate.kind)) return 'printedDate';
+  if ((draft.fillings ?? []).some((f) => pack.blockedFillings.includes(f) && !(l?.fillings ?? []).includes(f))) return 'fillings';
+  if (draft.itemCode !== null && !pack.allowedItems.includes(draft.itemCode) && l?.itemCode !== draft.itemCode) return 'itemCode';
   return null;
 }
 function settled(code: WarningCode, l: LineFacts | undefined): boolean {

@@ -8,7 +8,7 @@ The offer's history says what happened, but it lives beside the offer and can ho
 
 ## Decision
 
-A trigger writes an entry whenever an event is stored, so no code path can forget. Entries of one tenant form a chain: each holds the SHA-256 hash of the one before it. A trigger refuses every change and delete. A list of allowed fields decides what is kept, and everything else is dropped. A refused attempt changes no offer, so the API reports it, with codes only.
+A trigger writes an entry whenever an event is stored. An offer cannot change its status without an event, and an event cannot name anyone but the person signed in. So a forgetful code path fails instead of leaving a hole. Entries of one tenant form a chain: each holds the SHA-256 hash of the one before it. A trigger refuses every change and delete. A list of allowed fields decides what is kept, and everything else is dropped. A refused attempt changes no offer, so the API reports it, with codes only.
 
 `npm run audit:check` walks the chain with a login that can only read.
 

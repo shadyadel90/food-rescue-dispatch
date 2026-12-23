@@ -23,6 +23,8 @@ const COMMANDS: Partial<Record<Command['type'], JsonSchema>> = {
   handover: obj({ type: text(20), code: text(8), counts: { type: 'object' }, spoilage: list(SPOILAGE), packagingDamaged: bool }),
   receive: obj({ type: text(20), result: pick(['received', 'rejected']) }),
 };
+/** The refusal log keeps the name of a command, so only a name from this list goes in, and the one people try most. */
+export const isCommand = (t: unknown): t is string => typeof t === 'string' && (t === 'override' || Object.hasOwn(COMMANDS, t));
 const isInstant = (s: string) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(s) && !Number.isNaN(Date.parse(s));
 const isDate = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s));
 const counts = (v: unknown) => v === undefined || Object.entries(v as object).every(([k, n]) => /^l\d{1,2}$/.test(k) && Number.isInteger(n) && (n as number) >= 0);

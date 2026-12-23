@@ -20,7 +20,7 @@
     "evals": "node evals/run.ts",
     "demo:build": "node apps/demo/build.ts",
     "demo": "node apps/demo/build.ts --serve",
-    "audit:check": "node scripts/audit-check.ts",
+    "audit:check": "node apps/api/src/audit-check.ts",
     "design:frames": "node design/frames.ts",
     "api:dev": "node scripts/with-postgres.ts node apps/api/src/main.ts",
     "up": "node scripts/up.ts"

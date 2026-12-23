@@ -116,6 +116,19 @@ test('whoever stated the facts cannot approve them', () => {
   const o = must(reviewed(), { type: 'confirmFacts', lines: [goodLine()] }, dispatcher);
   fail(o, { type: 'approve' }, dispatcher, 'same_person'); assert.equal(must(o, { type: 'approve' }, { ...dispatcher, userId: 'u-disp-2' } as Actor).status, 'OFFERED');
 });
+test('whoever settled a warning cannot approve the offer either', () => {
+  const seen = must(fresh(), { type: 'recordExtraction', lines: [goodLine()], warnings: [{ code: 'possible_mould', lineId: null, params: {} }], questions: 0 }, model);
+  const o = must(must(seen, { type: 'confirmFacts', lines: [goodLine()] }, donor), { type: 'resolveWarning', warningId: 'w1', finding: 'not_present' }, dispatcher); assert.equal(o.status, 'IN_REVIEW');
+  assert.equal(o.events.at(-1)!.detail['warning'], 'possible_mould');
+  fail(o, { type: 'approve' }, dispatcher, 'same_person'); assert.equal(must(o, { type: 'approve' }, { ...dispatcher, userId: 'u-disp-2' } as Actor).status, 'OFFERED');
+});
+test('a line that is renamed or left out cannot hide what the reader saw', () => {
+  const read = must(fresh(), { type: 'recordExtraction', lines: [goodLine({ fillings: ['meat'] })], warnings: [], questions: 0 }, model);
+  for (const lines of [[goodLine({ lineId: 'l9' })], [goodLine({ lineId: 'l2' }), goodLine({ lineId: 'l3' })]]) {
+    const o = must(read, { type: 'confirmFacts', lines }, donor); assert.equal(o.status, 'ON_HOLD'); assert.equal(o.warnings.at(-1)!.code, 'safety_fact_changed');
+  }
+  assert.equal(must(read, { type: 'confirmFacts', lines: [goodLine({ lineId: 'l9' })] }, dispatcher).status, 'IN_REVIEW');
+});
 test('commands never mutate the offer they were given', () => { const o = reviewed(); const s = JSON.stringify(o); applyCommand(o, { type: 'approve' }, dispatcher, ctx()); assert.equal(JSON.stringify(o), s); });
 test('a blocked offer is final: facts cannot be edited until it passes', () => {
   const blocked = reviewed(goodLine({ servedBefore: true }));

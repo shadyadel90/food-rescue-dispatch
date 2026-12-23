@@ -12,6 +12,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `006_audit_trail.sql` | A trail of decisions that nobody can edit, one hash chain for each tenant |
 | `007_timer_and_two_people.sql` | When an offer is due, a login for the timer, and two people for each approval |
 | `008_readiness.sql` | Lets the API see which migrations are in |
+| `009_second_review.sql` | Closes what a review found: no silent status change, no event in another person's name, a wiped chain is noticed |
 
 | Login | May write |
 |---|---|
