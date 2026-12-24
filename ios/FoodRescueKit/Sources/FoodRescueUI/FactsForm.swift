@@ -35,13 +35,13 @@ struct FactsForm: View {
             choice(w("field.fillings"), ["plain"] + Self.fillings, "filling", Binding(get: { line.fillings.map { $0.first ?? "plain" } }, set: { line.fillings = $0.map { $0 == "plain" ? [] : [$0] } }))
             if isLabelUnread { label(w, f) } else { Fact(name: w("label"), value: f.printed(line)) }
             allergens(w)
-            YesNo(w: w, question: w("ask.packaged"), value: $line.packaged)
-            YesNo(w: w, question: w("ask.needsChilling"), value: $line.needsChilling)
-            YesNo(w: w, question: w("ask.packagingDamaged"), value: $line.packagingDamaged)
-            YesNo(w: w, question: w("ask.leftUnattended"), value: $line.leftUnattended)
-            YesNo(w: w, question: w("ask.servedBefore"), value: $line.servedBefore)
-            YesNo(w: w, question: w("ask.homeMade"), value: $line.homeMade)
-            YesNo(w: w, question: w("ask.spoilage"), value: Binding(get: { line.spoilage.map { !$0.isEmpty } }, set: { line.spoilage = $0.map { $0 ? ["damage"] : [] } }))
+            YesNo(w: w, question: w("ask.packaged"), value: $line.packaged, id: "ask.packaged")
+            YesNo(w: w, question: w("ask.needsChilling"), value: $line.needsChilling, id: "ask.needsChilling")
+            YesNo(w: w, question: w("ask.packagingDamaged"), value: $line.packagingDamaged, id: "ask.packagingDamaged")
+            YesNo(w: w, question: w("ask.leftUnattended"), value: $line.leftUnattended, id: "ask.leftUnattended")
+            YesNo(w: w, question: w("ask.servedBefore"), value: $line.servedBefore, id: "ask.servedBefore")
+            YesNo(w: w, question: w("ask.homeMade"), value: $line.homeMade, id: "ask.homeMade")
+            YesNo(w: w, question: w("ask.spoilage"), value: Binding(get: { line.spoilage.map { !$0.isEmpty } }, set: { line.spoilage = $0.map { $0 ? ["damage"] : [] } }), id: "ask.spoilage")
         }
         .padding()
         .background(Theme.paper, in: .rect(cornerRadius: 12))
@@ -82,7 +82,7 @@ struct FactsForm: View {
         return String(format: "%04d-%02d-%02d", locale: Locale(identifier: "en_US_POSIX"), p.year ?? 0, p.month ?? 0, p.day ?? 0)
     }
     private func allergens(_ w: Words) -> some View {
-        DisclosureGroup("\(w("field.allergens")): \(model.formats.allergens(line))") {
+        DisclosureGroup {
             ForEach(Self.allergens, id: \.self) { code in
                 Toggle(w("allergen.\(code)"), isOn: Binding(get: { line.allergens?.contains(code) == true }, set: { on in
                     var has = line.allergens ?? []
@@ -90,8 +90,12 @@ struct FactsForm: View {
                     line.allergens = has.isEmpty ? nil : has
                     line.allergenCheckExhausted = false
                 }))
+                .accessibilityIdentifier("allergen.\(code)")
             }
             Toggle(w("dontKnow"), isOn: Binding(get: { line.allergenCheckExhausted }, set: { line.allergenCheckExhausted = $0; if $0 { line.allergens = nil } }))
+        } label: {
+            // On the label only: on the whole group it would hide the names of the switches inside.
+            Text(verbatim: "\(w("field.allergens")): \(model.formats.allergens(line))").accessibilityIdentifier("allergens")
         }
     }
 }

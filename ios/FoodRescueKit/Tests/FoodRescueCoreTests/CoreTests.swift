@@ -43,7 +43,8 @@ private func tokens(_ counter: Counter = Counter()) -> TokenManager {
 
     @Test func aRefusedItemStaysForAPersonAndDoesNotBlockTheNext() async throws {
         let store = MemoryOutboxStore(), server = FakeServer([.refused(code: 409), .accepted])
-        let engine = SyncEngine(store: store, transport: server, tokens: tokens(), now: { start })
+        // The clock reads after both items were made, as on a phone, so both are due.
+        let engine = SyncEngine(store: store, transport: server, tokens: tokens(), now: { start + 1 })
         try await engine.enqueue(item())
         try await engine.enqueue(item(1))
         #expect(try await engine.sync() == .init(sent: 1, needsAttention: 1))

@@ -34,7 +34,7 @@ struct HomeView: View {
             } description: {
                 Text(w("failedHint"))
                 if let trace = model.trace { Text(verbatim: "\(w("trace")) \(trace.prefix(12))") }
-            } actions: { Button(w("retry")) { Task { await model.start() } }.buttonStyle(.borderedProminent) }
+            } actions: { Button(w("retry")) { Task { await model.start() } }.buttonStyle(.borderedProminent).accessibilityIdentifier("retry") }
         } else if !model.isLoaded {
             ProgressView(w("loading"))
         } else {
@@ -58,15 +58,15 @@ struct HomeView: View {
         if role != .admin { group(w("groups.\(role.rawValue).mine"), model.mine, none: w("empty.\(role.rawValue)")) }
         group(w("groups.\(role.rawValue).others"), model.others, none: w("emptyOthers"))
         Section {
-            NavigationLink(w("closed"), value: Place.closed)
+            NavigationLink(w("closed"), value: Place.closed).accessibilityIdentifier("closed")
             if role == .dispatcher || role == .admin { NavigationLink(w("totals"), value: Place.totals) }
             if role == .admin { NavigationLink(w("admin.tabs.people"), value: Place.people) }
-        } footer: { Text("\(w("staged")) \(w("reader.\(model.me?.reader ?? "offline")"))") }
+        } footer: { Text("\(w("staged")) \(w("reader.\(model.me?.reader ?? "offline")"))").foregroundStyle(Theme.soft) }
     }
 
     private func compose(_ w: Words) -> some View {
         Section {
-            TextField(w("askHint"), text: $draft, axis: .vertical).lineLimit(3...8).accessibilityLabel(w("askLeft"))
+            TextField(w("askHint"), text: $draft, axis: .vertical).lineLimit(3...8).accessibilityLabel(w("askLeft")).accessibilityIdentifier("message")
             Button(model.isBusy ? w("sending") : w("send")) {
                 Task {
                     let result = await model.submit(draft)
@@ -75,8 +75,9 @@ struct HomeView: View {
                 }
             }
             .buttonStyle(MainButton())
+            .accessibilityIdentifier("send")
             .disabled(model.isBusy || !model.canWriteOffline || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        } header: { Text(w("askLeft")) } footer: { if !model.canWriteOffline { Text(w("noStore")) } }
+        } header: { Text(w("askLeft")).foregroundStyle(Theme.soft) } footer: { if !model.canWriteOffline { Text(w("noStore")).foregroundStyle(Theme.soft) } }
     }
     private func waiting(_ w: Words) -> some View {
         Section(w("queued", model.formats.number(model.queue.count))) {
@@ -85,6 +86,8 @@ struct HomeView: View {
                     Text(item.message ?? "").lineLimit(3)
                     if item.state == .needsAttention { Text(w("refused")).font(.footnote).foregroundStyle(Theme.hold) }
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("queued")
                 .swipeActions {
                     if item.state == .needsAttention {
                         Button(w("remove"), role: .destructive) { Task { await model.removeFromQueue(item) } }
@@ -97,15 +100,16 @@ struct HomeView: View {
     private func group(_ title: String, _ offers: [Offer], none: String) -> some View {
         Section {
             if offers.isEmpty { Text(none).foregroundStyle(Theme.soft) }
-            ForEach(offers) { offer in NavigationLink(value: Place.offer(offer.id)) { OfferRow(model: model, offer: offer) } }
-        } header: { Text(title) }
+            ForEach(offers) { offer in NavigationLink(value: Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.accessibilityIdentifier("offer.\(offer.id)") }
+        } header: { Text(title).foregroundStyle(Theme.soft) }
     }
     private func menu(_ w: Words) -> some View {
         Menu {
             LanguagePicker(model: model)
             Button(w("changePassword"), systemImage: "key") { path.append(.password) }
-            Button(w("signOut"), systemImage: "rectangle.portrait.and.arrow.forward") { Task { await model.signOut() } }
+            Button(w("signOut"), systemImage: "rectangle.portrait.and.arrow.forward") { Task { await model.signOut() } }.accessibilityIdentifier("signOut")
         } label: { Image(systemName: "ellipsis.circle").accessibilityLabel(w("settings")) }
+        .accessibilityIdentifier("settings")
     }
 }
 
@@ -142,7 +146,7 @@ struct ClosedView: View {
         let w = model.words
         List {
             if model.closedOffers.isEmpty { Text(w("emptyClosed")).foregroundStyle(Theme.soft) }
-            ForEach(model.closedOffers) { offer in NavigationLink(value: HomeView.Place.offer(offer.id)) { OfferRow(model: model, offer: offer) } }
+            ForEach(model.closedOffers) { offer in NavigationLink(value: HomeView.Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.accessibilityIdentifier("offer.\(offer.id)") }
             if model.hasOlder { Button(w("more")) { Task { await model.loadOlder() } } }
         }
         .scrollContentBackground(.hidden)

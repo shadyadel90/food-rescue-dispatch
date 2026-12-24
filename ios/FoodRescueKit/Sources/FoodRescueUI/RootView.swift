@@ -1,12 +1,26 @@
 #if os(iOS)
 import FoodRescueCore
 import SwiftUI
+import UIKit
 
 public struct RootView: View {
     @State private var model: AppModel
+    /// The language the UIKit parts were last made in. See `follow(_:)`.
+    @State private var drawnIn: Lang
     @Environment(\.scenePhase) private var scenePhase
 
-    public init(model: AppModel) { _model = State(initialValue: model) }
+    public init(model: AppModel) {
+        _model = State(initialValue: model)
+        _drawnIn = State(initialValue: model.lang)
+        Self.follow(model.lang)
+    }
+
+    /// The layout direction of SwiftUI does not reach the parts made by UIKit: text fields, the bar and the back gesture.
+    /// They follow the phone unless told otherwise, so in Arabic on an English iPhone they would point the wrong way.
+    /// Only views made after this call follow it, so the screens are made again when the language changes.
+    static func follow(_ lang: Lang) {
+        UIView.appearance().semanticContentAttribute = lang.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
+    }
 
     public var body: some View {
         Group {
@@ -17,6 +31,8 @@ public struct RootView: View {
             case .ready: HomeView(model: model)
             }
         }
+        .id(drawnIn)
+        .onChange(of: model.lang) { _, new in Self.follow(new); drawnIn = new }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)
         .tint(Theme.accent)
@@ -61,15 +77,16 @@ struct SignInView: View {
                 Section { Notice(model: model) }
                     .listRowBackground(Color.clear)
                 Section {
-                    TextField(w("branch"), text: $branch).textContentType(.organizationName)
-                    TextField(w("login"), text: $login).textContentType(.username)
-                    SecureField(w("password"), text: $password).textContentType(.password)
-                } footer: { Text(w("branchHint")) }
+                    TextField(w("branch"), text: $branch).textContentType(.organizationName).accessibilityIdentifier("branch")
+                    TextField(w("login"), text: $login).textContentType(.username).accessibilityIdentifier("login")
+                    SecureField(w("password"), text: $password).textContentType(.password).accessibilityIdentifier("password")
+                } footer: { Text(w("branchHint")).foregroundStyle(Theme.soft) }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Section {
                     Button(w("signIn")) { Task { await model.signIn(branch: branch, login: login, password: password); password = "" } }
                         .buttonStyle(MainButton())
+                        .accessibilityIdentifier("signIn")
                         .disabled(model.isBusy || branch.isEmpty || login.isEmpty || password.isEmpty)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -95,7 +112,7 @@ struct PasswordView: View {
             Section {
                 SecureField(w("old"), text: $old).textContentType(.password)
                 SecureField(w("fresh"), text: $fresh).textContentType(.newPassword)
-            } footer: { Text(w("chooseHint")) }
+            } footer: { Text(w("chooseHint")).foregroundStyle(Theme.soft) }
             Section {
                 Button(w("choose")) { Task { _ = await model.changePassword(old: old, fresh: fresh) } }
                     .buttonStyle(MainButton())

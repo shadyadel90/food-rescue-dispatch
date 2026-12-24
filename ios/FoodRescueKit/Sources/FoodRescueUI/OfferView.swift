@@ -40,6 +40,7 @@ struct OfferView: View {
                 .padding()
             } else { ProgressView().padding(.top, 80) }
         }
+        .accessibilityIdentifier("offer|\(id)|\(offer?.status.rawValue ?? "")")
         .background(Theme.background)
         .navigationTitle(offer.map { w("status.\($0.status.rawValue)") } ?? "")
         .navigationBarTitleDisplayMode(.inline)
@@ -112,7 +113,7 @@ struct OfferView: View {
             Fact(name: w("dropoff"), value: f.at(place.dropoffAt, now: model.now))
             Fact(name: w("closes"), value: f.clock(place.closes))
             Text(w("approveHint")).font(.footnote).foregroundStyle(Theme.soft)
-            Button(w("approve")) { run(.approve) }.buttonStyle(MainButton())
+            Button(w("approve")) { run(.approve) }.buttonStyle(MainButton()).accessibilityIdentifier("approve")
             edit(w)
         case .colleague:
             RulingView(model: model, offer: offer)
@@ -122,20 +123,20 @@ struct OfferView: View {
             Fact(name: w("dropoff"), value: f.at(place.dropoffAt, now: model.now))
             ForEach(offer.travelling) { Fact(name: w("docket.allergens"), value: f.allergens($0.line)) }
             countSteppers(offer, f) { f.item($0) }
-            Button(isWhole(offer) ? w("accept") : w("acceptPart")) { run(isWhole(offer) ? .accept : .acceptPart(counts)) }.buttonStyle(MainButton())
+            Button(isWhole(offer) ? w("accept") : w("acceptPart")) { run(isWhole(offer) ? .accept : .acceptPart(counts)) }.buttonStyle(MainButton()).accessibilityIdentifier("accept")
             Button(w("decline")) { run(.decline) }.buttonStyle(QuietButton())
         case .take:
             Fact(name: w("pickup"), value: model.donor(offer) + f.separator + f.at(place.pickupAt, now: model.now))
             Fact(name: w("dropoff"), value: model.receiver(offer) + f.separator + f.at(place.dropoffAt, now: model.now))
             Fact(name: w("distance"), value: f.distance(place.meters))
             travels(offer, w, f)
-            Button(w("claim")) { run(.claim) }.buttonStyle(MainButton())
+            Button(w("claim")) { run(.claim) }.buttonStyle(MainButton()).accessibilityIdentifier("claim")
         case .showCode:
             VStack(spacing: 8) {
                 Text(w("codeWord")).foregroundStyle(Theme.soft)
                 Text(code.map(f.digits) ?? " ").font(.system(size: 56, weight: .semibold, design: .rounded)).monospacedDigit().kerning(6)
                     .environment(\.layoutDirection, .leftToRight)
-                    .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "")
+                    .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "").accessibilityIdentifier("handoverCode")
             }
             .frame(maxWidth: .infinity).padding(24).background(Theme.paper, in: .rect(cornerRadius: 12))
             Text(w("codeTell"))
@@ -147,7 +148,7 @@ struct OfferView: View {
         case .receive:
             Text(w("receiptAsk")).font(.title2.weight(.semibold))
             ForEach(offer.travelling) { x in Fact(name: w("carried"), value: f.item(x.line) + f.separator + f.amount(x.line, offer.handover?.counts?[x.line.lineId])) }
-            Button(w("received")) { run(.receive(true)) }.buttonStyle(MainButton())
+            Button(w("received")) { run(.receive(true)) }.buttonStyle(MainButton()).accessibilityIdentifier("received")
             Button(w("refuse")) { run(.receive(false)) }.buttonStyle(QuietButton())
         }
         if offer.canWithdraw(me.role) { withdraw(w) }
@@ -219,6 +220,7 @@ struct OfferView: View {
             run(.confirmFacts(form.map { var line = $0; line.qualityInspection = nil; return line }))
         }
         .buttonStyle(MainButton())
+        .accessibilityIdentifier("confirm")
         if offer.confirmedBy != nil || me.role == .dispatcher { Button(w("keep")) { Task { await show(offer); isEditing = false } }.buttonStyle(QuietButton()) }
         if offer.confirmedBy == nil && offer.canWithdraw(me.role) { withdraw(w) }
     }
@@ -232,18 +234,19 @@ struct OfferView: View {
                 .keyboardType(.numberPad).textContentType(.oneTimeCode)
                 .environment(\.layoutDirection, .leftToRight)
                 .padding(12).background(Theme.paper, in: .rect(cornerRadius: 10))
-                .accessibilityLabel(w("code"))
+                .accessibilityLabel(w("code")).accessibilityIdentifier("code")
                 .onChange(of: typed) { _, new in typed = String(new.filter(\.isNumber).prefix(4)); isDirty = isDirty || !typed.isEmpty }
             if let attempts = offer.handover?.attempts, attempts > 0 { Text(w("wrong", f.number(5 - attempts))).font(.callout).foregroundStyle(Theme.block) }
         }
         countSteppers(offer, f) { w("count", f.item($0)) }
-        YesNo(w: w, question: w("torn"), value: $torn)
-        YesNo(w: w, question: w("doorSpoil"), value: $spoiled)
+        YesNo(w: w, question: w("torn"), value: $torn, id: "torn")
+        YesNo(w: w, question: w("doorSpoil"), value: $spoiled, id: "doorSpoil")
         Button(w("handover")) {
             guard let torn, let spoiled else { model.error = w("answerBoth"); return }
             run(.handover(code: Formats.western(typed), counts: counts, spoiled: spoiled, torn: torn))
         }
         .buttonStyle(MainButton())
+        .accessibilityIdentifier("handover")
         .disabled(typed.count != 4)
         Button(w("release")) { run(.releaseClaim) }.buttonStyle(QuietButton())
     }
@@ -269,6 +272,8 @@ struct YesNo: View {
     let w: Words
     let question: String
     @Binding var value: Bool?
+    /// Names the question for UI tests, in any language.
+    var id = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(question)
@@ -278,6 +283,7 @@ struct YesNo: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .accessibilityIdentifier(id)
         }
         .accessibilityElement(children: .contain)
     }
