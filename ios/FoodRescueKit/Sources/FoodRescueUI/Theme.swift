@@ -48,6 +48,8 @@ extension View {
     /// A section title that grows with the reader's text size.
     func sectionTitle() -> some View { font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft) }
 }
+/// The grey hint in an empty field. The system grey is too faint to read on white.
+func hint(_ text: String) -> Text { Text(text).foregroundStyle(Theme.soft) }
 
 /// What went wrong or what was done, at the top of a screen. VoiceOver reads it when it appears.
 struct Notice: View {
@@ -67,7 +69,7 @@ struct Fact: View {
     let value: String
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.footnote).foregroundStyle(Theme.soft)
+            Text(name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
             Text(value)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

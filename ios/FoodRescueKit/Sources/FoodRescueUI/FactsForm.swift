@@ -23,7 +23,7 @@ struct FactsForm: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(w("field.quantity")).font(.footnote).foregroundStyle(Theme.soft)
                 HStack {
-                    TextField(w("notKnown"), text: Binding(get: { line.quantity.map(f.number) ?? "" }, set: { line.quantity = Int(Formats.western($0)) }), axis: .vertical)
+                    TextField(w("notKnown"), text: Binding(get: { line.quantity.map(f.number) ?? "" }, set: { line.quantity = Int(Formats.western($0)) }), prompt: hint(w("notKnown")), axis: .vertical)
                         .lineLimit(1...3) // grows with the text size rather than cutting the number off
                         .keyboardType(.numberPad).fieldSide(model.lang).accessibilityLabel(w("field.quantity"))
                     Picker(w("field.unit"), selection: $line.unit) {
