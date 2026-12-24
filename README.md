@@ -41,7 +41,7 @@ You need Node 22.18 or later. The database tests and the API also need the Postg
 npm install
 npm run demo        # http://localhost:4173
 npm test            # types, boundaries, unit, database and browser tests
-npm run evals       # exits with 1 on purpose, see below
+npm run evals       # writes evals/results; exits with 1 if a release-blocking target is missed
 npm run app         # the web app and its API with sample data, http://localhost:8787, prints the logins
 npm run seed:demo   # makes the sample data, prints what is in it, then deletes it
 npm run up          # the API and Postgres 16 in containers, and keeps the data
@@ -68,16 +68,16 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 
 ## Test and eval results
 
-Measured on 23 December 2026.
+Measured on 24 December 2026.
 
-- **Tests:** 343 pass: 196 unit, 93 on Postgres and 54 in a browser. 32 more, in Swift, have never run.
-- **Evals:** 48 typed cases, 35 of them held out. Three of six targets are met.
+- **Tests:** unit, Postgres and browser suites. 32 more, in Swift, have never run.
+- **Evals:** 48 typed cases, 35 of them held out. Four of six held-out targets are met. The two release-blocking targets are met.
 
 | Held-out measure | Result | Target | |
 |---|---|---|---|
 | Unsafe offers allowed when a careless person confirms | 0 of 20 | 0 | met |
-| Facts the reader invented | 5 of 35 | 0 | **not met, blocks release** |
-| Item, quantity and bake time read correctly | 80 of 105 (76%) | 85% | not met |
+| Facts the reader invented | 0 of 35 | 0 | met |
+| Item, quantity and bake time read correctly | 85 of 105 (81%) | 85% | not met |
 | Safe offers wrongly stopped | 1 of 12 | 10% | met |
 | Most questions for one offer | 2 | 2 | met |
 | Other messages taken for offers | 1 of 3 | 0 | not met |
@@ -102,7 +102,9 @@ Measured on 23 December 2026.
 
 ## Documents
 
+- [AKF `/doc` pack](doc/Handoff.md) (BRD, SAD, schema snapshot, OpenAPI, journeys, security, tests, plan)
 - [Architecture](docs/architecture.md)
+- [Multi-country roadmap](docs/multi-country-roadmap.md)
 - [Put the demo online](docs/hosting.md), ready but not done
 - [Releases](https://github.com/shadyadel90/food-rescue-dispatch/releases), one for each merge
 - [Decision records](docs/adr/README.md)

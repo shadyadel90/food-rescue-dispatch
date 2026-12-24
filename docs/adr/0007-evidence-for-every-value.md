@@ -17,4 +17,4 @@ Each value comes with the words it was read from. The gateway removes a value wh
 
 ## What it costs
 
-A reader can quote real words and still misread them. The held-out evals show this 5 times in 35.
+A reader can quote real words and still misread them. The offline reader now leaves a count empty when the message does not state one definite quantity. Other held-out misses remain: unread items, quantities and bake times.

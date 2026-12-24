@@ -1,0 +1,432 @@
+openapi: 3.1.0
+info:
+  title: Stillwarm HTTP API
+  version: 0.2.0
+  summary: Local demo API for surplus-bread dispatch. Not deployed.
+  description: |
+    Matches `apps/api/src/app.ts`. Paths are `/v1/...`, not `/api/v1/...`.
+    Every JSON answer sends `cache-control: no-store` and `x-trace-id`.
+    Sessions are Bearer tokens. There is no cookie session and no JWT in localStorage on the server.
+    Policy packs are `CONFIGURABLE_DEMO_POLICY`. This contract is not legal or food-safety advice.
+servers:
+  - url: http://127.0.0.1:8787
+    description: Local `npm run app`
+tags:
+  - name: health
+  - name: session
+  - name: offers
+  - name: admin
+security:
+  - bearer: []
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      security: []
+      summary: Process is up
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean, const: true }
+  /readyz:
+    get:
+      tags: [health]
+      security: []
+      summary: Database reachable and migrations present
+      responses:
+        '200':
+          description: Ready
+        '503':
+          description: Database down or migrations missing
+  /v1/sessions:
+    post:
+      tags: [session]
+      security: []
+      summary: Sign in
+      description: Branch + login + password, or tenant/region/country + login + password. Unknown branch looks like a failed login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/BranchSession'
+                - $ref: '#/components/schemas/ScopedSession'
+      responses:
+        '201':
+          description: Token valid for 8 hours
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string }
+        '400': { $ref: '#/components/responses/NotValid' }
+        '401': { $ref: '#/components/responses/SignInFailed' }
+        '429': { $ref: '#/components/responses/TooManyTries' }
+  /v1/me:
+    get:
+      tags: [session]
+      summary: Signed-in person, place and reader mode
+      responses:
+        '200':
+          description: Current person
+        '401': { $ref: '#/components/responses/SignInNeeded' }
+  /v1/me/password:
+    post:
+      tags: [session]
+      summary: Choose a new password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old, fresh]
+              additionalProperties: false
+              properties:
+                old: { type: string, maxLength: 200 }
+                fresh: { type: string, minLength: 12, maxLength: 200 }
+      responses:
+        '200': { description: Password changed; sign in again }
+        '400': { description: password_too_short }
+        '409': { description: wrong_password or same_password }
+  /v1/offers:
+    get:
+      tags: [offers]
+      summary: List offers, newest first, cursor page
+      parameters:
+        - in: query
+          name: state
+          schema: { type: string, enum: [closed] }
+        - in: query
+          name: before
+          description: Cursor `timestamp_uuid` from the previous page `next`. Offset pagination is not used.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page of offers
+        '400': { $ref: '#/components/responses/NotValid' }
+    post:
+      tags: [offers]
+      summary: Submit a baker message
+      description: Donor or dispatcher only. Same `clientKey` is one offer and one model call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferSubmit' }
+      responses:
+        '201': { description: Created }
+        '200': { description: Replay of the same clientKey, or not an offer }
+        '403': { $ref: '#/components/responses/Role' }
+        '409': { description: no_branch }
+  /v1/offers.csv:
+    get:
+      tags: [offers]
+      summary: Spreadsheet export, dispatcher or admin
+      parameters:
+        - $ref: '#/components/parameters/Days'
+      responses:
+        '200':
+          description: CSV, formula-safe
+          content:
+            text/csv:
+              schema: { type: string }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/totals:
+    get:
+      tags: [offers]
+      summary: Daily totals, dispatcher or admin
+      parameters:
+        - $ref: '#/components/parameters/Days'
+      responses:
+        '200': { description: Totals }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/offers/{id}:
+    get:
+      tags: [offers]
+      summary: One offer the caller may see
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+        - in: query
+          name: lang
+          schema: { type: string, enum: [ar, en] }
+      responses:
+        '200': { description: Offer view; handover hash is never sent }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/offers/{id}/handover-code:
+    get:
+      tags: [offers]
+      summary: Four-digit code, donor only, while CLAIMED
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200': { description: Code }
+        '403': { $ref: '#/components/responses/Role' }
+        '409': { description: wrong_status }
+  /v1/offers/{id}/audit:
+    get:
+      tags: [offers]
+      summary: Audit entries for one offer, dispatcher or admin
+      description: Returns the offer's chain in `seq` order. This is not a tenant-wide offset scan.
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200': { description: Entries }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/offers/{id}/commands:
+    post:
+      tags: [offers]
+      summary: Apply one workflow command
+      description: |
+        Judgement commands (`confirmFacts`, `resolveWarning`, `approve`) require `seen`, the facts version on screen.
+        There is no override command. A refused command still returns the offer when the caller may see it.
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+        - in: query
+          name: lang
+          schema: { type: string, enum: [ar, en] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Command' }
+      responses:
+        '200': { description: Offer after the command }
+        '400': { $ref: '#/components/responses/NotValid' }
+        '403': { $ref: '#/components/responses/Role' }
+        '409': { description: Workflow refusal such as facts_changed, same_person, rules_not_allow }
+  /v1/quota:
+    get:
+      tags: [offers]
+      summary: Daily reader quota, dispatcher or admin
+      responses:
+        '200': { description: Limits and use }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/policy-pack:
+    get:
+      tags: [offers]
+      summary: Pack for the caller's country
+      responses:
+        '200': { description: Pack JSON, still CONFIGURABLE_DEMO_POLICY }
+  /v1/admin/people:
+    get:
+      tags: [admin]
+      summary: People in the admin's area
+      responses:
+        '200': { description: People }
+        '403': { $ref: '#/components/responses/Role' }
+    post:
+      tags: [admin]
+      summary: Add a person; password shown once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonInput' }
+      responses:
+        '201': { description: id and one-time password }
+        '409': { description: login_taken or outside_your_area }
+  /v1/admin/people/{id}:
+    patch:
+      tags: [admin]
+      summary: Change name, role, branch or closed flag
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonChange' }
+      responses:
+        '200': { description: ok }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: own_account or last_admin }
+  /v1/admin/people/{id}/password:
+    post:
+      tags: [admin]
+      summary: Issue a new password; cannot target self
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      responses:
+        '200': { description: password shown once }
+        '409': { description: own_account }
+  /v1/admin/branches:
+    get:
+      tags: [admin]
+      summary: Branches in the admin's area
+      responses:
+        '200': { description: Branches }
+    post:
+      tags: [admin]
+      summary: Add a branch with donor and receiver parties
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BranchInput' }
+      responses:
+        '201': { description: path }
+  /v1/admin/branches/{id}:
+    patch:
+      tags: [admin]
+      summary: Change branch parties
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BranchSides' }
+      responses:
+        '200': { description: ok }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/admin/log:
+    get:
+      tags: [admin]
+      summary: Recent admin audit entries
+      description: Newest first, hard limit 50. Not offset-paged.
+      responses:
+        '200': { description: Entries }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  parameters:
+    OfferId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+    PersonId:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+    Days:
+      in: query
+      name: days
+      schema: { type: integer, minimum: 1, maximum: 92, default: 14 }
+  responses:
+    NotValid:
+      description: not_valid
+    NotFound:
+      description: not_found
+    Role:
+      description: role_not_permitted
+    SignInNeeded:
+      description: sign_in_needed
+    SignInFailed:
+      description: sign_in_failed
+    TooManyTries:
+      description: too_many_tries
+  schemas:
+    BranchSession:
+      type: object
+      additionalProperties: false
+      required: [branch, login, password]
+      properties:
+        branch: { type: string, maxLength: 40 }
+        login: { type: string, maxLength: 80 }
+        password: { type: string, maxLength: 200 }
+    ScopedSession:
+      type: object
+      additionalProperties: false
+      required: [tenantId, regionId, countryCode, login, password]
+      properties:
+        tenantId: { type: string, format: uuid }
+        regionId: { type: string, format: uuid }
+        countryCode: { type: string, minLength: 2, maxLength: 2 }
+        login: { type: string }
+        password: { type: string }
+    OfferSubmit:
+      type: object
+      additionalProperties: false
+      required: [clientKey, message, photos]
+      properties:
+        clientKey: { type: string, minLength: 8, maxLength: 80 }
+        message: { type: string, maxLength: 4000 }
+        photos:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [photoId, kind, text, readable, count, suspectedSpoilage]
+            properties:
+              photoId: { type: string }
+              kind: { type: string, enum: [label, product, note] }
+              text: { type: [string, 'null'] }
+              readable: { type: boolean }
+              count: { type: [integer, 'null'] }
+              suspectedSpoilage:
+                type: array
+                items: { type: string }
+    Command:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [confirmFacts, resolveWarning, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, receive]
+        seen:
+          type: integer
+          minimum: 0
+          description: Required for confirmFacts, resolveWarning and approve
+    PersonInput:
+      type: object
+      additionalProperties: false
+      required: [name, login, role, branch]
+      properties:
+        name: { type: string, maxLength: 80 }
+        login: { type: string, maxLength: 40 }
+        role: { type: string, enum: [donor, dispatcher, volunteer, charity, admin] }
+        branch: { type: string, maxLength: 200 }
+    PersonChange:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        role: { type: string }
+        branch: { type: string }
+        closed: { type: boolean }
+    BranchSides:
+      type: object
+      additionalProperties: false
+      required: [donor, receiver]
+      properties:
+        donor:
+          type: object
+          required: [name, lat, lng]
+          properties:
+            name: { type: string }
+            lat: { type: number }
+            lng: { type: number }
+        receiver:
+          type: object
+          required: [name, lat, lng, closes, nonprofit]
+          properties:
+            name: { type: string }
+            lat: { type: number }
+            lng: { type: number }
+            closes: { type: string }
+            nonprofit: { type: [boolean, 'null'] }
+    BranchInput:
+      allOf:
+        - type: object
+          required: [code]
+          properties:
+            code: { type: string }
+        - $ref: '#/components/schemas/BranchSides'

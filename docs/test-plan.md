@@ -1,12 +1,12 @@
 # Test plan
 
-`npm test` runs everything but the evals. GitHub Actions runs the same commands on each pull request and on `main`. It also checks that the committed eval report is what the code gives today. **A green run does not mean that the evals pass**: they still miss a target that blocks release.
+`npm test` runs everything but the evals. GitHub Actions runs the same commands on each pull request and on `main`. It also checks that the committed eval report is what the code gives today. **A green `npm test` does not replace `npm run evals`.** The eval command is the release gate for invented facts and unsafe Allow. Other eval misses stay in the report.
 
 | Command | What it covers | Tests |
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 196 |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 202 |
 | `npm run test:db` | Row security, safety locks and the API on a real Postgres | 93 |
 | `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 54 |
 | `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |

@@ -96,9 +96,9 @@ test('the rule packs answer differently to the same passed best before date', as
   await p.selectOption('#b-nonprofit', 'unknown'); assert.deepEqual(await cells(), ['Allow', 'Allow', 'Allow', 'Hold']);
 });
 test('running the evals in the page replaces the saved numbers with measured ones', async () => {
-  const doctored = html.replace(/value:\s*5,(\s*)of:\s*35/g, 'value:33,$1of:35'); assert.notEqual(doctored, html, 'the saved report must be in the page');
+  const doctored = html.replace(/value:\s*0,(\s*)of:\s*35/g, 'value:33,$1of:35'); assert.notEqual(doctored, html, 'the saved report must be in the page');
   const { p } = await open('#results', { body: doctored }); const table = () => p.locator('.score tbody').innerText(); assert.match(await table(), /33 of 35/);
-  await act(p, 'evals'); await p.waitForFunction(() => /Ran in this page/.test(document.querySelector('.page [role="status"]')?.textContent ?? '')); assert.match(await table(), /5 of 35/); assert.doesNotMatch(await table(), /33 of 35/);
+  await act(p, 'evals'); await p.waitForFunction(() => /Ran in this page/.test(document.querySelector('.page [role="status"]')?.textContent ?? '')); assert.match(await table(), /0 of 35/); assert.doesNotMatch(await table(), /33 of 35/);
 });
 test('times are shown in the time zone of the city', async () => {
   const { p } = await open('#dashboard'); const row = (n: string) => p.locator(`[data-act="pick"][data-arg="${n}"]`).textContent();
