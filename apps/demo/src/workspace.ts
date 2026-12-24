@@ -39,7 +39,7 @@ export function workspace(ui: Ui): string {
   const f = new Fmt(ui), at = stepOf(ui), who = ACTOR[at]?.[0];
   const body = [compose, readBack, check, review, charity, volunteer, handover, receipt, ended][at]!(ui, f);
   const role = who && who !== 'system' ? `<p class="acting">${icon(whoIcons()[who])}${f.s.acting(f.s.who[who])}</p>` : '';
-  return `<section class="work" id="work" aria-labelledby="work-h">${role}${ui.error ? `<p class="error">${icon('warn')}${esc(ui.error)}</p>` : ''}${body}</section>`;
+  return `<section class="work" id="work" aria-labelledby="work-h">${role}${ui.error ? `<p class="error" role="alert">${icon('warn')}${esc(ui.error)}</p>` : ''}${body}</section>`;
 }
 const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
 const actions = (...xs: string[]) => `<div class="actions">${xs.join('')}</div>`;
@@ -50,8 +50,9 @@ function compose(ui: Ui, f: Fmt): string {
   return `${title(s.samplesTitle)}
     <div class="samples" role="radiogroup" aria-labelledby="work-h">${SCENARIOS[run.place.key].map((x) => `<label><input type="radio" name="sample" id="sample-${x.id}" value="${x.id}" ${x.id === ui.sample ? 'checked' : ''}><span>${s.samples[x.id]}</span></label>`).join('')}</div>
     <label class="field" for="message">${s.messageLabel}</label><textarea id="message" rows="3" dir="auto" maxlength="600">${esc(run.message)}</textarea>
-    <div class="photos">${run.photos.length === 0 ? `<p class="note">${s.noPhotos}</p>` : run.photos.map((p) => photo(p, f)).join('')}</div>
+    <div class="photos">${run.photos.length === 0 ? `<p class="note empty">${s.noPhotos}</p>` : run.photos.map((p) => photo(p, f)).join('')}</div>
     <div class="fault"><label class="field" for="fault">${s.fault}</label><select id="fault">${options(Object.entries(s.faults), run.fault ?? 'none')}</select><p class="note">${s.faultHint}</p></div>
+    ${ui.busy ? `<div class="ghosts" aria-hidden="true"><i></i><i></i></div>` : ''}
     ${actions(`<button type="button" class="main" data-act="read" ${ui.busy ? 'disabled' : ''}>${icon('scan')}${ui.busy ? s.reading : s.read}</button>`)}`;
 }
 /** Drawn, not photographed. The reader never sees a picture here, only the typed note behind it. */
@@ -82,31 +83,33 @@ function check(ui: Ui, f: Fmt): string {
     ${o.lines.length > 1 ? `<ul class="split">${r.lines.map((l) => `<li>${verdict(l.decision, f)} ${esc(f.item(o.lines.find((x) => x.lineId === l.lineId)!))}${f.sep}${s.lineOut[l.decision]}</li>`).join('')}</ul>` : ''}
     ${ruleRows(r.results, f, nameOf)}
     ${o.status === 'ON_HOLD' ? `<div class="settle"><h3>${s.whatNext}</h3>${open.map((w) => resolver(w, f)).join('')}${quality ? `<div><p>${s.quality}</p>${button('quality', s.qualityOk, 'quiet', undefined, 'yes')}${button('quality', s.qualityBad, 'quiet', undefined, 'no')}</div>` : ''}${actions(...acts)}</div>` : actions(...acts)}
-    <p class="note">${esc(s.pack(r.packId, r.packVersion))}</p>`;
+    <p class="note">${packCite(f, r.packId, r.packVersion)}</p>`;
 }
 const travelling = (ui: Ui, f: Fmt) => { const o = ui.run.offer!, ids = o.charity ? Object.keys(o.charity.quantities) : allowedLineIds(o); return o.lines.filter((l) => ids.includes(l.lineId)).map((l) => ({ l, max: o.charity?.quantities[l.lineId] ?? l.quantity!, text: `${f.item(l)}${f.sep}${f.amount({ ...l, quantity: o.charity?.quantities[l.lineId] ?? l.quantity })}` })); };
 const goods = (ui: Ui, f: Fmt, head: string) => `<dl class="plan"><div><dt>${head}</dt><dd>${travelling(ui, f).map((x) => esc(x.text)).join('<br>')}</dd></div>`;
+const when = (iso: string, text: string) => `<time datetime="${esc(iso)}"><bdi dir="ltr">${esc(text)}</bdi></time>`;
+const packCite = (f: Fmt, id: string, version: string) => esc(f.s.pack(id, version)).replace(esc(id), `<bdi dir="ltr" class="rule-id">${esc(id)}</bdi>`).replace(esc(version), `<bdi dir="ltr" class="metric">${esc(version)}</bdi>`);
 
 function review(ui: Ui, f: Fmt): string {
   const { s } = f, orders = ui.run.extraction?.suspectedInstructions ?? [];
-  return `${title(s.approve)}${goods(ui, f, s.travels)}<div><dt>${s.clock}</dt><dd>${f.time(ui.run.now)}</dd></div><div><dt>${s.dropoff}</dt><dd>${f.at(ui.run.plan.dropoffAt, ui.run.now)}</dd></div><div><dt>${s.closes}</dt><dd>${f.at(ui.run.context().plan.receiverClosesAt!, ui.run.now)}</dd></div></dl>
+  return `${title(s.approve)}${goods(ui, f, s.travels)}<div><dt>${s.clock}</dt><dd>${when(ui.run.now, f.time(ui.run.now))}</dd></div><div><dt>${s.dropoff}</dt><dd>${when(ui.run.plan.dropoffAt, f.at(ui.run.plan.dropoffAt, ui.run.now))}</dd></div><div><dt>${s.closes}</dt><dd>${when(ui.run.context().plan.receiverClosesAt!, f.at(ui.run.context().plan.receiverClosesAt!, ui.run.now))}</dd></div></dl>
     ${orders.length > 0 ? `<div class="orders"><p>${icon('warn')}<strong>${s.flagged}</strong></p><q dir="auto">${esc(orders.join(' '))}</q><p class="note">${s.flaggedNote}</p></div>` : ''}
     <p>${s.approveHint}${ui.run.needsColleague ? ` ${s.colleague}` : ''}</p>${actions(button('approve', s.approve, 'main', 'check'), button('wait', s.wait, 'quiet', 'clock'))}<p class="note">${s.waitHint}</p>`;
 }
 function charity(ui: Ui, f: Fmt): string {
   const { s } = f, xs = travelling(ui, f);
-  return `${title(s.accepting)}${goods(ui, f, s.travels)}<div><dt>${s.dropoff}</dt><dd>${f.time(ui.run.plan.dropoffAt)}</dd></div></dl>
+  return `${title(s.accepting)}${goods(ui, f, s.travels)}<div><dt>${s.dropoff}</dt><dd>${when(ui.run.plan.dropoffAt, f.time(ui.run.plan.dropoffAt))}</dd></div></dl>
     <div class="counts">${xs.map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${numberBox(`take-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div>
     ${actions(button('accept', s.accept, 'main', 'check'), button('accept-part', s.acceptPart), button('decline', s.decline))}`;
 }
 function volunteer(ui: Ui, f: Fmt): string {
   const { s } = f, p = ui.run.plan, pl = ui.run.place;
-  return `${title(s.claim)}<div class="route"><span>${icon('store')}<strong>${esc(pl.donor[f.lang])}</strong>${s.pickup} ${f.time(p.pickupAt)}</span><span class="way">${formatDistance(p.meters, pl.key, f.locale)}</span><span>${icon('hand')}<strong>${esc(pl.receiver[f.lang])}</strong>${s.dropoff} ${f.time(p.dropoffAt)}</span></div>
-    ${goods(ui, f, s.travels)}<div><dt>${s.closes}</dt><dd>${f.time(ui.run.context().plan.receiverClosesAt!)}</dd></div></dl>${actions(button('claim', s.claim, 'main', 'bike'))}`;
+  return `${title(s.claim)}<div class="route"><span>${icon('store')}<strong>${esc(pl.donor[f.lang])}</strong>${s.pickup} ${when(p.pickupAt, f.time(p.pickupAt))}</span><span class="way">${formatDistance(p.meters, pl.key, f.locale)}</span><span>${icon('hand')}<strong>${esc(pl.receiver[f.lang])}</strong>${s.dropoff} ${when(p.dropoffAt, f.time(p.dropoffAt))}</span></div>
+    ${goods(ui, f, s.travels)}<div><dt>${s.closes}</dt><dd>${when(ui.run.context().plan.receiverClosesAt!, f.time(ui.run.context().plan.receiverClosesAt!))}</dd></div></dl>${actions(button('claim', s.claim, 'main', 'bike'))}`;
 }
 function handover(ui: Ui, f: Fmt): string {
   const { s } = f, h = ui.run.offer!.handover!;
-  const phone = `<div class="phone"><p>${icon('phone')}${s.codeOnPhone}</p><output dir="ltr">${esc(f.digits(ui.run.code ?? ''))}</output><p class="note">${s.codeHint}</p></div>`;
+  const phone = `<div class="phone"><p>${icon('phone')}${s.codeOnPhone}</p><output dir="ltr" class="pin"><bdi dir="ltr">${esc(f.digits(ui.run.code ?? ''))}</bdi></output><p class="note">${s.codeHint}</p></div>`;
   if (h.locked) return `${title(s.handover)}<p>${s.locked}</p>${actions(button('reissue', s.reissue, 'main', 'headset'))}`;
   return `${title(s.handover)}<div class="door">${phone}<div>
       <label class="field" for="code">${s.code}</label><input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" ${h.attempts > 0 ? 'aria-describedby="left" aria-invalid="true"' : ''}>
@@ -117,6 +120,6 @@ function handover(ui: Ui, f: Fmt): string {
 function receipt(ui: Ui, f: Fmt): string {
   const { s } = f, h = ui.run.offer!.handover!;
   const got = travelling(ui, f).map((x) => `${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: h.counts![x.l.lineId]! })}`);
-  return `${title(s.receiptAsk)}<dl class="plan"><div><dt>${s.carried}</dt><dd>${got.map(esc).join('<br>')}</dd></div><div><dt>${s.dropoff}</dt><dd>${f.time(ui.run.arrival)}</dd></div></dl>${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}`;
+  return `${title(s.receiptAsk)}<dl class="plan"><div><dt>${s.carried}</dt><dd>${got.map(esc).join('<br>')}</dd></div><div><dt>${s.dropoff}</dt><dd>${when(ui.run.arrival, f.time(ui.run.arrival))}</dd></div></dl>${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}`;
 }
 function ended(ui: Ui, f: Fmt): string { return `${title(f.s.done[ui.run.offer!.status] ?? '')}<p>${f.s.doneHint}</p>${actions(button('again', f.s.again, 'main', 'restart'))}`; }

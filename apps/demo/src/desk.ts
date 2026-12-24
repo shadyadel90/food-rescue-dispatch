@@ -19,11 +19,11 @@ export function deskPage(ui: Ui, board: readonly DemoRun[], city: PlaceKey | 'al
   const row = (r: DemoRun) => {
     const f = fmt(r), o = r.offer!, all = o.confirmedBy ? o.lines : r.form, lines = o.charity ? all.filter((l) => o.charity!.quantities[l.lineId]) : all, dec = o.ruleReport?.decision;
     return `<li><button type="button" class="offer" data-act="pick" data-arg="${esc(r.no)}" aria-pressed="${r === ui.run}">
-      <span class="no">${esc(f.digits(String(r.no)))}</span><span class="what"><strong>${lines.map((l) => esc(f.item(l) + (l.quantity === null ? '' : f.sep + f.amount(f.moved(o, l))))).join('<br>')}</strong></span>
-      <span class="where">${esc(r.place.donor[ui.lang])}<span class="note">${esc(r.place.city[ui.lang])}${f.sep}${f.time(r.now)}</span></span>
+      <span class="no"><bdi dir="ltr">${esc(f.digits(String(r.no)))}</bdi></span><span class="what"><strong>${lines.map((l) => esc(f.item(l) + (l.quantity === null ? '' : f.sep + f.amount(f.moved(o, l))))).join('<br>')}</strong></span>
+      <span class="where">${esc(r.place.donor[ui.lang])}<span class="note">${esc(r.place.city[ui.lang])}${f.sep}<time datetime="${esc(r.now)}"><bdi dir="ltr">${esc(f.time(r.now))}</bdi></time></span></span>
       <span class="state ${o.status === 'NEEDS_INFO' || !dec ? '' : dec.toLowerCase()}">${icon(dec ? DECISION_ICON[dec] : 'message')}${o.handover?.locked && o.status === 'CLAIMED' ? d.locked : d.status[o.status]}</span></button></li>`;
   };
-  const group = (g: Group) => { const xs = all.filter((r) => groupOf(r) === g).sort((a, b) => rank(a) - rank(b)); return `<section aria-labelledby="g-${g}"><h2 id="g-${g}">${d.groups[g]} <span class="note">${page.n(xs.length)}</span></h2>${xs.length === 0 ? `<p class="none">${d.empty}</p>` : `<ul>${xs.map(row).join('')}</ul>`}</section>`; };
+  const group = (g: Group) => { const xs = all.filter((r) => groupOf(r) === g).sort((a, b) => rank(a) - rank(b)); return `<section aria-labelledby="g-${g}"><h2 id="g-${g}">${d.groups[g]} <span class="note metric">${page.n(xs.length)}</span></h2>${xs.length === 0 ? `<p class="none empty">${d.empty}</p>` : `<ul>${xs.map(row).join('')}</ul>`}</section>`; };
   const cities: [PlaceKey | 'all', string][] = [['all', d.all], ...(Object.keys(PLACES) as PlaceKey[]).map((k) => [k, PLACES[k].city[ui.lang]] as [PlaceKey, string])];
   return `<section class="deskpage"><header class="intro"><div><h1>${d.title}</h1><p class="lead">${d.lead}</p><p class="new">${button('new', d.add, 'quiet', 'message')}</p></div>
       <div class="cities" role="group" aria-label="${d.city}">${cities.map(([k, t]) => `<button type="button" data-act="city" data-arg="${k}" aria-pressed="${k === city}"><strong>${esc(t)}</strong></button>`).join('')}</div></header>
@@ -35,21 +35,23 @@ function detail(ui: Ui): string {
   const d = SITE[ui.lang].desk, o = ui.run.offer;
   if (!o) return '';
   const own = SHOWS.includes(o.status) || (o.status === 'CLAIMED' && o.handover!.locked);
+  const f = new Fmt(ui), dec = o.ruleReport?.decision;
+  const proof = `<p class="proof-strip"><span>${esc(ui.run.place.city[ui.lang])}</span>${dec ? `<span class="verdict ${dec.toLowerCase()}">${f.s.decision[dec]}</span>` : ''}<time datetime="${esc(ui.run.now)}"><bdi dir="ltr">${esc(f.time(ui.run.now))}</bdi></time></p>`;
   return `<aside id="picked" aria-label="${d.choose}"><a class="link back" href="#dashboard" data-skip="g-needs">${d.back}</a>
     ${own ? workspace(ui) : `<section class="work" id="work"><h2 id="work-h" tabindex="-1">${d.status[o.status]}</h2><p>${d.waitingFor}</p></section>`}
-    <div class="actions">${button('walk', d.open)}</div>${docket(ui)}</aside>`;
+    <div class="actions">${button('walk', d.open)}</div>${proof}${docket(ui)}</aside>`;
 }
 /** One bar per run, from now to the charity's closing time, with the pickup and the arrival marked. */
 function runs(xs: DemoRun[], ui: Ui): string {
   const d = SITE[ui.lang].desk;
-  if (xs.length === 0) return `<p class="none">${d.movingEmpty}</p>`;
+  if (xs.length === 0) return `<p class="none empty">${d.movingEmpty}</p>`;
   return `<ul>${xs.map((r) => {
     const f = new Fmt({ lang: ui.lang, run: r }), { s } = f, p = r.context().plan, o = r.offer!, picked = o.status === 'PICKED_UP';
     const from = Date.parse(r.now), to = Date.parse(p.receiverClosesAt!), at = (iso: string) => Math.max(0, Math.min(100, (100 * (Date.parse(iso) - from)) / (to - from))).toFixed(1);
     const arrive = r.arrival;
     return `<li><div><strong>${esc(r.place.donor[ui.lang])}</strong><span class="note">${d.status[o.status]}</span></div>
       <div class="bar" aria-hidden="true"><i style="inset-inline-start:0;width:${at(arrive)}%"></i>${picked ? '' : `<b style="inset-inline-start:${at(p.pickupAt)}%"></b>`}<b class="end" style="inset-inline-start:${at(arrive)}%"></b></div>
-      <p>${picked ? '' : `${s.pickup} <time>${f.time(p.pickupAt)}</time>${f.sep}`}${s.dropoff} <time>${f.time(arrive)}</time>${f.sep}${s.closes} <time>${f.time(p.receiverClosesAt!)}</time></p></li>`;
+      <p>${picked ? '' : `${s.pickup} <time datetime="${esc(p.pickupAt)}"><bdi dir="ltr">${esc(f.time(p.pickupAt))}</bdi></time>${f.sep}`}${s.dropoff} <time datetime="${esc(arrive)}"><bdi dir="ltr">${esc(f.time(arrive))}</bdi></time>${f.sep}${s.closes} <time datetime="${esc(p.receiverClosesAt!)}"><bdi dir="ltr">${esc(f.time(p.receiverClosesAt!))}</bdi></time></p></li>`;
   }).join('')}</ul>`;
 }
 function numbers(ui: Ui, board: readonly DemoRun[], rep: Report, f: Fmt): string {

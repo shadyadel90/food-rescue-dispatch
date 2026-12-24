@@ -10,15 +10,15 @@ export function docket(ui: Page): string {
   const lines = !o ? [] : inked ? o.lines : run.form;
   const hand = (t: string, known = true) => (known ? `<dd class="${inked ? 'ink' : 'pencil'}">${esc(t)}</dd>` : `<dd class="blank">${esc(t)}</dd>`);
   const last = (type: string): OfferEvent | undefined => o?.events.filter((e) => e.type === type).at(-1);
-  const signed = (type: string) => { const e = last(type); return e && !(type === 'dispatch_approved' && !o!.approval) ? `<dd class="ink">${esc(e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who.system)}${f.sep}<time>${f.time(e.at)}</time></dd>` : '<dd class="blank"></dd>'; };
+  const signed = (type: string) => { const e = last(type); return e && !(type === 'dispatch_approved' && !o!.approval) ? `<dd class="ink">${esc(e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who.system)}${f.sep}<time datetime="${esc(e.at)}"><bdi dir="ltr">${esc(f.time(e.at))}</bdi></time></dd>` : '<dd class="blank"></dd>'; };
   return `<article class="docket" aria-label="${s.title}">
-    <header><h2>${s.title}</h2>${o ? `<p>${s.no} <bdi>${f.digits(esc(run.no))}</bdi></p>` : ''}</header>
+    <header><h2>${s.title}</h2>${o ? `<p>${s.no} <bdi dir="ltr">${f.digits(esc(run.no))}</bdi></p>` : ''}</header>
     <dl class="parties"><dt>${s.from}</dt><dd>${esc(run.place.donor[lang])}</dd><dt>${s.to}</dt><dd>${esc(run.place.receiver[lang])}</dd></dl>
     ${lines.length === 0 ? `<p class="none">${s.empty}</p>` : lines.map((l) => {
       const out = inked ? o!.ruleReport?.lines.find((x) => x.lineId === l.lineId)?.decision : undefined;
       return `<dl class="goods">
         <dt>${s.items}</dt>${hand(l.itemCode === null && l.quantity === null ? f.s.notKnown : `${f.item(l)}${f.sep}${f.amount(l)}`, l.itemCode !== null)}
-        <dt>${s.baked}</dt>${hand(l.bakedAt ? f.dayTime(l.bakedAt, run.now) : f.s.notKnown, l.bakedAt !== null)}
+        <dt>${s.baked}</dt>${l.bakedAt ? `<dd class="${inked ? 'ink' : 'pencil'}"><time datetime="${esc(l.bakedAt)}"><bdi>${esc(f.dayTime(l.bakedAt, run.now))}</bdi></time></dd>` : `<dd class="blank">${esc(f.s.notKnown)}</dd>`}
         <dt>${s.date}</dt>${hand(f.printed(l), l.printedDate !== null)}
         <dt>${s.allergens}</dt>${hand(f.allergens(l), l.allergens !== null)}
         ${inked && o!.charity && out === 'ALLOW' ? `<dt>${o!.handover?.counts ? s.carried : s.accepted}</dt><dd class="ink">${o!.charity.quantities[l.lineId] ? esc(f.amount(f.moved(o!, l))) : f.n(0)}</dd>` : ''}
