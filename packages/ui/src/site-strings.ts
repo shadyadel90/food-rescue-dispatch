@@ -12,12 +12,12 @@ export interface SiteStrings {
   desk: { title: string; lead: string; groups: Record<'needs' | 'moving' | 'closed', string>; all: string; city: string; empty: string; cols: { no: string; offer: string; route: string; state: string }; status: Record<Status, string>; choose: string; back: string; open: string; waitingFor: string; moving: string; movingEmpty: string; now: string; numbers: string; place: string; offers: string; cost: string; perOffer: string; total: string; tests: string; testsMet: (a: string, b: string) => string; add: string; locked: string };
 }
 const en: SiteStrings = {
-  hero: 'Leftover bread, checked before it travels', heroText: 'A baker sends a message in everyday Arabic or English. A person confirms the facts, fixed rules decide whether the food may go, and a volunteer carries it to a charity.', start: 'Run an offer', openDesk: 'Open the dashboard', heroCaption: 'A docket from the demo. Pencil is what the reader proposed, ink is what a person confirmed, the stamp is the rules.',
+  hero: 'Leftover bread, checked before it travels', heroText: 'A baker sends one message. A person confirms the facts, fixed rules decide, and a volunteer takes the bread to a charity.', start: 'Run an offer', openDesk: 'Open the dashboard', heroCaption: 'A docket from the demo. Pencil is what the reader proposed, ink is what a person confirmed, the stamp is the rules.',
   how: 'How an offer becomes a pickup', steps: [
-    { title: 'The baker sends a message', text: 'No form to fill in at closing time. Photos can come with it.' },
-    { title: 'A person confirms the facts', text: 'The reader drafts in pencil and asks two questions at most. The baker adds a short safety checklist and confirms in ink.' },
-    { title: 'Fixed rules decide', text: 'Allow, hold or block. The same facts always give the same answer.' },
-    { title: 'People carry it', text: 'A dispatcher approves, the charity accepts, and the baker’s code proves the handover.' },
+    { title: 'The baker sends a message', text: 'In everyday Arabic or English, with photos if there are any.' },
+    { title: 'A person confirms the facts', text: 'The reader drafts in pencil. The baker checks it and confirms in ink.' },
+    { title: 'Fixed rules decide', text: 'The same facts always give the same answer.' },
+    { title: 'People carry it', text: 'The baker’s code proves the handover to the volunteer.' },
   ], codeWord: 'Handover code',
   who: 'Who it is for', roles: [
     { icon: 'store', title: 'Bakeries', text: 'Send one message instead of phoning around. See who took the bread and when.' },
@@ -25,7 +25,7 @@ const en: SiteStrings = {
     { icon: 'hand', title: 'Charities', text: 'Know what is coming, how old it is and which allergens it has before saying yes.' },
     { icon: 'bike', title: 'Volunteers', text: 'Take one run with a pickup time, a distance and a closing time.' },
   ],
-  safety: 'Nobody can override the rules', safetyText: 'The AI part may read a message and raise a doubt. It has no command to approve. People cannot skip a rule either, because the code and the database have no such step.', attacks: 'Try to get past the rules',
+  safety: 'Nobody can override the rules', safetyText: 'The reader can only draft and raise a doubt. People cannot skip a rule either, because no such step exists.', attacks: 'Try to get past the rules',
   countries: 'One engine, a rule pack for each country', countriesText: 'Egypt, the European Union, the United Kingdom and the United States each have their own pack. They are demo policies and no expert has approved them.', comparePacks: 'Compare the packs',
   proof: 'What the tests show, including what failed', proofText: 'From 48 typed cases read by an offline keyword reader. No AI model was called, so these say nothing about a model’s accuracy.', figures: { unsafe: 'unsafe offers reached Allow, even with a careless person confirming', invented: 'held-out cases where the reader invented a fact. The target is zero', read: 'details read correctly on held-out cases. The target is 85%, so this one still failed' }, of: (a, b) => `${a} of ${b}`, allResults: 'See every result',
   real: 'What is real here, and what is staged', last: 'Follow one offer from message to receipt',
@@ -36,12 +36,12 @@ const en: SiteStrings = {
   },
 };
 const ar: SiteStrings = {
-  hero: 'خبز آخر اليوم، يُفحص قبل أن يتحرك', heroText: 'يرسل الفرن رسالة بالعامية أو الإنجليزية. يؤكد شخص البيانات، وتقرر قواعد ثابتة هل يُنقل الطعام، ثم يوصله متطوع إلى جمعية.', start: 'شغّل عرضًا', openDesk: 'افتح لوحة المتابعة', heroCaption: 'إذن من العرض التجريبي. الرصاص اقتراح القارئ، والحبر ما أكّده شخص، والختم قرار القواعد.',
+  hero: 'خبز آخر اليوم، يُفحص قبل أن يتحرك', heroText: 'يرسل الفرن رسالة واحدة. يؤكد شخص البيانات، وتقرر قواعد ثابتة، ثم يوصل متطوع الخبز إلى جمعية.', start: 'شغّل عرضًا', openDesk: 'افتح لوحة المتابعة', heroCaption: 'إذن من العرض التجريبي. الرصاص اقتراح القارئ، والحبر ما أكّده شخص، والختم قرار القواعد.',
   how: 'كيف يتحول العرض إلى رحلة', steps: [
-    { title: 'يرسل الفرن رسالة', text: 'لا نموذج يملؤه وقت الإغلاق، ويمكن إرفاق صور.' },
-    { title: 'يؤكد شخص البيانات', text: 'يكتب القارئ مسودة بالرصاص ويسأل سؤالين على الأكثر، ثم يكمل الفرن قائمة سلامة قصيرة ويؤكد بالحبر.' },
-    { title: 'تقرر قواعد ثابتة', text: 'مسموح أو معلّق أو ممنوع. البيانات نفسها تعطي النتيجة نفسها دائمًا.' },
-    { title: 'يوصله الناس', text: 'يوافق المنسّق وتقبل الجمعية، ويثبت رمز الفرن عملية التسليم.' },
+    { title: 'يرسل الفرن رسالة', text: 'بالعامية أو الإنجليزية، ومعها صور إن وُجدت.' },
+    { title: 'يؤكد شخص البيانات', text: 'يكتب القارئ مسودة بالرصاص، ويراجعها الفرن ويؤكدها بالحبر.' },
+    { title: 'تقرر قواعد ثابتة', text: 'البيانات نفسها تعطي النتيجة نفسها دائمًا.' },
+    { title: 'يوصله الناس', text: 'يثبت رمز الفرن أن المتطوع استلم الخبز.' },
   ], codeWord: 'رمز التسليم',
   who: 'لمن هذا', roles: [
     { icon: 'store', title: 'الأفران', text: 'رسالة واحدة بدل سلسلة مكالمات، مع معرفة من أخذ الخبز ومتى.' },
@@ -49,7 +49,7 @@ const ar: SiteStrings = {
     { icon: 'hand', title: 'الجمعيات', text: 'تعرف ما سيصل وعمره ومسببات الحساسية فيه قبل أن تقبل.' },
     { icon: 'bike', title: 'المتطوعون', text: 'رحلة واحدة بموعد استلام ومسافة وموعد إغلاق.' },
   ],
-  safety: 'لا أحد يتجاوز القواعد', safetyText: 'يقرأ الذكاء الاصطناعي الرسالة ويثير الشك إن لزم، ولا يملك أمرًا للموافقة. ولا يستطيع الناس تخطي قاعدة أيضًا، لأن هذه الخطوة غير موجودة في الكود ولا في قاعدة البيانات.', attacks: 'حاول تجاوز القواعد',
+  safety: 'لا أحد يتجاوز القواعد', safetyText: 'القارئ يكتب مسودة ويثير الشك فقط. ولا يستطيع الناس تخطي قاعدة أيضًا، لأن هذه الخطوة غير موجودة أصلًا.', attacks: 'حاول تجاوز القواعد',
   countries: 'محرّك واحد وحزمة قواعد لكل بلد', countriesText: 'لكل من مصر والاتحاد الأوروبي والمملكة المتحدة والولايات المتحدة حزمة خاصة. كلها سياسات تجريبية لم يعتمدها أي مختص.', comparePacks: 'قارن الحزم',
   proof: 'ماذا أظهرت الاختبارات، ومنها ما فشل', proofText: 'من ٤٨ حالة مكتوبة قرأها قارئ كلمات دون اتصال. لم يُستدعَ أي نموذج ذكاء اصطناعي، فلا تدل الأرقام على دقة نموذج.', figures: { unsafe: 'عرضًا غير آمن وصل إلى «مسموح»، حتى مع شخص يؤكد دون انتباه', invented: 'حالة محجوبة اخترع فيها القارئ معلومة. الهدف صفر', read: 'معلومة قُرئت صحيحة في الحالات المحجوبة. الهدف ٨٥٪، فهذا المقياس لم يتحقق بعد' }, of: (a, b) => `${a} من ${b}`, allResults: 'اعرض كل النتائج',
   real: 'ما هو حقيقي هنا وما هو تجريبي', last: 'تابع عرضًا واحدًا من الرسالة إلى التوقيع',

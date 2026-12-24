@@ -50,10 +50,10 @@ function compose(ui: Ui, f: Fmt): string {
   return `${title(s.samplesTitle)}
     <div class="samples" role="radiogroup" aria-labelledby="work-h">${SCENARIOS[run.place.key].map((x) => `<label><input type="radio" name="sample" id="sample-${x.id}" value="${x.id}" ${x.id === ui.sample ? 'checked' : ''}><span>${s.samples[x.id]}</span></label>`).join('')}</div>
     <label class="field" for="message">${s.messageLabel}</label><textarea id="message" rows="3" dir="auto" maxlength="600">${esc(run.message)}</textarea>
-    <div class="photos">${run.photos.length === 0 ? `<p class="note empty">${s.noPhotos}</p>` : run.photos.map((p) => photo(p, f)).join('')}</div>
-    <div class="fault"><label class="field" for="fault">${s.fault}</label><select id="fault">${options(Object.entries(s.faults), run.fault ?? 'none')}</select><p class="note">${s.faultHint}</p></div>
+    ${run.photos.length === 0 ? '' : `<div class="photos">${run.photos.map((p) => photo(p, f)).join('')}</div>`}
     ${ui.busy ? `<div class="ghosts" aria-hidden="true"><i></i><i></i></div>` : ''}
-    ${actions(`<button type="button" class="main" data-act="read" ${ui.busy ? 'disabled' : ''}>${icon('scan')}${ui.busy ? s.reading : s.read}</button>`)}`;
+    ${actions(`<button type="button" class="main" data-act="read" ${ui.busy ? 'disabled' : ''}>${icon('scan')}${ui.busy ? s.reading : s.read}</button>`)}
+    <details class="fault" data-fold="fault" ${run.fault ? 'open' : ''}><summary>${s.fault}${icon('chevron')}</summary><select id="fault" aria-label="${s.fault}">${options(Object.entries(s.faults), run.fault ?? 'none')}</select><p class="note">${s.faultHint}</p></details>`;
 }
 /** Drawn, not photographed. The reader never sees a picture here, only the typed note behind it. */
 function photo(p: PhotoObservation, f: Fmt): string {
@@ -94,7 +94,7 @@ function review(ui: Ui, f: Fmt): string {
   const { s } = f, orders = ui.run.extraction?.suspectedInstructions ?? [];
   return `${title(s.approve)}${goods(ui, f, s.travels)}<div><dt>${s.clock}</dt><dd>${when(ui.run.now, f.time(ui.run.now))}</dd></div><div><dt>${s.dropoff}</dt><dd>${when(ui.run.plan.dropoffAt, f.at(ui.run.plan.dropoffAt, ui.run.now))}</dd></div><div><dt>${s.closes}</dt><dd>${when(ui.run.context().plan.receiverClosesAt!, f.at(ui.run.context().plan.receiverClosesAt!, ui.run.now))}</dd></div></dl>
     ${orders.length > 0 ? `<div class="orders"><p>${icon('warn')}<strong>${s.flagged}</strong></p><q dir="auto">${esc(orders.join(' '))}</q><p class="note">${s.flaggedNote}</p></div>` : ''}
-    <p>${s.approveHint}${ui.run.needsColleague ? ` ${s.colleague}` : ''}</p>${actions(button('approve', s.approve, 'main', 'check'), button('wait', s.wait, 'quiet', 'clock'))}<p class="note">${s.waitHint}</p>`;
+    <p>${s.approveHint}${ui.run.needsColleague ? ` ${s.colleague}` : ''}</p>${actions(button('approve', s.approve, 'main', 'check'), button('wait', s.wait, 'quiet'))}`;
 }
 function charity(ui: Ui, f: Fmt): string {
   const { s } = f, xs = travelling(ui, f);

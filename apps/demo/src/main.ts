@@ -24,6 +24,8 @@ const viewFromHash = (): ViewId => VIEWS.find((v) => v === location.hash.slice(1
 let ui: Ui = { view: viewFromHash(), lang: navigator.language.startsWith('ar') ? 'ar' : 'en', run: fresh('EG'), sample: 'good', busy: false, error: null, tried: [], bread: { date: 'best_before', hours: 9, filling: 'plain', nonprofit: 'yes' } };
 /** The run open in the walkthrough, kept apart while the dashboard has another one selected. */
 let walking = ui.run;
+/** Folds a visitor has opened. The page is drawn again after each step, and they stay open. */
+const folds = new Set<string>();
 let report = saved as unknown as Report, ran: number | null = null;
 
 function render(focus?: string): void {
@@ -34,6 +36,7 @@ function render(focus?: string): void {
     <nav aria-label="${s.name}">${VIEWS.map((v) => `<a href="#${v}" ${v === ui.view ? 'aria-current="page"' : ''}>${s.views[v]}</a>`).join('')}</nav>
     <div class="lang" role="group" aria-label="${s.language}"><button type="button" data-act="lang" data-arg="ar" lang="ar" aria-pressed="${ui.lang === 'ar'}">العربية</button><button type="button" data-act="lang" data-arg="en" lang="en" aria-pressed="${ui.lang === 'en'}">English</button></div>`;
   $('main')!.innerHTML = ({ home: () => homePage(ui, example, report), run: () => runPage(f), dashboard: () => deskPage(ui, board, city, report), rules: () => rulesPage(ui), results: () => resultsPage(ui, report, ran) })[ui.view]();
+  for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-fold]')) if (folds.has(d.dataset['fold']!)) d.open = true;
   document.body.dataset['view'] = ui.view;
   $('live')!.textContent = ui.error ?? '';
   $('foot')!.innerHTML = `<p>${s.disclaimer}</p><p>${s.about.credits}</p>`;
@@ -42,10 +45,12 @@ function render(focus?: string): void {
 }
 function runPage(f: Fmt): string {
   const { s } = f;
-  return `<header class="intro"><div><h1>${s.tagline}</h1><p class="lead">${s.lead}</p></div>
-      <div class="cities" role="group" aria-label="${s.place}">${(Object.keys(PLACES) as PlaceKey[]).map((k) => `<button type="button" data-act="place" data-arg="${k}" aria-pressed="${k === ui.run.place.key}"><strong>${esc(PLACES[k].city[ui.lang])}</strong>${esc(PLACES[k].country[ui.lang])}</button>`).join('')}</div></header>
-    ${rail(ui)}${ui.run.offer && !ui.run.editing ? `<p class="new">${button('new', SITE[ui.lang].desk.add, 'quiet', 'message')}</p>` : ''}<div class="desk">${workspace(ui)}<aside><div id="docket">${docket(ui)}</div>
-      <ul class="legend"><li class="pencil">${s.legend.pencil}</li><li class="ink">${s.legend.ink}</li><li>${s.legend.stamp}</li></ul><p class="note">${s.mode}</p></aside></div>${trace(ui)}`;
+  // The paper record and the trace have nothing to say before a message is read, so they wait.
+  const paper = ui.run.offer ? `<aside><div id="docket">${docket(ui)}</div>
+      <ul class="legend"><li class="pencil">${s.legend.pencil}</li><li class="ink">${s.legend.ink}</li></ul></aside>` : '';
+  return `<header class="intro"><h1>${s.tagline}</h1>${ui.run.offer && !ui.run.editing ? button('new', SITE[ui.lang].desk.add) : ''}
+      <div class="cities" role="group" aria-label="${s.place}">${(Object.keys(PLACES) as PlaceKey[]).map((k) => `<button type="button" data-act="place" data-arg="${k}" aria-pressed="${k === ui.run.place.key}"><strong>${esc(PLACES[k].city[ui.lang])}</strong></button>`).join('')}</div></header>
+    ${rail(ui)}<div class="desk ${paper ? '' : 'solo'}">${workspace(ui)}${paper}</div><p class="note">${s.mode}</p>${ui.run.trace ? trace(ui) : ''}`;
 }
 
 const act = (r: { ok: boolean; error?: { code: string } }, special?: string) => { const { s } = new Fmt(ui); ui.error = r.ok ? null : (r.error!.code === 'wrong_code' || r.error!.code === 'handover_locked') ? null : r.error!.code === 'rules_not_allow' && special ? special : s.errors[r.error!.code] ?? r.error!.code; };
@@ -122,6 +127,7 @@ document.addEventListener('input', (e) => {
     const f = new Fmt(ui); $('b-hours-out')!.textContent = f.s.rules.hours(f.n(ui.bread.hours)); $('compare')!.innerHTML = compareRows(ui);
   }
 });
+document.addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement, id = d.dataset?.['fold']; if (id) folds[d.open ? 'add' : 'delete'](id); }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as Element).id === 'code') document.querySelector<HTMLElement>('[data-act="handover"]')?.click(); });
 document.addEventListener('submit', (e) => e.preventDefault());
 function enter(view: ViewId): void {

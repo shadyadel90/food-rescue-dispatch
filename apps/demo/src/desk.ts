@@ -23,23 +23,26 @@ export function deskPage(ui: Ui, board: readonly DemoRun[], city: PlaceKey | 'al
       <span class="where">${esc(r.place.donor[ui.lang])}<span class="note">${esc(r.place.city[ui.lang])}${f.sep}<time datetime="${esc(r.now)}"><bdi dir="ltr">${esc(f.time(r.now))}</bdi></time></span></span>
       <span class="state ${o.status === 'NEEDS_INFO' || !dec ? '' : dec.toLowerCase()}">${icon(dec ? DECISION_ICON[dec] : 'message')}${o.handover?.locked && o.status === 'CLAIMED' ? d.locked : d.status[o.status]}</span></button></li>`;
   };
-  const group = (g: Group) => { const xs = all.filter((r) => groupOf(r) === g).sort((a, b) => rank(a) - rank(b)); return `<section aria-labelledby="g-${g}"><h2 id="g-${g}">${d.groups[g]} <span class="note metric">${page.n(xs.length)}</span></h2>${xs.length === 0 ? `<p class="none empty">${d.empty}</p>` : `<ul>${xs.map(row).join('')}</ul>`}</section>`; };
+  const group = (g: Group) => { const xs = all.filter((r) => groupOf(r) === g).sort((a, b) => rank(a) - rank(b));
+    // What is finished stays one line, unless the selected offer is in it.
+    if (g === 'closed') return `<details data-fold="closed" ${xs.includes(ui.run) ? 'open' : ''}><summary><h2 id="g-${g}">${d.groups[g]} <span class="note metric">${page.n(xs.length)}</span></h2>${icon('chevron')}</summary>${xs.length === 0 ? `<p class="none empty">${d.empty}</p>` : `<ul>${xs.map(row).join('')}</ul>`}</details>`;
+    return `<section aria-labelledby="g-${g}"><h2 id="g-${g}">${d.groups[g]} <span class="note metric">${page.n(xs.length)}</span></h2>${xs.length === 0 ? `<p class="none empty">${d.empty}</p>` : `<ul>${xs.map(row).join('')}</ul>`}</section>`; };
   const cities: [PlaceKey | 'all', string][] = [['all', d.all], ...(Object.keys(PLACES) as PlaceKey[]).map((k) => [k, PLACES[k].city[ui.lang]] as [PlaceKey, string])];
-  return `<section class="deskpage"><header class="intro"><div><h1>${d.title}</h1><p class="lead">${d.lead}</p><p class="new">${button('new', d.add, 'quiet', 'message')}</p></div>
+  return `<section class="deskpage"><header class="intro"><h1>${d.title}</h1>${button('new', d.add)}
       <div class="cities" role="group" aria-label="${d.city}">${cities.map(([k, t]) => `<button type="button" data-act="city" data-arg="${k}" aria-pressed="${k === city}"><strong>${esc(t)}</strong></button>`).join('')}</div></header>
     <div class="queue"><div class="lists">${group('needs')}${group('moving')}${group('closed')}</div>${detail(ui)}</div>
-    <section class="runs"><h2>${d.moving}</h2>${runs(all.filter((r) => ['CLAIMED', 'PICKED_UP', 'ACCEPTED', 'OFFERED'].includes(r.offer!.status)), ui)}</section>
+    <details class="runs" data-fold="runs"><summary><h2>${d.moving}</h2>${icon('chevron')}</summary>${runs(all.filter((r) => ['CLAIMED', 'PICKED_UP', 'ACCEPTED', 'OFFERED'].includes(r.offer!.status)), ui)}</details>
     ${numbers(ui, board, rep, page)}</section>`;
 }
 function detail(ui: Ui): string {
   const d = SITE[ui.lang].desk, o = ui.run.offer;
   if (!o) return '';
   const own = SHOWS.includes(o.status) || (o.status === 'CLAIMED' && o.handover!.locked);
-  const f = new Fmt(ui), dec = o.ruleReport?.decision;
-  const proof = `<p class="proof-strip"><span>${esc(ui.run.place.city[ui.lang])}</span>${dec ? `<span class="verdict ${dec.toLowerCase()}">${f.s.decision[dec]}</span>` : ''}<time datetime="${esc(ui.run.now)}"><bdi dir="ltr">${esc(f.time(ui.run.now))}</bdi></time></p>`;
+  const f = new Fmt(ui);
   return `<aside id="picked" aria-label="${d.choose}"><a class="link back" href="#dashboard" data-skip="g-needs">${d.back}</a>
     ${own ? workspace(ui) : `<section class="work" id="work"><h2 id="work-h" tabindex="-1">${d.status[o.status]}</h2><p>${d.waitingFor}</p></section>`}
-    <div class="actions">${button('walk', d.open)}</div>${proof}${docket(ui)}</aside>`;
+    ${own ? `<details data-fold="paper"><summary>${f.s.docket.title}${icon('chevron')}</summary>${docket(ui)}</details>` : docket(ui)}
+    <p class="walk">${button('walk', d.open, 'quiet')}</p></aside>`;
 }
 /** One bar per run, from now to the charity's closing time, with the pickup and the arrival marked. */
 function runs(xs: DemoRun[], ui: Ui): string {
@@ -58,8 +61,8 @@ function numbers(ui: Ui, board: readonly DemoRun[], rep: Report, f: Fmt): string
   const d = SITE[ui.lang].desk, sum = (xs: readonly DemoRun[]) => xs.reduce((n, r) => n + (r.trace?.totalCostMicroUsd ?? 0), 0);
   const line = (name: string, xs: readonly DemoRun[], tag = 'td') => { const count = (x: string) => xs.filter((r) => r.offer?.ruleReport?.decision === x).length; return `<tr class="${tag === 'th' ? 'sum' : ''}"><th scope="row">${name}</th><td>${f.n(xs.length)}</td>${(['ALLOW', 'HOLD', 'BLOCK'] as const).map((k) => `<td>${f.n(count(k))}</td>`).join('')}<td>${f.n(sum(xs))}</td></tr>`; };
   const offers = board.filter((r) => r.trace), met = rep.metrics.all.filter((m) => m.pass).length;
-  return `<section class="numbers"><h2>${d.numbers}</h2><div class="scroll" tabindex="0" role="region" aria-label="${d.numbers}"><table><thead><tr><th scope="col">${d.place}</th><th scope="col">${d.offers}</th>${(['ALLOW', 'HOLD', 'BLOCK'] as const).map((k) => `<th scope="col">${f.s.decision[k]}</th>`).join('')}<th scope="col">${d.cost}</th></tr></thead><tbody>
+  return `<details class="numbers" data-fold="numbers"><summary><h2>${d.numbers}</h2>${icon('chevron')}</summary><div class="scroll" tabindex="0" role="region" aria-label="${d.numbers}"><table><thead><tr><th scope="col">${d.place}</th><th scope="col">${d.offers}</th>${(['ALLOW', 'HOLD', 'BLOCK'] as const).map((k) => `<th scope="col">${f.s.decision[k]}</th>`).join('')}<th scope="col">${d.cost}</th></tr></thead><tbody>
     ${(Object.keys(PLACES) as PlaceKey[]).map((k) => line(esc(PLACES[k].city[ui.lang]), offers.filter((r) => r.place.key === k))).join('')}${line(d.total, offers, 'th')}</tbody></table></div>
     <p class="note">${f.s.trace.simulated}. ${d.perOffer}: ${f.n(Math.round(sum(offers) / Math.max(1, offers.length)))} ${f.s.trace.micro}.</p>
-    <p>${d.tests}: ${d.testsMet(f.n(met), f.n(rep.metrics.all.length))}. <a class="link" href="#results">${SITE[ui.lang].allResults}</a></p></section>`;
+    <p>${d.tests}: ${d.testsMet(f.n(met), f.n(rep.metrics.all.length))}. <a class="link" href="#results">${SITE[ui.lang].allResults}</a></p></details>`;
 }

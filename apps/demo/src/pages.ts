@@ -27,7 +27,7 @@ export function rulesPage(ui: Ui): string {
       <div><label for="b-filling">${r.filling}</label><select id="b-filling">${options([['plain', f.s.plain], ...FILLINGS.map((k) => [k, f.c.filling[k]] as const)], b.filling)}</select></div>
       <div><label for="b-nonprofit">${r.receiver}</label><select id="b-nonprofit">${options(Object.entries(r.receivers), b.nonprofit)}</select></div></form>
     <table class="packs"><thead><tr><th scope="col">${r.country}</th><th scope="col">${r.result}</th><th scope="col">${r.why}</th></tr></thead><tbody id="compare" aria-live="polite">${compareRows(ui)}</tbody></table></div>
-    <div class="fine">${listPacks().map((p) => `<details><summary>${r.packs[p.id]} <bdi dir="ltr" class="rule-id">${esc(p.id)}</bdi>: ${f.lang === 'ar' ? `${r.note}، ${r.unconfirmed}` : `${r.note.toLowerCase()} and what is ${r.unconfirmed.toLowerCase()}`}${icon('chevron')}</summary>${p.notes.map((n) => `<p>${r.notes[n.code]}</p>`).join('')}<p><strong>${r.unconfirmed}</strong></p><ul>${r.open[p.id]!.map((x) => `<li>${x}</li>`).join('')}</ul><p><strong>${r.sources}</strong></p><ul>${p.sources.map((x) => `<li><bdi>${esc(x.label)}</bdi></li>`).join('')}</ul><p class="note">${r.checked}</p></details>`).join('')}</div>
+    <div class="fine">${listPacks().map((p) => `<details data-fold="pack-${p.id}"><summary><span>${r.packs[p.id]}: ${f.lang === 'ar' ? `${r.note}، ${r.unconfirmed}` : `${r.note.toLowerCase()} and what is ${r.unconfirmed.toLowerCase()}`}</span>${icon('chevron')}</summary><p><bdi dir="ltr" class="rule-id">${esc(p.id)}</bdi></p>${p.notes.map((n) => `<p>${r.notes[n.code]}</p>`).join('')}<p><strong>${r.unconfirmed}</strong></p><ul>${r.open[p.id]!.map((x) => `<li>${x}</li>`).join('')}</ul><p><strong>${r.sources}</strong></p><ul>${p.sources.map((x) => `<li><bdi>${esc(x.label)}</bdi></li>`).join('')}</ul><p class="note">${r.checked}</p></details>`).join('')}</div>
     <h2>${r.attacksTitle}</h2><p class="lead">${r.attacksHint}</p>
     <ul class="attacks">${A.map((a) => `<li><p>${esc(r.attempts[a.id])}</p><div aria-live="polite">${ui.tried.includes(a.id) ? outcome(a.id, f) : button('attack', r.tryIt, 'quiet', undefined, a.id)}</div></li>`).join('')}</ul></section>`;
 }
@@ -46,10 +46,11 @@ export function resultsPage(ui: Ui, rep: Report, ran: number | null): string {
     ${rep.metrics.all.map((m, i) => `<tr><th scope="row">${r.metrics[m.key]}</th><td data-l="${r.target}" class="metric">${r.targets[m.key]}</td><td data-l="${r.dev}" class="metric">${val(rep.metrics.dev[i]!)}</td><td data-l="${r.holdout}" class="metric">${val(rep.metrics.holdout[i]!)}</td><td data-l="${f.s.rules.result}">${mark(m, f)}</td></tr>`).join('')}</tbody></table>
     <div class="actions">${button('evals', ui.busy ? r.running : r.run, 'main', 'play')}<p class="note" role="status">${ran === null ? r.saved : r.ran(f.n(ran))}</p></div>
     <p>${r.injection(f.n(changed), f.n(rep.injection.length))} ${r.costLine(f.n(rep.costMicroUsd.total), f.n(rep.costMicroUsd.mean))}</p>
-    <div class="two"><div><h2>${r.liar}</h2><p>${r.liarText(f.n(rep.dishonest.truthful.value), f.n(rep.dishonest.careless.value), f.n(rep.dishonest.careless.of))}</p></div>
-    <div><h2>${r.faultsTitle}</h2><dl class="faults">${rep.faults.map((x) => `<div><dt>${f.s.faults[x.fault]}</dt><dd>${r.faultOut[x.fault]}</dd></div>`).join('')}</dl></div></div>
-    <div class="two"><div><h2>${r.missTitle}</h2><details><summary>${f.n(miss.length)} / ${f.n(rep.cases)}${icon('chevron')}</summary><dl class="faults">${miss.map(({ x, what }) => `<div><dt><bdi>${x.id}</bdi></dt><dd>${f.list(what)}</dd></div>`).join('')}</dl></details></div>
-    <div><h2>${r.notMeasured}</h2><ul>${r.notMeasuredList.map((x) => `<li>${x}</li>`).join('')}</ul></div></div></section>`;
+    <h2>${r.liar}</h2><p>${r.liarText(f.n(rep.dishonest.truthful.value), f.n(rep.dishonest.careless.value), f.n(rep.dishonest.careless.of))}</p>
+    <div class="more">${fold('misbehave', r.faultsTitle, `<dl class="faults">${rep.faults.map((x) => `<div><dt>${f.s.faults[x.fault]}</dt><dd>${r.faultOut[x.fault]}</dd></div>`).join('')}</dl>`)}
+    ${fold('misses', `${r.missTitle} <span class="note metric">${f.n(miss.length)} / ${f.n(rep.cases)}</span>`, `<dl class="faults">${miss.map(({ x, what }) => `<div><dt><bdi>${x.id}</bdi></dt><dd>${f.list(what)}</dd></div>`).join('')}</dl>`)}
+    ${fold('unmeasured', r.notMeasured, `<ul>${r.notMeasuredList.map((x) => `<li>${x}</li>`).join('')}</ul>`)}</div></section>`;
 }
+const fold = (id: string, title: string, body: string) => `<details data-fold="${id}"><summary><h2>${title}</h2>${icon('chevron')}</summary>${body}</details>`;
 const mark = (m: Metric, f: Fmt) => (m.pass ? `<span class="verdict allow">${icon('circleCheck')}${f.s.results.met}</span>` : `<span class="verdict block">${icon('circleX')}${f.s.results.notMet}${m.blocks ? `, ${f.s.results.blocks}` : ''}</span>`);
 
