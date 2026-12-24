@@ -5,19 +5,19 @@ import XCTest
 ///
 /// Start the API with `npm run app`, then pass the password it printed and the process id of `node apps/api/src/main.ts`:
 ///
-///     TEST_RUNNER_STILLWARM_PASSWORD=... TEST_RUNNER_STILLWARM_API_PID=... xcodebuild test -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination ...
+///     TEST_RUNNER_STILLWARM_PASSWORD=... TEST_RUNNER_STILLWARM_API_PID=... TEST_RUNNER_STILLWARM_SERVER=http://localhost:8787 xcodebuild test -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination ...
 ///
 /// The pictures go to docs/design/screenshots/iphone. All the data is the invented sample data of the API.
 @MainActor
 final class StillwarmUITests: XCTestCase {
     struct City {
-        let lang: String, branch: String, cc: String, message: String, yes: String, no: String, signOut: String
+        let lang: String, branch: String, cc: String, message: String, yes: String, no: String, signOut: String, others: String
         var rtl: Bool { lang == "ar" }
     }
     static let english = City(lang: "en", branch: "london", cc: "gb", message: "30 plain loaves, baked at 6 this morning, wrapped",
-                              yes: "Yes", no: "No", signOut: "Sign out")
+                              yes: "Yes", no: "No", signOut: "Sign out", others: "With others now")
     static let arabic = City(lang: "ar", branch: "alexandria", cc: "eg", message: "عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين",
-                             yes: "نعم", no: "لا", signOut: "خروج")
+                             yes: "نعم", no: "لا", signOut: "خروج", others: "عند غيرك الآن")
     static let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
     static let shots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("docs/design/screenshots/iphone")
@@ -155,6 +155,12 @@ final class StillwarmUITests: XCTestCase {
             audit(app, "\(c.lang) sign in")
             signIn(app, c, "donor")
             audit(app, "\(c.lang) donor home")
+            // The audit flagged the title of the second list low on the screen. The same title is checked again in the middle of it.
+            let title = app.staticTexts[c.others]
+            for _ in 0..<4 where title.exists && title.frame.midY > app.frame.height / 2 {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+            }
+            audit(app, "\(c.lang) donor home, title in the middle")
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'offer.'")).firstMatch
             reveal(app, row)
             row.tap()
@@ -215,6 +221,8 @@ final class StillwarmUITests: XCTestCase {
         var app = launch(c)
         signOutIfNeeded(app, c)
         signIn(app, c, "donor")
+        let token = serverToken(c, "donor")
+        let before = openOffers(token)
         // Pausing the API, rather than stopping it, keeps its database. Its answers then never come, as on a train in a tunnel.
         XCTAssertEqual(kill(pid, SIGSTOP), 0, "Could not pause the API: errno \(errno)")
         addTeardownBlock { _ = kill(pid, SIGCONT) }
@@ -231,14 +239,57 @@ final class StillwarmUITests: XCTestCase {
         shot("en-31-offline-reopened")
 
         XCTAssertEqual(kill(pid, SIGCONT), 0, "Could not resume the API: errno \(errno)")
-        // The app tries again by itself every ten seconds, so the button may already be gone.
+        let back = Date()
+        func mark(_ step: String) { print("Offline check: \(step) \(Int(Date().timeIntervalSince(back))) s after the signal came back") }
+        // The app tries again by itself every ten seconds. Tapping "Try again" here raced it: the list came back
+        // under the finger within 3 seconds, and the tap opened an offer, a screen without the menu.
         let retry = el(app, "retry")
-        if retry.exists && retry.isHittable { retry.tap() }
+        wait(for: retry, "exists == false", "The app still says it could not load")
+        mark("the list replaced the message")
         loaded(app, "The list did not load after the signal came back")
+        mark("the list was loaded")
         wait(for: el(app, "queued"), "exists == false", "The kept offer was never sent")
+        mark("the queue was empty")
         let sent = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'offer.' AND label CONTAINS '12'")).firstMatch
         XCTAssertTrue(sent.waitForExistence(timeout: 30), "The kept offer is not on the list")
         shot("en-32-offline-sent")
+        // The phone may have sent it twice: once before the app was closed, and again from the queue. The server keeps one.
+        Thread.sleep(forTimeInterval: 12) // one more round of the app's ten-second loop
+        let after = openOffers(token)
+        XCTAssertEqual(after.count - before.count, 1, "The server should hold the kept offer once")
+        let new = after.filter { id in !before.contains(id) }
+        print("Offline check: new offers on the server \(new)")
+    }
+
+    // MARK: The server, asked directly
+
+    private var server: String { ProcessInfo.processInfo.environment["STILLWARM_SERVER"] ?? "http://localhost:8787" }
+    private final class Box: @unchecked Sendable { var json: [String: Any] = [:] }
+    private func ask(_ method: String, _ path: String, token: String? = nil, body: [String: String]? = nil) -> [String: Any] {
+        var request = URLRequest(url: URL(string: "\(server)/\(path)")!, timeoutInterval: 20)
+        request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let box = Box(), done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            box.json = (data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:]
+            done.signal()
+        }.resume()
+        _ = done.wait(timeout: .now() + 25)
+        return box.json
+    }
+    private func serverToken(_ c: City, _ role: String) -> String {
+        let token = ask("POST", "v1/sessions", body: ["branch": c.branch, "login": "\(role)-\(c.cc)", "password": password])["token"] as? String
+        XCTAssertNotNil(token, "Could not sign in to \(server) from the test")
+        return token ?? ""
+    }
+    /// The ids, with the server's time each was written: the API's clock starts at 14:00 UTC when it starts.
+    private func openOffers(_ token: String) -> [String] {
+        let offers = ask("GET", "v1/offers?state=open", token: token)["offers"] as? [[String: Any]] ?? []
+        return offers.map { "\($0["id"] ?? "") \($0["capturedAt"] ?? "")" }
     }
 
     // MARK: Helpers
@@ -295,8 +346,8 @@ final class StillwarmUITests: XCTestCase {
     }
     /// The menu shows once signed in, and the spinner goes once the lists have come.
     private func loaded(_ app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(el(app, "settings").waitForExistence(timeout: 40), message, file: file, line: line)
-        wait(for: app.activityIndicators.firstMatch, "exists == false", message, file: file, line: line)
+        XCTAssertTrue(el(app, "settings").waitForExistence(timeout: 40), "\(message): no menu", file: file, line: line)
+        wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)
     }
     private func type(_ field: XCUIElement, _ text: String) {
         field.tap()
