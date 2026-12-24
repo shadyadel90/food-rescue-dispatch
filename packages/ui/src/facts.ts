@@ -58,8 +58,8 @@ export function edit(ui: Page, key: string, el: HTMLInputElement | HTMLSelectEle
 export function ruleRows(results: readonly RuleResult[], f: Fmt, nameOf: (id: string | null) => string, open = true): string {
   const bad = results.filter((r) => r.outcome !== 'PASS').sort((a, b) => (a.outcome === b.outcome ? 0 : a.outcome === 'BLOCK' ? -1 : 1));
   const failed = new Set(bad.map((r) => r.ruleId)), good = RULE_ORDER.filter((r) => !failed.has(r) && results.some((x) => x.ruleId === r));
-  return `${bad.length > 0 ? `<ul class="findings">${bad.map((r) => `<li class="${r.outcome.toLowerCase()}">${icon(DECISION_ICON[r.outcome as 'HOLD' | 'BLOCK'])}<div><strong>${esc(describeResult(r, f.lang))}</strong><span class="note">${esc(f.s.ruleName(r.ruleId, f.c.rule[r.ruleId]))}${nameOf(r.lineId)}</span></div></li>`).join('')}</ul>` : ''}
-    <details class="passed" ${open && bad.length === 0 ? 'open' : ''}><summary>${f.s.passed(f.n(good.length))}${icon('chevron')}</summary><ul>${good.map((r) => `<li>${icon('check')}${r} ${esc(f.c.rule[r])}</li>`).join('')}</ul></details>`;
+  return `${bad.length > 0 ? `<ul class="findings">${bad.map((r) => `<li class="${r.outcome.toLowerCase()}">${icon(DECISION_ICON[r.outcome as 'HOLD' | 'BLOCK'])}<div><strong>${esc(describeResult(r, f.lang))}</strong><span class="note">${esc(f.s.ruleName(r.ruleId, f.c.rule[r.ruleId])).replace(esc(r.ruleId), `<bdi dir="ltr" class="rule-id">${esc(r.ruleId)}</bdi>`)}${nameOf(r.lineId)}</span></div></li>`).join('')}</ul>` : ''}
+    <details class="passed" ${open && bad.length === 0 ? 'open' : ''}><summary>${f.s.passed(f.n(good.length))}${icon('chevron')}</summary><ul>${good.map((r) => `<li>${icon('check')}<bdi dir="ltr" class="rule-id">${r}</bdi> ${esc(f.c.rule[r])}</li>`).join('')}</ul></details>`;
 }
 /** The question that settles a warning, for a dispatcher. */
 export function resolver(w: Warning, f: Fmt): string {

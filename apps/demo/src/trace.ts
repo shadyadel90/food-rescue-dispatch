@@ -21,7 +21,7 @@ export function trace(ui: Ui): string {
       ${run.extraction ? `<details><summary>${t.json}${icon('chevron')}</summary><pre dir="ltr" tabindex="0">${esc(JSON.stringify(run.extraction, null, 1))}</pre></details>` : ''}`)}
     ${row('checks', t.checks, `<ul>${tr.steps.map((x) => `<li class="${esc(x.status)}">${icon(x.status === 'ok' ? 'check' : x.status === 'warn' ? 'warn' : 'circleX')}<span>${esc((f.s.traceStep[x.code] ?? (() => x.code))(x.params, f.n))}</span></li>`).join('')}</ul>`)}
     ${row('cost', t.cost, `<p><strong>${f.n(tr.totalCostMicroUsd)}</strong> ${t.micro}</p><p class="note">${t.simulated}. ${t.calls}: ${f.n(calls)}. ${t.tokens(f.n(tokens[0]), f.n(tokens[1]))}.</p>`)}
-    ${row('engine', t.rules, report ? `<p>${verdict(report.decision, f)} <span class="note">${esc(f.s.pack(pack.id, pack.version))}</span></p><p class="note">${t.noModel}</p>` : `<p>${run.notAnOffer ? f.s.notOffer : t.waiting}</p><p class="note">${t.noModel}</p>`)}
+    ${row('engine', t.rules, report ? `<p>${verdict(report.decision, f)} <span class="note">${esc(f.s.pack(pack.id, pack.version)).replace(esc(pack.id), `<bdi dir="ltr" class="rule-id">${esc(pack.id)}</bdi>`).replace(esc(pack.version), `<bdi dir="ltr" class="metric">${esc(pack.version)}</bdi>`)}</span></p><p class="note">${t.noModel}</p>` : `<p>${run.notAnOffer ? f.s.notOffer : t.waiting}</p><p class="note">${t.noModel}</p>`)}
   </ol></section>${history(ui, f)}`;
 }
 function fields(l: ExtractedLine, f: Fmt): string {
@@ -33,10 +33,10 @@ function fields(l: ExtractedLine, f: Fmt): string {
     [F['packaged']!, l.packaged.value === null ? null : l.packaged.value ? f.s.yes : f.s.no, l.packaged],
     [F['allergens']!, l.allergens.value && f.list(l.allergens.value.map((x) => c.allergen[x])), l.allergens],
   ];
-  return `<dl>${rows.map(([k, v, x]) => `<div><dt>${esc(k)}</dt><dd class="${v ? 'pencil' : 'blank'}">${esc(v ?? f.s.notKnown)}</dd><dd class="heard" dir="auto">${x.evidence ? `<q>${esc(x.evidence)}</q>` : ''}</dd></div>`).join('')}</dl>`;
+  return `<dl>${rows.map(([k, v, x]) => `<div><dt>${esc(k)}</dt><dd class="${v ? 'pencil' : 'blank'}">${k === f.c.field['bakedAt'] && v ? `<bdi dir="ltr" class="metric">${esc(v)}</bdi>` : esc(v ?? f.s.notKnown)}</dd><dd class="heard" dir="auto">${x.evidence ? `<q>${esc(x.evidence)}</q>` : ''}</dd></div>`).join('')}</dl>`;
 }
 function history(ui: Ui, f: Fmt): string {
   const ev = ui.run.offer?.events ?? [];
   if (ev.length === 0) return '';
-  return `<section class="history" aria-labelledby="hist-h"><h2 id="hist-h">${f.s.history}</h2><ol>${ev.map((e) => `<li><time>${f.time(e.at)}</time><strong>${esc(f.s.events[e.type] ?? e.type)}</strong><span>${e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who[e.actor.kind]}</span><span class="note">${f.s.attribution[e.attribution]}</span></li>`).join('')}</ol></section>`;
+  return `<section class="history" aria-labelledby="hist-h"><h2 id="hist-h">${f.s.history}</h2><ol>${ev.map((e) => `<li><time datetime="${esc(e.at)}"><bdi dir="ltr">${esc(f.time(e.at))}</bdi></time><strong>${esc(f.s.events[e.type] ?? e.type)}</strong><span>${e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who[e.actor.kind]}</span><span class="note">${f.s.attribution[e.attribution]}</span></li>`).join('')}</ol></section>`;
 }
