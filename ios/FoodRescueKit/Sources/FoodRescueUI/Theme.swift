@@ -23,8 +23,9 @@ struct MainButton: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(Theme.onAccent)
-            .background(Theme.accent.opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 10))
+            // Greyed out but still readable: white on a faded accent was too faint to read.
+            .foregroundStyle(isEnabled ? Theme.onAccent : Theme.soft)
+            .background(isEnabled ? Theme.accent.opacity(configuration.isPressed ? 0.8 : 1) : Theme.sink, in: .rect(cornerRadius: 10))
     }
 }
 struct QuietButton: ButtonStyle {

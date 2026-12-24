@@ -41,7 +41,7 @@ struct SecretView: View {
         if let secret = model.secret {
             Section {
                 Text(secret.password).font(.title2.weight(.semibold)).monospaced().textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
-            } header: { Text(model.words("admin.secret", secret.login)) } footer: { Text(model.words("admin.secretHint")) }
+            } header: { Text(model.words("admin.secret", secret.login)).foregroundStyle(Theme.soft) } footer: { Text(model.words("admin.secretHint")).foregroundStyle(Theme.soft) }
         }
     }
 }
@@ -69,7 +69,7 @@ struct AddPersonView: View {
                             ForEach(model.branches) { Text($0.code ?? $0.path).tag($0.path) }
                             if role == .admin, let area = model.me?.branch { Text(w("admin.area")).tag(area) }
                         }
-                    } footer: { Text(w("admin.loginHint")) }
+                    } footer: { Text(w("admin.loginHint")).foregroundStyle(Theme.soft) }
                     Button(w("admin.addPerson")) { Task { _ = await model.addPerson(name: name, login: login, role: role, branch: branch) } }
                         .disabled(model.isBusy || name.isEmpty || login.isEmpty || branch.isEmpty)
                 }
