@@ -62,8 +62,8 @@ struct AddPersonView: View {
                 SecretView(model: model)
                 if model.secret == nil {
                     Section {
-                        TextField(w("admin.name"), text: $name)
-                        TextField(w("admin.login"), text: $login).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        TextField(w("admin.name"), text: $name).fieldSide(model.lang)
+                        TextField(w("admin.login"), text: $login).textInputAutocapitalization(.never).autocorrectionDisabled().fieldSide(model.lang)
                         Picker(w("admin.role"), selection: $role) { ForEach(Role.allCases, id: \.self) { Text(w("who.\($0.rawValue)")).tag($0) } }
                         Picker(w("admin.branch"), selection: $branch) {
                             ForEach(model.branches) { Text($0.code ?? $0.path).tag($0.path) }

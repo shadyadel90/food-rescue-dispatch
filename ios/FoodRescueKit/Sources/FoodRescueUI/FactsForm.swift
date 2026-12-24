@@ -23,8 +23,9 @@ struct FactsForm: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(w("field.quantity")).font(.footnote).foregroundStyle(Theme.soft)
                 HStack {
-                    TextField(w("notKnown"), text: Binding(get: { line.quantity.map(f.number) ?? "" }, set: { line.quantity = Int(Formats.western($0)) }))
-                        .keyboardType(.numberPad).accessibilityLabel(w("field.quantity"))
+                    TextField(w("notKnown"), text: Binding(get: { line.quantity.map(f.number) ?? "" }, set: { line.quantity = Int(Formats.western($0)) }), axis: .vertical)
+                        .lineLimit(1...3) // grows with the text size rather than cutting the number off
+                        .keyboardType(.numberPad).fieldSide(model.lang).accessibilityLabel(w("field.quantity"))
                     Picker(w("field.unit"), selection: $line.unit) {
                         Text(w("notKnown")).tag(String?.none)
                         ForEach(Self.units, id: \.self) { Text(w("unit.\($0)")).tag(String?.some($0)) }

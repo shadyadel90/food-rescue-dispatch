@@ -38,6 +38,17 @@ struct QuietButton: ButtonStyle {
     }
 }
 
+extension View {
+    /// An empty UIKit text field takes its side from the keyboard, not from the app, so in Arabic on an English iPhone
+    /// its hint sat on the left. Here the side is said in plain terms: the field runs left to right, with its text at the end.
+    func fieldSide(_ lang: Lang) -> some View {
+        multilineTextAlignment(lang.isRightToLeft ? .trailing : .leading)
+            .environment(\.layoutDirection, .leftToRight)
+    }
+    /// A section title that grows with the reader's text size.
+    func sectionTitle() -> some View { font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft) }
+}
+
 /// What went wrong or what was done, at the top of a screen. VoiceOver reads it when it appears.
 struct Notice: View {
     let model: AppModel
