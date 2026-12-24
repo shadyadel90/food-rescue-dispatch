@@ -164,12 +164,44 @@ final class StillwarmUITests: XCTestCase {
     }
 
     private func audit(_ app: XCUIApplication, _ place: String) {
+        settle() // a screen still sliding or fading in reads as faint text that is not on the screen
         do {
             try app.performAccessibilityAudit { issue in
                 XCTFail("\(place): \(issue.compactDescription). \(issue.detailedDescription) (\(issue.element?.debugDescription.prefix(160) ?? "no element"))")
                 return true // recorded above, with the place it was found
             }
         } catch { XCTFail("\(place): the audit did not run: \(error)") }
+    }
+
+    // MARK: Dark mode, and what VoiceOver would read
+
+    /// On the iPhone 17 Pro simulator with iOS 26.1 neither this nor `simctl ui appearance dark` turned the screens dark,
+    /// so its pictures showed light mode and were not kept. The VoiceOver checks here passed.
+    func testDarkMode() throws {
+        continueAfterFailure = true
+        XCUIDevice.shared.appearance = .dark
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        for c in [Self.english, Self.arabic] {
+            let app = launch(c)
+            signOutIfNeeded(app, c)
+            settle()
+            shot("\(c.lang)-40-dark-sign-in")
+            audit(app, "\(c.lang) dark sign in")
+            signIn(app, c, "donor")
+            settle()
+            shot("\(c.lang)-41-dark-donor-home")
+            audit(app, "\(c.lang) dark donor home")
+            // VoiceOver reads names, not pictures: the menu says what it is, and an offer is read as one line.
+            XCTAssertEqual(el(app, "settings").label, c.rtl ? "الإعدادات" : "Settings")
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'offer.'")).firstMatch
+            reveal(app, row)
+            XCTAssertFalse(row.label.isEmpty, "An offer on the list has nothing for VoiceOver to read")
+            row.tap()
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'offer|' AND NOT identifier ENDSWITH '|'")).firstMatch.waitForExistence(timeout: 30))
+            settle()
+            shot("\(c.lang)-42-dark-offer")
+            audit(app, "\(c.lang) dark offer")
+        }
     }
 
     // MARK: README check 3: an offer written without a signal, then the app closed and opened again
@@ -314,6 +346,7 @@ final class StillwarmUITests: XCTestCase {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: e)
         if XCTWaiter().wait(for: [done], timeout: 60) != .completed { XCTFail(message, file: file, line: line) }
     }
+    private func settle() { Thread.sleep(forTimeInterval: 1.5) }
     private func shot(_ name: String) {
         let picture = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: picture)
