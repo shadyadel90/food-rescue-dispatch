@@ -12,15 +12,31 @@
 		5711AA000000000000000016 /* FoodRescueUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5711AA000000000000000013 /* FoodRescueUI */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		5711AA00000000000000001E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5711AA000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5711AA000000000000000006;
+			remoteInfo = Stillwarm;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		5711AA000000000000000005 /* Stillwarm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Stillwarm.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5711AA000000000000000017 /* Stillwarm-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Stillwarm-Info.plist"; sourceTree = "<group>"; };
+		5711AA000000000000000018 /* StillwarmUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StillwarmUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5711AA000000000000000004 /* Stillwarm */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Stillwarm;
+			sourceTree = "<group>";
+		};
+		5711AA000000000000000019 /* StillwarmUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = StillwarmUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -36,6 +52,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5711AA00000000000000001B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -44,6 +67,7 @@
 			children = (
 				5711AA000000000000000004 /* Stillwarm */,
 				5711AA000000000000000017 /* Stillwarm-Info.plist */,
+				5711AA000000000000000019 /* StillwarmUITests */,
 				5711AA000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -52,6 +76,7 @@
 			isa = PBXGroup;
 			children = (
 				5711AA000000000000000005 /* Stillwarm.app */,
+				5711AA000000000000000018 /* StillwarmUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,6 +109,27 @@
 			productReference = 5711AA000000000000000005 /* Stillwarm.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5711AA00000000000000001D /* StillwarmUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5711AA000000000000000020 /* Build configuration list for PBXNativeTarget "StillwarmUITests" */;
+			buildPhases = (
+				5711AA00000000000000001A /* Sources */,
+				5711AA00000000000000001B /* Frameworks */,
+				5711AA00000000000000001C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5711AA00000000000000001F /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5711AA000000000000000019 /* StillwarmUITests */,
+			);
+			name = StillwarmUITests;
+			productName = StillwarmUITests;
+			productReference = 5711AA000000000000000018 /* StillwarmUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -92,6 +138,11 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					5711AA00000000000000001D = {
+						TestTargetID = 5711AA000000000000000006;
+					};
+				};
 			};
 			buildConfigurationList = 5711AA00000000000000000A /* Build configuration list for PBXProject "Stillwarm" */;
 			developmentRegion = en;
@@ -111,12 +162,20 @@
 			projectRoot = "";
 			targets = (
 				5711AA000000000000000006 /* Stillwarm */,
+				5711AA00000000000000001D /* StillwarmUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5711AA000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5711AA00000000000000001C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -133,7 +192,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5711AA00000000000000001A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5711AA00000000000000001F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5711AA000000000000000006 /* Stillwarm */;
+			targetProxy = 5711AA00000000000000001E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		5711AA00000000000000000C /* Debug */ = {
@@ -212,6 +286,36 @@
 			};
 			name = Release;
 		};
+		5711AA000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.stillwarm.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Stillwarm;
+			};
+			name = Debug;
+		};
+		5711AA000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.stillwarm.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Stillwarm;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -229,6 +333,15 @@
 			buildConfigurations = (
 				5711AA00000000000000000E /* Debug */,
 				5711AA00000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5711AA000000000000000020 /* Build configuration list for PBXNativeTarget "StillwarmUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5711AA000000000000000021 /* Debug */,
+				5711AA000000000000000022 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
