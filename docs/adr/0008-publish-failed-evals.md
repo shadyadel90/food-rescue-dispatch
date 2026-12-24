@@ -17,4 +17,4 @@ Six targets, each with its own number. Safety is counted, never averaged. Held-o
 
 ## What it costs
 
-The command fails today. A model may do better than the keyword reader, but that has not been measured.
+The command fails while a release-blocking target is missed. After the offline reader stopped inventing held-out quantities, those two blocking counts can pass. Non-blocking misses, and a live model, are still unmeasured or unmet. A model may do better than the keyword reader, but that has not been measured.

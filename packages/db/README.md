@@ -16,6 +16,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `010_branch_codes.sql` | A short name for each branch, so that people can sign in |
 | `011_admin.sql` | What an admin may add and change, sessions that end with a change, and the trail of admin changes |
 | `012_query_speed.sql` | Columns and indexes for the lists and totals, [measured](../../docs/query-speed.md) |
+| `013_third_review.sql` | Admin audit covers every field a change can touch. A failed reading stays in the lists |
 
 | Login | May write |
 |---|---|

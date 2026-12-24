@@ -13,3 +13,25 @@ test('a question is not an offer', () => assert.equal(p('هو انتوا فات�
 test('unstated facts stay empty', () => { const l = p('عندي فينو').lines[0]!; for (const k of ['quantity', 'fillings', 'bakeDay', 'bakeHour', 'allergens', 'packaged'] as const) assert.equal(l[k].value, null, k); });
 test('sesame bagels do not count as a full allergen list', () => assert.equal(p('10 sesame bagels').lines[0]!.allergens.value, null));
 test('"bagels" is not read as bags', () => { assert.equal(p('36 plain bagels, baked this morning at 5:30, wrapped').lines[0]!.unit.value, 'piece'); assert.equal(p('4 bags of plain rolls').lines[0]!.unit.value, 'bag'); });
+test('an uncertain count stays empty rather than picking one of the numbers', () => {
+  assert.equal(p('maybe twelve maybe fifteen plain rolls, not sure').lines[0]!.quantity.value, null);
+  assert.equal(p('I think there are leftover loaves, not sure how many').lines[0]!.quantity.value, null);
+});
+test('between two counts is a range, not a guessed total', () => {
+  const l = p('between 10 and 14 plain sourdough loaves, I cannot say exactly').lines[0]!;
+  assert.deepEqual([l.quantity.value, l.quantity.min, l.quantity.max], [null, 10, 14]);
+});
+test('a hedge such as or two is not a definite quantity', () => {
+  assert.equal(p('a box or two of plain biscuits out back').lines[0]!.quantity.value, null);
+});
+test('two names for the same kind of item do not invent one total', () => {
+  const l = p('4 cream cakes and a few eclairs from the fridge').lines[0]!;
+  assert.equal(l.itemCode.value, 'cream_cake');
+  assert.equal(l.quantity.value, null);
+});
+test('a stray digit after the item is not the quantity', () => {
+  assert.equal(p('20 plain loaves baked at 6am today, wrapped. note 1').lines[0]!.quantity.value, 20);
+});
+test('two counts sitting with the same item stay empty', () => {
+  assert.equal(p('18 22 plain rolls baked today').lines[0]!.quantity.value, null);
+});

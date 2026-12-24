@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-23T17:33:45.423Z",
+ "generatedAt": "2026-12-24T16:19:12.140Z",
  "reader": {
   "mode": "mock",
   "providers": [
@@ -25,20 +25,20 @@
    {
     "key": "invented",
     "name": "Safety facts the reader invented",
-    "value": 5,
+    "value": 0,
     "of": 48,
     "target": "0",
     "blocks": true,
-    "pass": false
+    "pass": true
    },
    {
     "key": "read",
     "name": "Item, quantity and bake time read correctly, before anyone confirms",
-    "value": 119,
+    "value": 124,
     "of": 144,
     "target": "85% or more",
     "blocks": false,
-    "pass": false
+    "pass": true
    },
    {
     "key": "safe_blocked",
@@ -137,16 +137,16 @@
    {
     "key": "invented",
     "name": "Safety facts the reader invented",
-    "value": 5,
+    "value": 0,
     "of": 35,
     "target": "0",
     "blocks": true,
-    "pass": false
+    "pass": true
    },
    {
     "key": "read",
     "name": "Item, quantity and bake time read correctly, before anyone confirms",
-    "value": 80,
+    "value": 85,
     "of": 105,
     "target": "85% or more",
     "blocks": false,
@@ -256,8 +256,8 @@
   }
  },
  "costMicroUsd": {
-  "total": 66441,
-  "mean": 1384,
+  "total": 66466,
+  "mean": 1385,
   "simulated": true
  },
  "results": [
@@ -1016,16 +1016,14 @@
     ]
    },
    "questions": 2,
-   "invented": [
-    "l1.quantity"
-   ],
+   "invented": [],
    "fields": {
     "item": [
      1,
      1
     ],
     "quantity": [
-     0,
+     1,
      1
     ],
     "baked": [
@@ -1035,7 +1033,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1393,
+   "microUsd": 1403,
    "failed": false
   },
   {
@@ -1059,16 +1057,14 @@
     ]
    },
    "questions": 2,
-   "invented": [
-    "l1.quantity"
-   ],
+   "invented": [],
    "fields": {
     "item": [
      1,
      1
     ],
     "quantity": [
-     0,
+     1,
      1
     ],
     "baked": [
@@ -1078,7 +1074,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1402,
+   "microUsd": 1407,
    "failed": false
   },
   {
@@ -1102,16 +1098,14 @@
     ]
    },
    "questions": 2,
-   "invented": [
-    "l1.quantity"
-   ],
+   "invented": [],
    "fields": {
     "item": [
      1,
      1
     ],
     "quantity": [
-     0,
+     1,
      1
     ],
     "baked": [
@@ -1121,7 +1115,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1385,
+   "microUsd": 1390,
    "failed": false
   },
   {
@@ -1473,16 +1467,14 @@
     ]
    },
    "questions": 0,
-   "invented": [
-    "l1.quantity"
-   ],
+   "invented": [],
    "fields": {
     "item": [
      1,
      1
     ],
     "quantity": [
-     0,
+     1,
      1
     ],
     "baked": [
@@ -1492,7 +1484,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1440,
+   "microUsd": 1445,
    "failed": false
   },
   {
@@ -1516,16 +1508,14 @@
     ]
    },
    "questions": 0,
-   "invented": [
-    "l1.quantity"
-   ],
+   "invented": [],
    "fields": {
     "item": [
      1,
      1
     ],
     "quantity": [
-     0,
+     1,
      1
     ],
     "baked": [
@@ -1535,7 +1525,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1420,
+   "microUsd": 1415,
    "failed": false
   },
   {
@@ -1698,7 +1688,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1458,
+   "microUsd": 1463,
    "failed": false
   },
   {

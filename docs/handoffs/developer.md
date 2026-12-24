@@ -13,7 +13,7 @@ State on 23 December 2026. Start with the [README](../../README.md), then the [a
 - **Some commands need `seen`.** It is the version of the facts on the person's screen ([why](../adr/0020-seen-facts.md)).
 - **`draftLines` and `lines` are separate.** The rules never read a draft.
 - **A refused command still returns the offer.** A wrong code is counted, so the offer has changed.
-- **`npm run evals` fails.** The offline reader invents facts in 5 of 35 held-out cases. Do not tune it on those cases.
+- **`npm run evals` can pass the release-blocking targets.** The offline reader must not invent a fact. Held-out cases stay unused for tuning. Remaining misses are unread fields and one question taken for an offer.
 - **No enums or parameter properties.** Node strips types and cannot run them.
 - **A person's request is checked twice.** Once when it arrives, and again in the transaction that saves it.
 - **`turn` in the web app and the iPhone app.** It goes up with each sign-in, so a late answer is dropped.

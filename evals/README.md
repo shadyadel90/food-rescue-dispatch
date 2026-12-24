@@ -4,7 +4,7 @@
 npm run evals
 ```
 
-Runs 48 typed cases through the real gateway, workflow and rules, then writes a report to `results/`: `stub` for the offline reader, `live-` and the reader's name for a model. **It exits with 1 while a target that blocks release is missed, and it does today**, because the reader invented facts.
+Runs 48 typed cases through the real gateway, workflow and rules, then writes a report to `results/`: `stub` for the offline reader, `live-` and the reader's name for a model. **It exits with 1 while a target that blocks release is missed.** Invented facts and unsafe Allow are those targets. Other misses stay in the report.
 
 - `dev`: the 13 kick-off scripts. The offline reader was written with these in view.
 - `holdout`: 35 cases written afterwards in other words. Never tune the reader on them.

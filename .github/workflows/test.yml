@@ -34,7 +34,7 @@ jobs:
       - run: npm run test:unit
       - run: npm run test:db
       - run: npm run test:e2e
-      # The evals miss a target that blocks release, so the command fails on purpose.
+      # The command exits with 1 while a release-blocking target is missed.
       # This step checks that the committed report is what the code gives today, misses included.
       - name: Eval report is up to date
         run: |

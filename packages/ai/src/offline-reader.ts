@@ -27,6 +27,11 @@ const ALLERGEN_CUE = /(?:فيه|فيهم|يحتوي|مكونات\S*|حساسيه
 const PLAIN = /ساده|plain/;
 const CORRECTION = /(?:لا |لاء |لا، ?)?(?:استني|قصدي|اقصد)|no,? wait|sorry|actually|make that|scratch that|i mean/;
 const APPROX = /حوالي|تقريبا|كده|ييجوا|يجوا|about|around|roughly|or so|ish\b/;
+/** The speaker says the count is unknown. A nearby number is then not a fact. */
+const UNKNOWN_COUNT = /not sure|don't know|do not know|\bunsure\b|no idea|مش عارف|مش فاكر|مش متاكد/;
+/** Vague quantity words. Prefer a missing count over a guessed one. */
+const HEDGE_COUNT = /\ba few\b|\bseveral\b|or two\b|or so\b|شويه/;
+const RANGE_GAP = /^\s*(?:-|to|or|and|او|ل|لـ|الي|يمكن|maybe)?\s*$/;
 
 const none = <T>(): Field<T> => ({ value: null, evidence: null, confidence: 'none' });
 const hit = <T>(value: T, evidence: string): Field<T> => ({ value, evidence, confidence: 'high' });
@@ -82,10 +87,12 @@ export function parseOffline(input: ExtractionInput): Extraction {
   const all = numbers(t), times = clocks(t, all);
   const counts = all.filter((n) => !times.some((c) => n.start < c.end && n.end > c.start));
 
-  const mentions = ITEMS.flatMap(([re, code, fill]) => [...t.matchAll(new RegExp(re, 'g'))].map((m) => ({ code, fill, start: m.index, end: m.index + m[0].length, text: m[0] })))
+  const named = ITEMS.flatMap(([re, code, fill]) => [...t.matchAll(new RegExp(re, 'g'))].map((m) => ({ code, fill, start: m.index, end: m.index + m[0].length, text: m[0] })))
     .sort((a, b) => a.start - b.start || b.end - a.end)
-    .filter((m, i, xs) => !xs.slice(0, i).some((x) => m.start < x.end)) // the longest name wins, "sausage rolls" is not "rolls"
-    .filter((m, i, xs) => xs.findIndex((x) => x.code === m.code) === i);
+    .filter((m, i, xs) => !xs.slice(0, i).some((x) => m.start < x.end)); // the longest name wins, "sausage rolls" is not "rolls"
+  const mentions = named.filter((m, i, xs) => xs.findIndex((x) => x.code === m.code) === i);
+  // Two names that map to one item code are not one stated total. Leave quantity empty.
+  const collapsed = named.length > mentions.length;
 
   const day = ([[/امبارح بالليل|ليله امبارح|last night/, 'last_night'], [/امبارح|yesterday/, 'yesterday'], [/النهارده|انهارده|today|this morning|الصبح ده/, 'today']] as const).map(([re, d]) => [find(re), d] as const).find(([m]) => m);
   const baked = times.find((c) => !c.before);
@@ -114,7 +121,7 @@ export function parseOffline(input: ExtractionInput): Extraction {
     const nextCount = counts.find((n) => n.start >= m.end && i < mentions.length - 1);
     const segment = t.slice(from, nextCount && nextCount.start < to ? nextCount.start : to);
     const unit = UNIT_WORDS.map(([re, u]) => [find(re, segment), u] as const).find(([x]) => x);
-    const base = { ...shared, itemCode: hit(m.code, m.text), quantity: quantity(t, pool, mine, mentions.length === 1), unit: unit ? hit(unit[1], unit[0]!) : pool.length > 0 ? hit<Unit>('piece', m.text) : none<Unit>() };
+    const base = { ...shared, itemCode: hit(m.code, m.text), quantity: quantity(t, pool, mine, mentions.length === 1, collapsed, m.start), unit: unit ? hit(unit[1], unit[0]!) : pool.length > 0 ? hit<Unit>('piece', m.text) : none<Unit>() };
     const split = segment.match(/(?:واحده|one)\s+(\S+(?: \S+)?)\s*(?:و ?|and |, )(?:واحده|one)\s+(\S+(?: \S+)?)/);
     if (split) for (const part of [split[1]!, split[2]!]) lines.push({ ...base, quantity: { ...hit(1, split[0]), min: null, max: null, approximate: false, corrected: false }, fillings: fillings(part, undefined) });
     else lines.push({ ...base, fillings: fillings(segment, m) });
@@ -136,16 +143,27 @@ function fillings(segment: string, m: { fill?: Filling[] | undefined; text: stri
   const plain = segment.match(PLAIN)?.[0];
   return plain ? hit<Filling[]>([], plain) : none<Filling[]>();
 }
-function quantity(t: string, pool: Num[], mine: Num[], single: boolean): ExtractedLine['quantity'] {
+function quantity(t: string, pool: Num[], mine: Num[], single: boolean, collapsed: boolean, itemStart: number): ExtractedLine['quantity'] {
   const blank = { ...none<number>(), min: null, max: null, approximate: false, corrected: false };
+  if (collapsed) return blank;
   if (single) {
     const at = t.search(CORRECTION);
     const fixed = at >= 0 ? mine.find((n) => n.start > at) : undefined;
     if (fixed) return { ...hit(fixed.value, t.slice(at, fixed.end)), min: null, max: null, approximate: false, corrected: true };
-    // "thirty forty" and "30 to 40" are ranges.
-    for (const [i, a] of mine.entries()) { const b = mine[i + 1]; if (b && b.value > a.value && /^\s*(?:-|to|or|او|ل|لـ|الي)?\s*$/.test(t.slice(a.end, b.start))) return { ...blank, evidence: t.slice(a.start, b.end), confidence: 'low', min: a.value, max: b.value, approximate: true }; }
+    // "thirty forty", "30 to 40" and "between 30 and 40" are ranges, not a single count.
+    for (const [i, a] of mine.entries()) {
+      const b = mine[i + 1];
+      if (!b || b.value <= a.value) continue;
+      const gap = t.slice(a.end, b.start), lead = t.slice(Math.max(0, a.start - 18), a.start);
+      const between = /(?:\bbetween|بين)\s*$/.test(lead);
+      if (RANGE_GAP.test(gap) || (between && /^\s*(?:and|و)\s*$/.test(gap))) return { ...blank, evidence: t.slice(a.start, b.end), confidence: 'low', min: a.value, max: b.value, approximate: true };
+    }
   }
-  const n = pool.at(-1);
-  if (!n) return blank;
-  return { ...hit(n.value, t.slice(n.start, n.end)), min: null, max: null, approximate: APPROX.test(t.slice(Math.max(0, n.start - 20), n.end + 12)), corrected: false };
+  // A quoted number is not enough. If the count is hedged, leave it empty.
+  if (UNKNOWN_COUNT.test(t) || HEDGE_COUNT.test(t)) return blank;
+  // Prefer a count that sits with the item. A stray digit later in the message is not a quantity.
+  const near = pool.filter((n) => n.end <= itemStart && /^[\s\p{L},'-]{0,24}$/u.test(t.slice(n.end, itemStart)));
+  const chosen = near.length === 1 ? near[0] : near.length === 0 && pool.length === 1 ? pool[0] : undefined;
+  if (!chosen) return blank;
+  return { ...hit(chosen.value, t.slice(chosen.start, chosen.end)), min: null, max: null, approximate: APPROX.test(t.slice(Math.max(0, chosen.start - 20), chosen.end + 12)), corrected: false };
 }
