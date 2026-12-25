@@ -77,9 +77,9 @@ struct SignInView: View {
                 Section { Notice(model: model) }
                     .listRowBackground(Color.clear)
                 Section {
-                    TextField(w("branch"), text: $branch).textContentType(.organizationName).accessibilityIdentifier("branch")
-                    TextField(w("login"), text: $login).textContentType(.username).accessibilityIdentifier("login")
-                    SecureField(w("password"), text: $password).textContentType(.password).accessibilityIdentifier("password")
+                    TextField(w("branch"), text: $branch, prompt: hint(w("branch"))).textContentType(.organizationName).fieldSide(model.lang).accessibilityIdentifier("branch")
+                    TextField(w("login"), text: $login, prompt: hint(w("login"))).textContentType(.username).fieldSide(model.lang).accessibilityIdentifier("login")
+                    SecureField(w("password"), text: $password, prompt: hint(w("password"))).textContentType(.password).fieldSide(model.lang).accessibilityIdentifier("password")
                 } footer: { Text(w("branchHint")).foregroundStyle(Theme.soft) }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -110,8 +110,8 @@ struct PasswordView: View {
         Form {
             Section { Notice(model: model) }.listRowBackground(Color.clear)
             Section {
-                SecureField(w("old"), text: $old).textContentType(.password)
-                SecureField(w("fresh"), text: $fresh).textContentType(.newPassword)
+                SecureField(w("old"), text: $old, prompt: hint(w("old"))).textContentType(.password).fieldSide(model.lang)
+                SecureField(w("fresh"), text: $fresh, prompt: hint(w("fresh"))).textContentType(.newPassword).fieldSide(model.lang)
             } footer: { Text(w("chooseHint")).foregroundStyle(Theme.soft) }
             Section {
                 Button(w("choose")) { Task { _ = await model.changePassword(old: old, fresh: fresh) } }

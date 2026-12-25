@@ -57,7 +57,7 @@ struct DocketView: View {
     }
     private func row(_ name: String, _ value: String, _ inked: Bool) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(.footnote).foregroundStyle(Theme.soft)
+            Text(name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
             Text(value).fontWeight(inked ? .medium : .regular).foregroundStyle(inked ? Theme.ink : Theme.soft)
         }
         .accessibilityElement(children: .combine)

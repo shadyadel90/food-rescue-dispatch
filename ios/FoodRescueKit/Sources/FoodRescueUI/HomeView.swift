@@ -66,7 +66,7 @@ struct HomeView: View {
 
     private func compose(_ w: Words) -> some View {
         Section {
-            TextField(w("askHint"), text: $draft, axis: .vertical).lineLimit(3...8).accessibilityLabel(w("askLeft")).accessibilityIdentifier("message")
+            TextField(w("askHint"), text: $draft, prompt: hint(w("askHint")), axis: .vertical).lineLimit(3...8).fieldSide(model.lang).accessibilityLabel(w("askLeft")).accessibilityIdentifier("message")
             Button(model.isBusy ? w("sending") : w("send")) {
                 Task {
                     let result = await model.submit(draft)
@@ -77,10 +77,10 @@ struct HomeView: View {
             .buttonStyle(MainButton())
             .accessibilityIdentifier("send")
             .disabled(model.isBusy || !model.canWriteOffline || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        } header: { Text(w("askLeft")).foregroundStyle(Theme.soft) } footer: { if !model.canWriteOffline { Text(w("noStore")).foregroundStyle(Theme.soft) } }
+        } header: { Text(w("askLeft")).sectionTitle() } footer: { if !model.canWriteOffline { Text(w("noStore")).foregroundStyle(Theme.soft) } }
     }
     private func waiting(_ w: Words) -> some View {
-        Section(w("queued", model.formats.number(model.queue.count))) {
+        Section {
             ForEach(model.queue) { item in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.message ?? "").lineLimit(3)
@@ -95,13 +95,13 @@ struct HomeView: View {
                     }
                 }
             }
-        }
+        } header: { Text(w("queued", model.formats.number(model.queue.count))).sectionTitle() }
     }
     private func group(_ title: String, _ offers: [Offer], none: String) -> some View {
         Section {
             if offers.isEmpty { Text(none).foregroundStyle(Theme.soft) }
             ForEach(offers) { offer in NavigationLink(value: Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.accessibilityIdentifier("offer.\(offer.id)") }
-        } header: { Text(title).foregroundStyle(Theme.soft) }
+        } header: { Text(title).sectionTitle().fixedSize(horizontal: false, vertical: true) }
     }
     private func menu(_ w: Words) -> some View {
         Menu {
