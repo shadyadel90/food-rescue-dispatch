@@ -54,7 +54,7 @@ input.text { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0;
   .none-picked { display: none; } #picked .back { display: inline-flex; } .app { padding-block-start: 20px; } .split-view { margin-block-start: 16px; } [data-picked='true'] .app { padding-block-start: 4px; } [data-picked='true'] .split-view { margin-block-start: 0; }
   .totals td:nth-child(2) { width: auto; } .load { display: none; } .totals table { min-width: 560px; }
   /* One line for the name, the other language and the way out. Who you are goes below. */
-  #top { row-gap: 0; padding-block: 8px; } #top .me { order: 8; flex-basis: 100%; font-size: var(--size-s); } #top .me + .lang [aria-pressed='true'] { display: none; } #top .name { margin-inline-end: auto; } #top .lang { margin: 0; }
+  #top { flex-wrap: wrap; row-gap: 0; padding-block: 8px; } #top .me { order: 8; flex-basis: 100%; font-size: var(--size-s); } #top .me + .lang [aria-pressed='true'] { display: none; } #top .name { margin-inline-end: auto; } #top .lang { margin: 0; }
   #net { margin-inline: 16px; } .sign { margin-block-start: 32px; max-width: none; }
 }
 @media (max-width: 640px) {

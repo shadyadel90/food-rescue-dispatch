@@ -162,7 +162,9 @@ test('nobody else sees the admin pages, even with the address', async () => {
 });
 test('the smallest screens and wider text spacing lose nothing, and the tab says where you are', async () => {
   for (const [branch, login] of [['london', 'dispatcher-gb'], ['alexandria', 'donor-eg'], ['alexandria', 'admin-eg']] as const) {
-    const { p } = await signIn(branch, login, { phone: true }); await p.setViewportSize({ width: 320, height: 640 });
+    const { p } = await signIn(branch, login, { phone: true });
+    const covers = () => p.evaluate(() => { const [a, b] = ['#top .me', '#top .lang'].map((x) => document.querySelector(x)!.getBoundingClientRect()); return a!.right > b!.left && b!.right > a!.left && a!.bottom > b!.top && b!.bottom > a!.top; });
+    assert.equal(await covers(), false, `${login}: who you are covers the languages`); await p.setViewportSize({ width: 320, height: 640 }); assert.equal(await covers(), false, `${login}: the same at 320`);
     await p.evaluate(() => { for (const e of document.querySelectorAll<HTMLElement>('p, li, a, button, h1, h2, dt, dd')) { e.style.lineHeight = '1.5'; e.style.letterSpacing = document.documentElement.lang === 'ar' ? '0' : '0.12em'; e.style.wordSpacing = '0.16em'; } }); await fits(p, `${login} at 320`);
     assert.match(await p.title(), /, Stillwarm$/); await p.locator('.slip').first().click(); await p.waitForSelector('#picked'); await fits(p, `${login}, one offer at 320`); assert.equal(await p.title(), `${await p.textContent('#work-h')}, Stillwarm`);
   }
