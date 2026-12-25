@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
         include:
           - { name: one offer and five roles, tests: "testEnglishWalk testArabicWalk" }
@@ -47,10 +46,14 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: brew install postgresql@16
+      # Homebrew would build PostgreSQL from its source on an Intel Mac. Conda has it ready.
+      - name: Get PostgreSQL
+        run: |
+          curl -fsSL --retry 3 https://micro.mamba.pm/api/micromamba/osx-64/latest | tar -xj -C "$RUNNER_TEMP" bin/micromamba
+          "$RUNNER_TEMP/bin/micromamba" create -q -y -p "$RUNNER_TEMP/tools" -c conda-forge postgresql=16
       - name: Start the API with sample data
         run: |
-          PG_BIN="$(brew --prefix postgresql@16)/bin" nohup npm run app > api.log 2>&1 &
+          PG_BIN="$RUNNER_TEMP/tools/bin" nohup npm run app > api.log 2>&1 &
           for i in $(seq 60); do grep -q 'Password for everyone' api.log && break; sleep 2; done
           grep -q 'Password for everyone' api.log || { cat api.log; exit 1; }
       - name: Choose a simulated iPhone
