@@ -221,6 +221,17 @@ test('ten wrong passwords close a login for a while, and only that one', async (
   assert.equal((await inn('charity-de', 'demo-password')).status, 429); assert.equal((await inn('donor-de', 'demo-password')).status, 201);
   try { clock = NOW + 16 * 60_000; assert.equal((await inn('charity-de', 'demo-password')).status, 201); } finally { clock = NOW; }
 });
+test('tries sent at the same moment, and a restart, win no more than ten tries', async () => {
+  const s = { branch: 'berlin', login: 'volunteer-de' }, inn = (password: string, to = base) => fetch(`${to}/v1/sessions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...s, password }) }).then((r) => r.status);
+  // Sixteen wrong ones go out together. The right one behind them is refused as well.
+  const together = await Promise.all(Array.from({ length: 16 }, () => inn('wrong')));
+  assert.deepEqual([together.filter((x) => x === 401).length, together.filter((x) => x === 429).length], [10, 6]); assert.equal(await inn('demo-password'), 429);
+  const again = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, gateway: { extract: (i, x, q) => gateway.extract(i, x, q) } }), l = again.listen(0, '127.0.0.1'); await new Promise((r) => l.once('listening', r));
+  try { assert.equal(await inn('demo-password', `http://127.0.0.1:${(l.address() as AddressInfo).port}`), 429, 'a new process knows the count'); } finally { l.close(); }
+  try { clock = NOW + 16 * 60_000; for (let i = 0; i < 9; i++) assert.equal(await inn('wrong'), 401); assert.equal(await inn('demo-password'), 201); for (let i = 0; i < 9; i++) assert.equal(await inn('wrong'), 401, 'the right password cleared the count'); assert.equal(await inn('demo-password'), 201); } finally { clock = NOW; }
+  const kept = (await db.owner.query('SELECT key FROM sign_in_tries')).rows; for (const k of kept) assert.equal(k.key.length, 32);
+  for (const q of ['SELECT * FROM sign_in_tries', 'DELETE FROM sign_in_tries']) await assert.rejects(db.app.query(q), /permission denied/);
+});
 test('each role lists only what it needs, page by page', async () => {
   const id = (await offer('GB', '20 plain rolls, baked at 6am today, wrapped')).body.offer.id, list = async (role: string, more = '') => (await call('GET', `/v1/offers${more}`, await as('GB', role))).body as { offers: { id: string; status: string; events: unknown[] }[]; next: string | null };
   const has = async (role: string, x: string) => (await list(role)).offers.some((o) => o.id === x);
