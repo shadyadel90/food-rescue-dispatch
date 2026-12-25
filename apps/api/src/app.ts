@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { QuotaLimits } from '@frd/ai';
 import { canSee, JUDGES, describeResult, describeWarning, packForCountry, type Lang, type Offer, type Role } from '@frd/domain';
@@ -31,26 +31,28 @@ export function createApp(o: AppOptions): App {
     if (!p) throw new HttpError(401, 'sign_in_needed');
     return { scope: { ...wide, orgPath: p.org_path }, role: p.role, session: t['session']!, name: p.display_name, mustChange: p.must_change };
   }
-  /** Ten wrong passwords for one login, then a wait. Held in memory, so each process counts for itself. */
-  const misses = new Map<string, { n: number; until: number }>(), LIMIT = 10, WAIT = 15 * 60_000;
+  /** Ten wrong passwords for one login, then a wait. Each try is counted before its password is checked, in the database, so tries sent together, a restart or a second process win no more of them. */
+  const LIMIT = 10, WAIT = '15 minutes';
+  const endTry = (key: Buffer, signedIn: boolean) => o.pools.app.query('SELECT end_sign_in_try($1, $2)', [key, signedIn]);
   async function signIn(body: unknown) {
     const b = parseBranchSession(body), at = b && (await o.pools.app.query<{ tenant_id: string; region_id: string; country_code: string }>('SELECT * FROM branch_for_sign_in($1)', [b.branch.trim().toLowerCase()])).rows[0];
     // An unknown branch goes on like an unknown login, so the answer does not say which one was wrong.
     const s = b ? { tenantId: at?.tenant_id ?? NOBODY, regionId: at?.region_id ?? NOBODY, countryCode: at?.country_code ?? 'XX', login: b.login.trim().toLowerCase(), password: b.password } : parseSession(body);
     if (!s) throw new HttpError(400, 'not_valid');
-    const key = `${s.tenantId} ${s.login}`, seen = misses.get(key);
-    if (seen && seen.until > now() && seen.n >= LIMIT) throw new HttpError(429, 'too_many_tries');
+    const key = createHmac('sha256', o.secret).update(`sign-in ${s.tenantId} ${s.login}`).digest();
+    if (!(await o.pools.app.query<{ ok: boolean }>('SELECT take_sign_in_try($1, $2, $3, $4) AS ok', [key, new Date(now()), LIMIT, WAIT])).rows[0]!.ok) throw new HttpError(429, 'too_many_tries');
+    // A try that ends in a fault, such as a full queue, was never checked, so it does not count.
+    const p = await checkPassword(s).catch(async (e: unknown) => { await endTry(key, false).catch(() => {}); throw e; });
+    if (!p) throw new HttpError(401, 'sign_in_failed');
+    await endTry(key, true);
+    return { token: tokens.sign({ userId: p.id, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: p.org_path, session: String(p.session_no) }, 8 * 3600) };
+  }
+  async function checkPassword(s: { tenantId: string; regionId: string; countryCode: string; login: string; password: string }) {
     const root = s.countryCode.toLowerCase();
     const p = await withScope(o.pools.app, { ...s, orgPath: root, userId: NOBODY }, async (c) => (await c.query<{ id: string; org_path: string; password_hash: string | null; session_no: number }>('SELECT id, org_path::text, password_hash, session_no FROM people WHERE login = $1 AND closed_at IS NULL', [s.login])).rows[0]);
     // An unknown login still costs one hash, so the answer time does not reveal it.
     const ok = p?.password_hash ? await hasher.verify(p.password_hash, s.password) : (await hasher.hash(s.password), false);
-    if (!p || !ok) {
-      if (misses.size > 10_000) misses.clear();
-      misses.set(key, { n: seen && seen.until > now() ? seen.n + 1 : 1, until: now() + WAIT });
-      throw new HttpError(401, 'sign_in_failed');
-    }
-    misses.delete(key);
-    return { token: tokens.sign({ userId: p.id, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: p.org_path, session: String(p.session_no) }, 8 * 3600) };
+    return ok ? p : null;
   }
 
   async function route(req: IncomingMessage, seen: Seen): Promise<[number, unknown]> {
