@@ -82,7 +82,7 @@ test('a dispatcher who stated the facts is sent to a colleague, who can approve'
   const two = await signIn('berlin', 'dispatcher2-de'); await go(two.p, id); await act(two.p, 'approve'); await heading(two.p, /Waiting for the charity/); assert.equal(await status(id), 'OFFERED');
 });
 test('a held offer is settled at the desk, and a blocked one shows why and offers no way round', async () => {
-  const { p } = await signIn('london', 'dispatcher2-gb'); const id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'ON_HOLD' LIMIT 1")).rows[0]!.id;
+  const { p } = await signIn('london', 'dispatcher2-gb'); const id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'ON_HOLD' AND state->'lines'->0->'quantity' = 'null' LIMIT 1")).rows[0]!.id;
   await go(p, id); await heading(p, /hold/); await act(p, 'edit'); await p.fill('#l1-qty', '18'); await act(p, 'confirm'); await heading(p, /allow/); assert.equal(await status(id), 'IN_REVIEW');
   const no = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'BLOCKED' ORDER BY created_at DESC LIMIT 1")).rows[0]!.id;
   await go(p, no); await heading(p, /block/); assert.equal(await p.locator('#work button').count(), 0);

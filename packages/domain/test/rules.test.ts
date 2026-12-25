@@ -5,7 +5,7 @@ import { evaluateRules, packForCountry, listPacks, type LineFacts, type RuleCont
 
 const NOW = '2026-12-23T14:00:00.000Z'; // 16:00 in Cairo
 const ctx = (over: Partial<RuleContext> = {}): RuleContext => ({
-  now: NOW, timeZone: 'Africa/Cairo', pickupAt: '2026-12-23T15:00:00.000Z', dropoffAt: '2026-12-23T15:40:00.000Z',
+  now: NOW, capturedAt: '2026-12-23T13:30:00.000Z', timeZone: 'Africa/Cairo', pickupAt: '2026-12-23T15:00:00.000Z', dropoffAt: '2026-12-23T15:40:00.000Z',
   pickupWindowEnd: '2026-12-23T19:00:00.000Z', receiverClosesAt: '2026-12-23T20:00:00.000Z',
   openWarnings: [], receiver: { id: 'r1', nonprofit: true }, confirmedByHuman: true, ...over,
 });
@@ -17,10 +17,10 @@ test('a complete safe line is ALLOW', () => assert.equal(run({}).decision, 'ALLO
 
 // One passing case is above. Each row below is a failing or a missing-data case.
 const cases: [string, Partial<LineFacts>, Partial<RuleContext>, string, 'HOLD' | 'BLOCK'][] = [
-  ['R1 item off the dry list', { itemCode: 'cream_cake' }, {}, 'R1', 'BLOCK'],
+  ['R1 a food with no official rule here', { itemCode: 'cream_cake' }, {}, 'R1', 'HOLD'],
   ['R1 item missing', { itemCode: null }, {}, 'R5', 'HOLD'],
-  ['R2 cheese filling', { fillings: ['cheese'] }, {}, 'R2', 'BLOCK'],
-  ['R2 needs chilling', { needsChilling: true }, {}, 'R2', 'BLOCK'],
+  ['R1 bread with cheese is prepared food', { fillings: ['cheese'] }, {}, 'R1', 'HOLD'],
+  ['R5 bread that needs a fridge needs a temperature', { needsChilling: true }, {}, 'R5', 'HOLD'],
   ['R2 filling missing', { fillings: null }, {}, 'R5', 'HOLD'],
   ['R3 printed date passed', { printedDate: { kind: 'unspecified', date: '2026-12-22' } }, {}, 'R3', 'BLOCK'],
   ['R3 label present but unreadable', { printedDate: { kind: 'unreadable', date: null } }, {}, 'R3', 'HOLD'],
@@ -63,7 +63,7 @@ test('facts no person confirmed can never be ALLOW', () => assert.equal(run({}, 
 test('no lines is never ALLOW', () => assert.equal(evaluateRules([], EG, ctx()).decision, 'HOLD'));
 
 test('a blocked line does not take the plain line down with it', () => {
-  const r = evaluateRules([goodLine({ lineId: 'a', itemCode: 'plain_pate', fillings: ['cheese'], allergens: ['gluten_wheat', 'milk'] }), goodLine({ lineId: 'b', itemCode: 'plain_pate' })], EG, ctx());
+  const r = evaluateRules([goodLine({ lineId: 'a', itemCode: 'plain_pate', servedBefore: true }), goodLine({ lineId: 'b', itemCode: 'plain_pate' })], EG, ctx());
   assert.deepEqual(r.lines, [{ lineId: 'a', decision: 'BLOCK' }, { lineId: 'b', decision: 'ALLOW' }]);
   assert.equal(r.decision, 'ALLOW');
 });

@@ -50,6 +50,16 @@ test('a run without a receipt ends only with a reason and a dispatcher', async (
   await assert.rejects(end({ userId: a.donorPerson, reason: 'no_answer' }), /only a dispatcher/); await assert.rejects(end({ userId: a.donorPerson, reason: 'no_answer' }, { ...a.scope, userId: a.donorPerson }), /only a dispatcher/);
   await end({ userId: a.dispatcher, reason: 'no_answer' });
 });
+test('food that is not bread is stored as ALLOW only with a temperature, and with an official number or a review', async () => {
+  const meal = { ...LINE, itemCode: 'cooked_meal', keptAs: 'chilled', tempC: 4, tempAt: '2026-12-23T04:00:00.000Z', minutesOut: 0, printedDate: { kind: 'use_by', date: '2026-12-26' } }, by = { by: a.dispatcher, at: '2026-12-23T05:00:00.000Z' };
+  const allow = async (line: object) => addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [line as typeof LINE]);
+  assert.equal(a.scope.countryCode, 'EG');
+  await assert.rejects(allow(meal), /needs a review/); await assert.rejects(allow({ ...meal, review: { ...by, ok: false } }), /needs a review/); await allow({ ...meal, review: { ...by, ok: true } });
+  await assert.rejects(allow({ ...meal, tempC: null, review: { ...by, ok: true } }), /no temperature/); await assert.rejects(allow({ ...LINE, fillings: ['cheese'] }), /no temperature/); await assert.rejects(allow({ ...LINE, itemCode: 'gold' }), /not a food/);
+  const clears = async (country: string, kind: string, line: object) => (await db.owner.query<{ ok: boolean | null }>('SELECT clears_by_rule($1, $2, $3) AS ok', [country, kind, line])).rows[0]!.ok === true;
+  assert.ok(await clears('GB', 'prepared', meal)); assert.ok(!(await clears('GB', 'prepared', { ...meal, tempC: 8.1 }))); assert.ok(!(await clears('GB', 'prepared', { ...meal, keptAs: 'hot', tempC: 80 }))); assert.ok(!(await clears('DE', 'prepared', meal)));
+  assert.ok(await clears('US', 'prepared', { ...meal, keptAs: 'hot', tempC: 60 })); assert.ok(!(await clears('US', 'prepared', { ...meal, keptAs: 'hot', tempC: 57 }))); assert.ok(!(await clears('EG', 'produce', LINE)));
+});
 test('the timer sees when an offer is due, and nothing in it', async () => {
   const id = await newOffer(db, a.scope), closed = await newOffer(db, a.scope); await db.owner.query('UPDATE offers SET due_at = now() WHERE id = $1', [id]);
   const seen = (await db.timer.query('SELECT id FROM offers')).rows.map((r) => r.id); assert.ok(seen.includes(id)); assert.ok(!seen.includes(closed));
@@ -61,7 +71,7 @@ test('the app role cannot write a rule result, and neither can the model role', 
 });
 test('even the rules role cannot store ALLOW for unsafe or unknown facts', async () => {
   for (const bad of [{ servedBefore: true }, { homeMade: true }, { spoilage: ['mould'] }, { fillings: ['cheese'] }, { needsChilling: true }, { packagingDamaged: true }, { leftUnattended: true }, { allergens: null }, { bakedAt: null }, { quantity: null }, { quantity: 0 }, { servedBefore: null }, { spoilage: null }])
-    await assert.rejects(addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [{ ...LINE, ...bad } as typeof LINE]), /facts an ALLOW needs/, JSON.stringify(bad));
+    await assert.rejects(addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [{ ...LINE, ...bad } as typeof LINE]), /facts an ALLOW needs|has no temperature/, JSON.stringify(bad)); // bread that is filled or needs a fridge is asked for a temperature
 });
 test('only a dispatcher can sign, and only as themselves', async () => {
   const id = await reviewed();

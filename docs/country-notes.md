@@ -13,7 +13,7 @@ The demo uses the EU pack.
 | The safety check stays with the business, whatever a contract says. Same guide, page 10 | The dispatcher records the check. **Who does it in Germany is an open question** |
 | Loose food needs allergen information before it is handed over, also for charity. [§ 4 LMIDV](https://www.gesetze-im-internet.de/lmidv/__4.html) | Holds an offer with unknown allergens |
 
-Not found: a time limit for loose bread, any rule of the city of Berlin, or whether the raw-egg rule of [§ 20a Tier-LMHV](https://www.gesetze-im-internet.de/tier-lmhv/__20a.html) reaches a bakery that donates. The pack takes no filled goods.
+Not found: a time limit for loose bread, any rule of the city of Berlin, or whether the raw-egg rule of [§ 20a Tier-LMHV](https://www.gesetze-im-internet.de/tier-lmhv/__20a.html) reaches a bakery that donates. The pack now takes filled goods, and holds them for a review.
 
 **Other member states were not checked.**
 
@@ -31,7 +31,7 @@ No difference in substance was found. That is not proof that there is none.
 |---|---|
 | Food already served to a consumer cannot be donated, with a few exceptions. [25 TAC § 228.64, Justia copy](https://regulations.justia.com/states/texas/title-25/part-1/chapter-228/subchapter-c/section-228-64) | Blocks it, with no exceptions |
 | Donated food moved to another site carries its name, its source and its preparation date. Same rule | The docket shows all three. **Nothing prints a label** |
-| Food that needs a safe temperature has its own conditions. Same rule | Takes none of it. That plain bread is outside this group is our reading |
+| Food that needs a safe temperature has its own conditions. Same rule | Uses the federal numbers from the FDA. **The Texas conditions were not added.** That plain bread is outside this group is our reading |
 | Texas protects donors to a church or nonprofit, except for gross negligence, recklessness or intent. [Chapter 76, unofficial copy](https://texas.public.law/statutes/tex._civ._practice_and_remedies_code_section_76.004) | Records whether the receiver is a nonprofit. It does not say who is protected |
 | Austin asks businesses with a food permit to keep food out of the bin. Donation is one way of several. [City of Austin](https://www.austintexas.gov/resource-recovery/programs/commercial-organics-diversion-requirements) | Nothing |
 | Prepacked food that needs no cooling can be handed out in Travis County without a permit. [Fact sheet, May 2021](https://www.austintexas.gov/sites/default/files/files/Food_Donation_Fact_Sheet_5-25-21.pdf.pdf) | Nothing. **Check it again, the sheet is old** |

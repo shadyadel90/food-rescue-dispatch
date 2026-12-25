@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { Gateway, MemoryQuotaStore, MockProvider, type QuotaStore } from '@frd/ai';
-import { localParts, zonedToUtc, type Command, type LineFacts, type Offer, type PhotoObservation, type Role } from '@frd/domain';
+import { addDays, localParts, zonedToUtc, type Command, type ItemCode, type LineFacts, type Offer, type PhotoObservation, type Role, type Status } from '@frd/domain';
 import { HandoverCodes } from '@frd/platform';
 import { OfferService, type Person, type Pools } from './service.ts';
 import type { DemoIds } from './seed.ts';
@@ -16,12 +16,44 @@ const SAY: Record<Key, Record<'plain' | 'filled', ((n: number) => string)[]>> = 
   DE: { plain: [(n) => `We have about ${n} plain rolls, baked at 6 this morning, wrapped`, (n) => `${n} plain croissants, baked at 6am today, wrapped`], filled: [(n) => `We have ${n} cream cakes, baked at 8am today`] },
   US: { plain: [(n) => `${n} plain bagels, baked this morning at 5:30, wrapped`, (n) => `${n} plain rolls, baked at 6am today, packed`], filled: [(n) => `We have ${n} cream cakes, baked at 6am today`] },
 };
+type Food = { item: ItemCode; say: (n: number) => string; count: number; until: Until; ends: Status; facts: Partial<LineFacts> | ((...c: Clock) => Partial<LineFacts>); /** The second dispatcher looks at it first. */ review?: boolean };
+type Clock = [ago: (minutes: number) => string, day: (n: number) => string];
+const cold = (tempC: number, minutesOut: number, kind: 'use_by' | 'best_before' = 'use_by') => (...[ago, day]: Clock): Partial<LineFacts> => ({ keptAs: 'chilled', tempC, tempAt: ago(10), minutesOut, needsChilling: true, bakedAt: ago(300), printedDate: { kind, date: day(2) } });
+const hot = (tempC: number) => (...[ago]: Clock): Partial<LineFacts> => ({ keptAs: 'hot', tempC, tempAt: ago(5), minutesOut: 0, bakedAt: ago(90) });
+const frozen = (...[ago, day]: Clock): Partial<LineFacts> => ({ keptAs: 'frozen', tempC: -20, tempAt: ago(10), minutesOut: 0, needsChilling: true, bakedAt: ago(3000), printedDate: { kind: 'best_before', date: day(60) } });
+const shelf = (...[, day]: Clock): Partial<LineFacts> => ({ printedDate: { kind: 'best_before', date: day(120) } });
+/** Other food, so that each city shows one that clears, one that waits for a review and one that is stopped, where its pack can do that. */
+const FOODS: Record<Key, Food[]> = {
+  EG: [
+    { item: 'cooked_meal', say: (n) => `عندي ${n} علبة كشري سخنين`, count: 25, until: 'stated', ends: 'ON_HOLD', facts: hot(68) },
+    { item: 'cooked_meal', say: (n) => `عندي ${n} علبة وجبات سخنة`, count: 30, until: 'approved', ends: 'OFFERED', facts: hot(72), review: true },
+    { item: 'fruit', say: (n) => `عندي ${n} كيلو موز`, count: 12, until: 'stated', ends: 'ON_HOLD', facts: {} },
+  ],
+  GB: [
+    { item: 'cooked_meal', say: (n) => `${n} boxes of curry, chilled`, count: 14, until: 'settled', ends: 'IN_REVIEW', facts: cold(4, 15) },
+    { item: 'dairy', say: (n) => `${n} yoghurts from the fridge`, count: 40, until: 'stated', ends: 'BLOCKED', facts: cold(11, 0) },
+    { item: 'vegetables', say: (n) => `${n} bags of carrots`, count: 8, until: 'accepted', ends: 'ACCEPTED', facts: {} },
+    { item: 'frozen_food', say: (n) => `${n} bags of frozen peas`, count: 10, until: 'stated', ends: 'ON_HOLD', facts: frozen },
+  ],
+  DE: [
+    { item: 'packaged_food', say: (n) => `${n} tins of beans`, count: 36, until: 'approved', ends: 'OFFERED', facts: shelf },
+    { item: 'raw_poultry', say: (n) => `${n} packs of raw chicken, chilled`, count: 6, until: 'stated', ends: 'ON_HOLD', facts: cold(3, 0) },
+    { item: 'sandwich', say: (n) => `${n} sandwiches from the fridge`, count: 16, until: 'stated', ends: 'ON_HOLD', facts: cold(5, 0) },
+  ],
+  US: [
+    { item: 'cooked_meal', say: (n) => `${n} trays of lasagna, hot`, count: 5, until: 'settled', ends: 'IN_REVIEW', facts: hot(64) },
+    { item: 'drinks', say: (n) => `${n} bottles of juice`, count: 24, until: 'approved', ends: 'OFFERED', facts: shelf },
+    { item: 'cooked_meal', say: (n) => `${n} trays of curry, hot`, count: 4, until: 'stated', ends: 'BLOCKED', facts: hot(49) },
+  ],
+};
 /** One offer in every state for each city, so that each role finds something to do. */
 const TODAY: [Kind, number, Until][] = [
   ['plain', 36, 'draft'], ['plain', 24, 'stated'], ['plain', 40, 'stated'], ['count', 30, 'stated'], ['unknown', 18, 'stated'], ['expired', 20, 'stated'], ['filled', 12, 'stated'],
   ['old', 24, 'settled'], ['plain', 28, 'approved'], ['plain', 22, 'approved'], ['plain', 32, 'accepted'], ['plain', 16, 'claimed'], ['plain', 26, 'picked'], ['plain', 34, 'received'],
 ];
 const EARLIER: [Kind, Until][] = [['plain', 'received'], ['plain', 'received'], ['old', 'received'], ['plain', 'declined'], ['plain', 'received'], ['expired', 'stated'], ['plain', 'received'], ['plain', 'refused'], ['filled', 'stated']];
+
+const blank: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: 'piece', fillings: [], needsChilling: false, bakedAt: null, printedDate: null, allergens: [], allergenCheckExhausted: false, packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 
 /** Fills a database that has only the demo people. Every offer is moved by the real workflow, so no row shows something that could not happen. */
 export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds; secret: string; now: number; days?: number }): Promise<Record<string, Record<string, number>>> {
@@ -53,7 +85,7 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       if (made === 'no_branch') throw new Error(`${key} is not a branch`);
       let f = made.offer!; const id = f.id;
       if (until !== 'draft') {
-        const lines = f.draftLines.map((l): LineFacts => ({ ...l, unit: l.unit ?? 'piece', quantity: l.quantity ?? count, fillings: l.fillings ?? [], allergens: kind === 'unknown' ? null : l.allergens ?? ['gluten_wheat'], allergenCheckExhausted: kind === 'unknown', packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, needsChilling: l.needsChilling ?? kind === 'filled', spoilage: [] }));
+        const lines = f.draftLines.map((l): LineFacts => ({ ...l, unit: l.unit ?? 'piece', quantity: l.quantity ?? count, fillings: l.fillings ?? [], allergens: kind === 'unknown' ? null : l.allergens ?? ['gluten_wheat'], allergenCheckExhausted: kind === 'unknown', packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, needsChilling: l.needsChilling ?? kind === 'filled', spoilage: [], ...(kind === 'filled' ? { keptAs: 'chilled', tempC: 12, tempAt: new Date(clock).toISOString(), minutesOut: 0 } : {}) }));
         // The baker leaves a count that does not match the photo open, so a person has to settle it.
         f = await step(id, who('donor'), { type: 'confirmFacts', lines: kind === 'count' ? lines.map((l) => ({ ...l, quantity: null })) : lines }, 3);
       }
@@ -72,6 +104,20 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       }
       (out[key] ??= {})[f.status] = (out[key]![f.status] ?? 0) + 1;
     };
+    /** Food that is not bread. The donor types the facts, because no reader fills in a temperature. */
+    const other = async (x: Food, at: number): Promise<void> => {
+      clock = at; n += 1;
+      const made = await offers.submit(who('donor'), { clientKey: `sample-${key}-${n}`, message: x.say(x.count), photos: [] });
+      if (made === 'no_branch') throw new Error(`${key} is not a branch`);
+      const id = made.offer!.id, ago = (m: number) => new Date(at - m * 60_000).toISOString(), day = (d: number) => addDays(localParts(ago(0), ZONE[key]).date, d);
+      const line: LineFacts = { ...blank, itemCode: x.item, quantity: x.count, ...(typeof x.facts === 'function' ? x.facts(ago, day) : x.facts) };
+      let f = await step(id, who('donor'), { type: 'confirmFacts', lines: [line] }, 3);
+      if (x.review) { const by = who('dispatcher', true); f = await step(id, by, { type: 'confirmFacts', lines: f.lines.map((l) => ({ ...l, review: { by: by.scope.userId, at: new Date(clock).toISOString(), ok: true } })) }, 4); }
+      if (x.until === 'approved' || x.until === 'accepted') f = await step(id, who('dispatcher'), { type: 'approve' }, 4);
+      if (x.until === 'accepted') f = await step(id, who('charity'), { type: 'charityRespond', answer: 'accept_all' }, 5);
+      if (f.status !== x.ends) throw new Error(`${key}: ${x.item} ended as ${f.status} and not as ${x.ends}`);
+      (out[key] ??= {})[f.status] = (out[key]![f.status] ?? 0) + 1;
+    };
     for (let day = o.days ?? 13; day >= 1; day--) for (let i = 0; i < 1 + ((day * 5 + key.charCodeAt(0)) % 3); i++) {
       const [kind, until] = EARLIER[(day * 3 + i + key.charCodeAt(1)) % EARLIER.length]!;
       const date = localParts(new Date(o.now - day * 86_400_000).toISOString(), ZONE[key]).date;
@@ -81,6 +127,7 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
     const start = o.now - 80 * 60_000, here = localParts(new Date(start).toISOString(), ZONE[key]), mins = here.hour * 60 + here.minute;
     const base = mins >= 390 && mins <= 1020 ? start : Date.parse(zonedToUtc(mins > 1020 ? here.date : localParts(new Date(start - 86_400_000).toISOString(), ZONE[key]).date, 15, 0, ZONE[key]));
     for (const [i, [kind, count, until]] of TODAY.entries()) await one(kind, count, until, base + i * 60_000);
+    for (const [i, food] of FOODS[key].entries()) await other(food, base + (TODAY.length + i) * 60_000);
   }
   return out;
 }

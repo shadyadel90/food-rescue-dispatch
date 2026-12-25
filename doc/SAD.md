@@ -41,7 +41,7 @@ Judgements carry `seen`. [ADR 0020](../docs/adr/0020-seen-facts.md)
 
 ## Data and tenancy
 
-Every tenant table carries `tenant_id`, `region_id`, `country_code`. RLS is enabled and forced. [ADR 0004](../docs/adr/0004-row-security-by-scope.md). Snapshot: [SCHEMA.sql](./SCHEMA.sql). Live migrations: `packages/db/migrations/001`–`014`.
+Every tenant table carries `tenant_id`, `region_id`, `country_code`. RLS is enabled and forced. [ADR 0004](../docs/adr/0004-row-security-by-scope.md). Snapshot: [SCHEMA.sql](./SCHEMA.sql). Live migrations: `packages/db/migrations/001`–`015`.
 
 Logins: `frd_app`, `frd_rules`, `frd_ai`, plus timer and audit readers added later. See [packages/db/README.md](../packages/db/README.md).
 
@@ -121,6 +121,7 @@ New countries need a profile, a pack, strings, and possibly a new residency chec
 | [0018](../docs/adr/0018-one-iphone-app.md) | One iPhone app |
 | [0019](../docs/adr/0019-a-release-for-each-merge.md) | Release, no deployment |
 | [0020](../docs/adr/0020-seen-facts.md) | Seen facts |
+| [0021](../docs/adr/0021-every-kind-of-food.md) | Every kind of food, and a review where no official number was found |
 
 ## Not built
 

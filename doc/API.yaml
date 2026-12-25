@@ -188,6 +188,7 @@ paths:
       summary: Apply one workflow command
       description: |
         Judgement commands (`confirmFacts`, `resolveWarning`, `approve`) require `seen`, the facts version on screen.
+        A line may also carry `keptAs` (room, chilled, frozen, hot), `tempC`, `tempAt`, `minutesOut` and `review: { ok }`. Food that spoils is held until the first four are stated. Only a dispatcher's `review` counts, and the server signs it.
         There is no override command. A refused command still returns the offer when the caller may see it.
       parameters:
         - $ref: '#/components/parameters/OfferId'

@@ -9,7 +9,7 @@ const HOUR = 3_600_000, DROP = '2026-12-23T16:00:00.000Z';
 /** The real engine, called once for each pack with the same bread. */
 export function compare(b: Bread): { packId: string; report: RuleReport }[] {
   const line: LineFacts = { lineId: 'l1', itemCode: 'loaf', quantity: 20, unit: 'piece', fillings: b.filling === 'plain' ? [] : [b.filling as (typeof FILLINGS)[number]], needsChilling: false, bakedAt: new Date(Date.parse(DROP) - b.hours * HOUR).toISOString(), printedDate: b.date === 'none' ? null : { kind: b.date, date: '2026-12-22' }, allergens: ['gluten_wheat'], allergenCheckExhausted: false, packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], qualityInspection: null };
-  return listPacks().map((pack) => ({ packId: pack.id, report: evaluateRules([line], pack, { now: '2026-12-23T15:00:00.000Z', timeZone: 'UTC', pickupAt: '2026-12-23T15:45:00.000Z', dropoffAt: DROP, receiverClosesAt: '2026-12-23T19:00:00.000Z', pickupWindowEnd: null, openWarnings: [], receiver: { id: 'r', nonprofit: b.nonprofit === 'yes' ? true : null }, confirmedByHuman: true }) }));
+  return listPacks().map((pack) => ({ packId: pack.id, report: evaluateRules([line], pack, { now: '2026-12-23T15:00:00.000Z', capturedAt: '2026-12-23T15:00:00.000Z', timeZone: 'UTC', pickupAt: '2026-12-23T15:45:00.000Z', dropoffAt: DROP, receiverClosesAt: '2026-12-23T19:00:00.000Z', pickupWindowEnd: null, openWarnings: [], receiver: { id: 'r', nonprofit: b.nonprofit === 'yes' ? true : null }, confirmedByHuman: true }) }));
 }
 export function compareRows(ui: Ui): string {
   const f = new Fmt(ui), r = f.s.rules;

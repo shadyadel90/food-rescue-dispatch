@@ -11,6 +11,7 @@ import { jsonLog } from '@frd/platform';
 import { createApp, seedDemo, type App } from '../src/index.ts';
 
 const NOW = Date.parse('2026-12-23T14:00:00Z'); // 16:00 in Cairo, 14:00 in London, 08:00 in Austin
+const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
 const T1 = 'عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين. تعالوا قبل تسعة بالليل';
 let db: Db, base: string, app: App, close: () => void, demo: Awaited<ReturnType<typeof seedDemo>>; let clock = NOW;
 const reader = (providers: Provider[] = [new MockProvider()], cache = false) => new Gateway({ providers, cache: cache ? new MemoryCache() : null, clock: () => clock, quota: new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 }) });
@@ -76,6 +77,22 @@ test('roles are taken from the database, not from the request', async () => {
   const c = await offer('EG', T1); const id = c.body.offer.id; await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
   for (const role of ['donor', 'volunteer', 'charity']) assert.equal((await cmd('EG', role, id, { type: 'approve' })).status, 403, role);
   assert.equal((await cmd('EG', 'donor', id, { type: 'approve', actor: { role: 'dispatcher' } })).status, 400);
+});
+test('food that is not bread goes from a held offer, through a review and a second dispatcher, to the charity', async () => {
+  const c = await offer('EG', 'عندي 20 علبة كشري سخنين'); const id = c.body.offer.id, l = c.body.offer.draftLines[0]; assert.equal(l.itemCode, 'cooked_meal'); assert.equal(l.tempC, null, 'no reader fills in a temperature');
+  const said = fill(l, { quantity: 20, unit: 'box', allergens: ['soy'], bakedAt: at(-60) }), asked = { keptAs: 'hot', tempC: 71.5, tempAt: at(-5), minutesOut: 0 };
+  const state = async (role: string, line: object) => (await cmd('EG', role, id, { type: 'confirmFacts', lines: [line] })).body.offer; const open = (o: { ruleReport: { results: { outcome: string; reason: string }[] } }) => o.ruleReport.results.filter((r) => r.outcome !== 'PASS').map((r) => r.reason);
+  let o = await state('donor', said); assert.equal(o.status, 'ON_HOLD'); assert.ok(open(o).includes('missing'));
+  o = await state('donor', { ...said, ...asked, review: { ok: true } }); assert.deepEqual(open(o), ['review_no_rule'], 'a donor cannot review'); assert.equal(o.lines[0].review, null);
+  o = await state('dispatcher', { ...said, ...asked, review: { ok: true } }); assert.equal(o.status, 'IN_REVIEW', JSON.stringify(o)); assert.equal(o.lines[0].review.by, o.confirmedBy.userId);
+  assert.equal((await cmd('EG', 'dispatcher', id, { type: 'approve' })).body.error, 'same_person');
+  assert.equal((await state('dispatcher2', o.lines[0])).status, 'ON_HOLD', 'an old review that is sent back is not a new one');
+  await state('dispatcher', { ...said, ...asked, review: { ok: true } }); assert.equal((await cmd('EG', 'dispatcher2', id, { type: 'approve' })).body.offer.status, 'OFFERED');
+});
+test('an app that does not know the temperature fields yet gets a hold, not an error', async () => {
+  const c = await offer('GB', '12 sandwiches from the fridge'); const { keptAs: _a, tempC: _b, tempAt: _c, minutesOut: _d, review: _e, ...old } = fill(c.body.offer.draftLines[0], { quantity: 12, unit: 'piece' }) as Record<string, unknown>;
+  const r = await cmd('GB', 'donor', c.body.offer.id, { type: 'confirmFacts', lines: [old] }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.offer.status, 'ON_HOLD');
+  for (const bad of [{ tempC: '4' }, { tempC: 900 }, { keptAs: 'warm' }, { minutesOut: -1 }, { tempAt: 'now' }, { review: true }]) assert.equal((await cmd('GB', 'donor', c.body.offer.id, { type: 'confirmFacts', lines: [{ ...old, ...bad }] })).status, 400, JSON.stringify(bad));
 });
 test('malformed facts are refused before they reach the rules', async () => {
   const c = await offer('EG', T1); const id = c.body.offer.id, l = fill(c.body.offer.draftLines[0]);
@@ -185,12 +202,12 @@ test('each request leaves one line with its trace id, and nothing a person typed
   lines.length = 0; const trace = 'c'.repeat(32), t = await as('EG', 'donor');
   const r = await fetch(`${base}/v1/offers`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}`, traceparent: `00-${trace}-${'d'.repeat(16)}-01` }, body: JSON.stringify({ clientKey: randomUUID(), message: `${T1} call 01001234567`, photos: [] }) });
   assert.equal(r.headers.get('x-trace-id'), trace); const { offer: o } = await r.json() as { offer: { id: string } };
-  await call('GET', `/v1/offers/${o.id}`, t); await call('GET', '/mona@example.com?token=abc', t); await call('GET', '/v1/offers/01001234567', null);
+  await call('GET', `/v1/offers/${o.id}`, t); await call('GET', '/mona@example.com?token=letmein', t); await call('GET', '/v1/offers/01001234567', null);
   await new Promise((ok) => setTimeout(ok, 20)); // the line is written after the answer has left
   const seen = lines.map((l) => JSON.parse(l)).filter((l) => l.msg === 'request');
   assert.deepEqual(seen.map((l) => [l.method, l.route, l.status]), [['POST', 'POST /v1/offers', 201], ['GET', 'GET /v1/offers/:id', 200], ['GET', 'unmatched', 404], ['GET', 'unmatched', 401]]);
   assert.equal(seen[0].trace_id, trace); assert.equal(seen[1].offer_id, o.id); assert.equal(seen[1].tenant_id, demo.EG.tenantId); assert.equal(seen[1].role, 'donor');
-  assert.doesNotMatch(lines.join('\n'), /رغيف|0100123|mona|abc|donor-eg|password/);
+  assert.doesNotMatch(lines.join('\n'), /رغيف|0100123|mona|letmein|donor-eg|password/);
 });
 test('people sign in with the short name of their branch, and a wrong branch reads like a wrong password', async () => {
   const inn = (branch: string, login: string, password = 'demo-password') => call('POST', '/v1/sessions', null, { branch, login, password });

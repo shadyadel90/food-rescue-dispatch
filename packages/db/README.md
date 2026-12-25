@@ -18,6 +18,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `012_query_speed.sql` | Columns and indexes for the lists and totals, [measured](../../docs/query-speed.md) |
 | `013_third_review.sql` | Admin audit covers every field a change can touch. A failed reading stays in the lists |
 | `014_late_receipts.sql` | A run that nobody signed for can end, with a reason and by a dispatcher |
+| `015_every_kind_of_food.sql` | Which facts each kind of food needs before an ALLOW is stored, and the few official numbers that clear food with no review |
 
 | Login | May write |
 |---|---|

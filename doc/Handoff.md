@@ -19,7 +19,7 @@ Start: [README.md](../README.md), [docs/handoffs/developer.md](../docs/handoffs/
 |---|---|
 | [BRD.md](./BRD.md) | Business requirements |
 | [SAD.md](./SAD.md) | Architecture, ADR links, residency blueprint |
-| [SCHEMA.sql](./SCHEMA.sql) | Read-only snapshot of migrations 001–014 |
+| [SCHEMA.sql](./SCHEMA.sql) | Read-only snapshot of migrations 001–015 |
 | [API.yaml](./API.yaml) | OpenAPI 3.1 for actual `/v1` routes |
 | [design_system.md](./design_system.md) | Tokens, pencil/ink, RTL `<bdi>`, PR #39 pointer |
 | [user_journeys.md](./user_journeys.md) | Role journeys to API |

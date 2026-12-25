@@ -1,6 +1,6 @@
 import type { Extraction, PhotoObservation } from './extraction.ts';
 import { addDays, localParts, resolveBakeTime, zonedToUtc } from './time.ts';
-import type { DateKind, LineFacts, PrintedDate, WarningCode } from './types.ts';
+import { KIND_OF, type DateKind, type LineFacts, type PrintedDate, type WarningCode } from './types.ts';
 
 export interface DraftWarning { code: WarningCode; lineId: string | null; params: Record<string, string | number> }
 export interface Draft { lines: LineFacts[]; warnings: DraftWarning[]; pickupWindowEnd: string | null }
@@ -60,6 +60,8 @@ export function reconcile(ex: Extraction, photos: readonly PhotoObservation[], c
       lineId, itemCode: x.itemCode.value, quantity, unit: x.unit.value === 'sack' ? null : x.unit.value,
       fillings: x.fillings.value, needsChilling: x.keptChilled.value === true || (x.fillings.value ?? []).length > 0 ? true : x.fillings.value !== null ? false : null,
       bakedAt: bake.at, printedDate: printed, allergens: x.allergens.value, allergenCheckExhausted: false,
+      // Words can say "it was in the fridge". A temperature and a time out of the fridge come from a person with a thermometer.
+      keptAs: x.keptChilled.value === true ? 'chilled' : null, tempC: null, tempAt: null, minutesOut: null, review: null,
       packaged: x.packaged.value, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null,
     };
   });
@@ -74,17 +76,22 @@ export function reconcile(ex: Extraction, photos: readonly PhotoObservation[], c
   return { lines, warnings, pickupWindowEnd };
 }
 
-export type QuestionField = 'itemCode' | 'bakedAt' | 'quantity' | 'unit' | 'labelPhoto' | 'fillings' | 'allergens' | 'packaged';
+export type QuestionField = 'itemCode' | 'bakedAt' | 'quantity' | 'unit' | 'labelPhoto' | 'fillings' | 'allergens' | 'packaged' | 'keptAs' | 'tempC';
 export interface Question { lineId: string; field: QuestionField }
 export const MAX_QUESTIONS = 2;
 
 /** At most two questions for an offer. After that a dispatcher phones, so a busy baker is not interrogated. */
 export function nextQuestions(d: Draft, alreadyAsked = 0): Question[] {
   const out: Question[] = [];
-  const order: QuestionField[] = ['itemCode', 'bakedAt', 'quantity', 'unit', 'labelPhoto', 'fillings', 'allergens', 'packaged'];
+  // The temperature comes before the count, because it can end the offer.
+  const order: QuestionField[] = ['itemCode', 'keptAs', 'tempC', 'bakedAt', 'quantity', 'unit', 'labelPhoto', 'fillings', 'allergens', 'packaged'];
   for (const field of order) for (const l of d.lines) {
-    if ((l.fillings ?? []).length > 0) continue; // it will be blocked, so asking more wastes the baker's time
-    const missing = field === 'labelPhoto' ? l.printedDate?.kind === 'unreadable' : l[field] === null;
+    const bread = l.itemCode === null || (KIND_OF[l.itemCode] === 'dry_bakery' && (l.fillings ?? []).length === 0 && l.needsChilling !== true);
+    const held = !bread && !['produce', 'packaged', 'drinks'].includes(KIND_OF[l.itemCode!]);
+    if ((field === 'keptAs' || field === 'tempC') && !held) continue;
+    if (field === 'fillings' && !bread) continue;
+    if (field === 'bakedAt' && !bread && !['prepared', 'dry_bakery'].includes(KIND_OF[l.itemCode!])) continue;
+    const missing = field === 'labelPhoto' ? l.printedDate?.kind === 'unreadable' : (l[field] ?? null) === null;
     if (missing) out.push({ lineId: l.lineId, field });
   }
   return out.slice(0, Math.max(0, MAX_QUESTIONS - alreadyAsked));
