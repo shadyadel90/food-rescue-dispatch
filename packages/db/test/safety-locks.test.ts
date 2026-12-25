@@ -71,7 +71,7 @@ test('the app role cannot write a rule result, and neither can the model role', 
 });
 test('even the rules role cannot store ALLOW for unsafe or unknown facts', async () => {
   for (const bad of [{ servedBefore: true }, { homeMade: true }, { spoilage: ['mould'] }, { fillings: ['cheese'] }, { needsChilling: true }, { packagingDamaged: true }, { leftUnattended: true }, { allergens: null }, { bakedAt: null }, { quantity: null }, { quantity: 0 }, { servedBefore: null }, { spoilage: null }])
-    await assert.rejects(addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [{ ...LINE, ...bad } as typeof LINE]), /facts an ALLOW needs/, JSON.stringify(bad));
+    await assert.rejects(addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [{ ...LINE, ...bad } as typeof LINE]), /facts an ALLOW needs|has no temperature/, JSON.stringify(bad)); // bread that is filled or needs a fridge is asked for a temperature
 });
 test('only a dispatcher can sign, and only as themselves', async () => {
   const id = await reviewed();

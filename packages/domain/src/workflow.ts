@@ -1,6 +1,6 @@
 import { packForCountry } from './packs/index.ts';
 import { evaluateRules, kindOf, type RuleReport } from './rules.ts';
-import type { Actor, LineFacts, Role, Spoilage, Warning, WarningCode } from './types.ts';
+import { KIND_OF, type Actor, type LineFacts, type Role, type Spoilage, type Warning, type WarningCode } from './types.ts';
 
 export const STATUSES = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'BLOCKED', 'IN_REVIEW', 'OFFERED', 'DECLINED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'] as const;
 export type Status = (typeof STATUSES)[number];
@@ -325,9 +325,12 @@ function softened(draft: LineFacts | undefined, l: LineFacts | null, country: st
   if (!draft) return null;
   const pack = packForCountry(country);
   if (draft.printedDate?.date && (l?.printedDate?.date !== draft.printedDate.date || l.printedDate.kind !== draft.printedDate.kind)) return 'printedDate';
-  if ((draft.fillings ?? []).some((f) => pack.riskyFillings.includes(f) && !(l?.fillings ?? []).includes(f))) return 'fillings';
-  if (draft.needsChilling === true && l?.needsChilling !== true && l?.keptAs !== 'chilled' && l?.keptAs !== 'frozen') return 'needsChilling';
   const was = kindOf(draft, pack);
+  // A filling and a fridge matter on bread, because they stop it being dry. Any other food is asked for its temperature whatever was read.
+  if (draft.itemCode === null || KIND_OF[draft.itemCode] === 'dry_bakery') {
+    if ((draft.fillings ?? []).some((f) => pack.riskyFillings.includes(f) && !(l?.fillings ?? []).includes(f))) return 'fillings';
+    if (draft.needsChilling === true && l?.needsChilling !== true && l?.keptAs !== 'chilled' && l?.keptAs !== 'frozen') return 'needsChilling';
+  }
   if (was !== null && was !== 'dry_bakery' && l?.itemCode !== draft.itemCode) return 'itemCode';
   return null;
 }
