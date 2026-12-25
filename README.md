@@ -1,26 +1,62 @@
 # Stillwarm
 
-Moves surplus bread from bakeries to charities. A baker sends a message in everyday Arabic or English. A reader turns it into a draft, a person confirms the facts, and fixed rules answer Allow, Hold or Block. Then a dispatcher approves, a charity accepts, and a volunteer carries it against a four digit code.
+**Good food reaches a table, and a person signs off.** Stillwarm moves surplus bread from bakeries to charities. A baker writes one everyday message, in Arabic or English. Fixed rules check it, and people decide every step.
 
-**No setting, role or request lets anyone skip the rules.** The reader can only draft and raise a warning.
+[Live demo](https://stillwarm-demo.lessons-brain.workers.dev/) · [How to run it](#run-it) · [What is not real yet](#what-is-not-real-yet)
 
 [![Tests](https://github.com/shadyadel90/food-rescue-dispatch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shadyadel90/food-rescue-dispatch/actions/workflows/test.yml)
 
-![The dispatcher's desk: a list of offers, the answer of the rules, and the transfer docket](docs/design/screenshots/dashboard-desktop-en.webp)
+![Three phone screens: the kitchen confirms the facts, the dispatcher sees every check passed, and a volunteer starts the run](docs/showcase/hero.webp)
 
-| A baker checks the facts | The rules block cream cake | A charity accepts, in Arabic | A volunteer at the door |
-|---|---|---|---|
-| ![The form with the facts that were understood](docs/design/screenshots/flow-1-facts-en.webp) | ![A blocked offer with its three reasons](docs/design/screenshots/flow-2-blocked-en.webp) | ![The charity's screen in Arabic](docs/design/screenshots/flow-3-charity-ar.webp) | ![The code, the count and two questions](docs/design/screenshots/flow-4-handover-en.webp) |
-
-| The website | The desk in Arabic |
-|---|---|
-| ![The website in English](docs/design/screenshots/website-desktop-en.webp) | ![The dispatcher's desk, mirrored](docs/design/screenshots/dashboard-desktop-ar.webp) |
-
-[All 20 pictures](docs/design/screenshots/README.md), with loading, empty, error and offline. They are photographs of the running app on invented data. [How it was designed](docs/design/README.md).
+*The new iPhone design. It is not in the code yet. Every name and amount is invented. Cooked food is a design idea: today the rules cover dry baked goods only.*
 
 > This is a demo on staged data. No food moves, no message is sent, and the bakeries and charities are invented. The policy packs are configurable demo rules, not legal or food-safety advice.
 
-## How it fits together
+## The problem
+
+A bakery has bread left at closing time and a charity could use it tonight. Someone has to know what it is, when it was baked, what is in it and who can carry it. In a chat, those facts get lost, and nobody can say later who approved what.
+
+## The idea
+
+A message becomes a draft, a person confirms the facts, and fixed rules answer Allow, Hold or Block. Then a dispatcher approves, a charity accepts, and a volunteer carries it against a four digit code.
+
+**No setting, role or request lets anyone skip the rules.** The reader can only draft and raise a warning.
+
+## The screens
+
+| It reads the message | A missing answer holds it | The charity picks an amount | A code at the door |
+|---|---|---|---|
+| ![Reading a message about 20 portions of lentil soup](docs/showcase/reading.webp) | ![The offer is on hold until the kitchen answers one question](docs/showcase/hold.webp) | ![The charity chooses how many portions to take](docs/showcase/amount.webp) | ![A four digit handover code](docs/showcase/code.webp) |
+| Then asks only what is missing. | "Not sure" never counts as yes. | They take what they can use. | Four digits hand the food over. |
+
+The dispatcher's desk as it runs today:
+
+![The dispatcher's desk: a list of offers, the answer of the rules, and the transfer docket](docs/design/screenshots/dashboard-desktop-en.webp)
+
+[All the pictures](docs/design/screenshots/README.md) of the running app, with loading, empty, error and offline, and [how it was designed](docs/design/README.md).
+
+## The motion
+
+<img src="docs/showcase/motion.gif" width="260" align="left" alt="Five safety checks turn green one after another, then the approve button becomes active">
+
+**Each check lands before the button wakes up.**
+
+1. The offer opens with every check still grey.
+2. Five checks turn green, one at a time.
+3. The approve button wakes up last.
+
+The motion explains the rule: nobody can approve before the checks are done.
+
+<br clear="left">
+
+## Under the hood
+
+- The reader writes to a draft that the rules never read. Only facts a person confirmed reach them.
+- One workflow table says who may do what, and when. Approval runs the rules again at the current time.
+- PostgreSQL refuses the handover without an Allow and an approval for the same facts, and its audit trail shows a changed or missing entry.
+- A value whose quoted evidence is not in the message is removed before anyone sees it.
+
+### How it fits together
 
 ```mermaid
 flowchart LR
@@ -32,6 +68,26 @@ flowchart LR
 ```
 
 More in [the architecture](docs/architecture.md).
+
+## Checks
+
+| On 35 cases the reader had not seen | Result | Target | |
+|---|---|---|---|
+| Unsafe offers allowed when a careless person confirms | 0 of 20 | 0 | met |
+| Facts the reader invented | 0 of 35 | 0 | met |
+| Safe offers wrongly stopped | 1 of 12 | 10% | met |
+| Item, quantity and bake time read correctly | 81% | 85% | not met |
+
+Measured on 24 December 2026 with an offline keyword reader, not a language model. Four of six targets are met. [Every result](docs/status.md#test-and-eval-results).
+
+## What is not real yet
+
+- The live demo is one page with staged data. The full app has only run locally or in containers.
+- When a reader lies convincingly and a person confirms without reading, 16 of 29 unsafe offers get through the rules. The dispatcher and the check at the door stand behind that.
+- No food-safety or legal expert has reviewed the rules, and no language model has been called.
+- The iPhone app is written in Swift and has never been compiled.
+
+[Part by part](docs/status.md#what-is-real-and-what-is-not)
 
 ## Run it
 
@@ -48,41 +104,6 @@ npm run up          # the API and Postgres 16 in containers, and keeps the data
 ```
 
 No key is needed. Without one, an offline keyword reader takes the place of a model and every screen says so. To use a model, copy `.env.example` and follow the [runbook](docs/handoffs/runbook.md).
-
-## What is real, and what is not
-
-| Part | State |
-|---|---|
-| Rules, workflow, four policy packs | Real and tested |
-| Row security and safety locks | Real, tested on Postgres 16 |
-| AI gateway: schema check, one repair, evidence check, quota, cost, failover | Real, tested with fake answers |
-| Anthropic and OpenAI style adapters | Written and tested on hand-written HTTP answers. **No live call has been made** |
-| The reader in the demo and evals | An offline keyword reader, **not a model**. Its cost is simulated |
-| Web app for five roles, and its HTTP API | Real, on Postgres. Runs locally or in containers. Not deployed |
-| Notifications, storage, data regions | Interfaces and logic with fakes. No provider is wired in |
-| Voice and photos | Typed transcripts and staged photo notes. No speech or image recognition |
-| Audit trail | Real. The database writes it, and a changed or missing entry is found |
-| Admin panel | Real: people, branches, roles and every change made to them |
-| iPhone app for five roles | Written in Swift, **not compiled and not run**. It needs a Mac |
-| Food-safety and legal review | **Not done.** Needed in each country before a pilot |
-
-## Test and eval results
-
-Measured on 24 December 2026.
-
-- **Tests:** unit, Postgres and browser suites. 32 more, in Swift, have never run.
-- **Evals:** 48 typed cases, 35 of them held out. Four of six held-out targets are met. The two release-blocking targets are met.
-
-| Held-out measure | Result | Target | |
-|---|---|---|---|
-| Unsafe offers allowed when a careless person confirms | 0 of 20 | 0 | met |
-| Facts the reader invented | 0 of 35 | 0 | met |
-| Item, quantity and bake time read correctly | 85 of 105 (81%) | 85% | not met |
-| Safe offers wrongly stopped | 1 of 12 | 10% | met |
-| Most questions for one offer | 2 | 2 | met |
-| Other messages taken for offers | 1 of 3 | 0 | not met |
-
-**Known gap:** when a reader lies convincingly and a person confirms without reading, 16 of 29 unsafe offers are allowed. The dispatcher and the check at the door are what stand behind that. The [full report](evals/results/stub.md) lists every miss.
 
 ## Where things are
 
@@ -103,9 +124,10 @@ Measured on 24 December 2026.
 ## Documents
 
 - [AKF `/doc` pack](doc/Handoff.md) (BRD, SAD, schema snapshot, OpenAPI, journeys, security, tests, plan)
+- [What is real and what was measured](docs/status.md)
 - [Architecture](docs/architecture.md)
 - [Multi-country roadmap](docs/multi-country-roadmap.md)
-- [Put the demo online](docs/hosting.md), ready but not done
+- [Put the demo online](docs/hosting.md)
 - [Releases](https://github.com/shadyadel90/food-rescue-dispatch/releases), one for each merge
 - [Decision records](docs/adr/README.md)
 - [Policy packs, with sources and open points](docs/policy-packs.md)
