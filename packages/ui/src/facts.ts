@@ -13,6 +13,8 @@ export function readBackText(ui: Page): string {
 }
 /** Lines whose donor was asked about a date label and said there is none. The facts hold no such answer: there, no date is simply no date. */
 const unlabelled = new WeakSet<LineFacts>();
+/** Records that the donor looked and found no date. */
+export const noDate = (l: LineFacts): void => { if (!l.printedDate) unlabelled.add(l); };
 const DATED = ['prepared', 'dairy_eggs', 'meat_fish', 'packaged', 'drinks', 'frozen'];
 /** A change of one of these changes what has to be asked, so the form is drawn again. */
 export const reshapes = (key: string): boolean => /\.(itemCode|fillings|needsChilling|keptAs)$/.test(key);

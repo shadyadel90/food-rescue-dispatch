@@ -63,7 +63,7 @@ test('five wrong codes lock the handover until a new code is sent', async () => 
   const bad = (await p.textContent('.phone output')) === '1111' ? '2222' : '1111';
   await answerDoor(p); for (let i = 0; i < 5; i++) { await p.fill('#code', bad); await act(p, 'handover'); }
   assert.equal(await p.locator('#code').count(), 0);
-  await p.click('#top a[href="#dashboard"]'); assert.match((await p.locator('[data-act="pick"][data-arg="1044"]').textContent())!, /Code locked/); await act(p, 'reissue'); await act(p, 'walk');
+  await p.click('#top a[href="#dashboard"]'); assert.match((await p.locator('[data-act="pick"][data-arg="1051"]').textContent())!, /Code locked/); await act(p, 'reissue'); await act(p, 'walk');
   await answerDoor(p); await p.fill('#code', (await p.textContent('.phone output'))!); await act(p, 'handover'); await act(p, 'receive', 'received');
 });
 test('what the volunteer sees at the door can still stop the pickup', async () => {
@@ -81,10 +81,10 @@ test('a message typed by the visitor is escaped', async () => {
 });
 test('an offer from the walkthrough reaches the dashboard, and approving it there moves it on', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'good'); await p.click('#top a[href="#dashboard"]'); await p.waitForSelector('.queue');
-  const mine = p.locator('[data-act="pick"][aria-pressed="true"]'); assert.match((await mine.textContent())!, /1044/); assert.match((await mine.textContent())!, /Approval needed/);
-  await act(p, 'approve'); assert.match((await p.locator('[data-act="pick"][data-arg="1044"]').textContent())!, /Waiting for the charity/);
-  await act(p, 'pick', '1035'); assert.match((await p.textContent('#picked .docket'))!, /1035/); await act(p, 'walk'); await p.waitForSelector('.route'); assert.match((await p.textContent('.route'))!, /Cedar Loaf/);
-  await p.click('#top a[href="#dashboard"]'); await act(p, 'city', 'EG'); assert.equal(await p.locator('[data-act="pick"][data-arg="1044"]').count(), 0);
+  const mine = p.locator('[data-act="pick"][aria-pressed="true"]'); assert.match((await mine.textContent())!, /1051/); assert.match((await mine.textContent())!, /Approval needed/);
+  await act(p, 'approve'); assert.match((await p.locator('[data-act="pick"][data-arg="1051"]').textContent())!, /Waiting for the charity/);
+  await act(p, 'pick', '1042'); assert.match((await p.textContent('#picked .docket'))!, /1042/); await act(p, 'walk'); await p.waitForSelector('.route'); assert.match((await p.textContent('.route'))!, /Cedar Street/);
+  await p.click('#top a[href="#dashboard"]'); await act(p, 'city', 'EG'); assert.equal(await p.locator('[data-act="pick"][data-arg="1051"]').count(), 0);
 });
 test('every attempt to get past the rules is refused on screen', async () => {
   const { p } = await open('#rules'); const n = await p.locator('[data-act="attack"]').count(); assert.equal(n, 8);
@@ -103,7 +103,7 @@ test('running the evals in the page replaces the saved numbers with measured one
 });
 test('times are shown in the time zone of the city', async () => {
   const { p } = await open('#dashboard'); const row = (n: string) => p.locator(`[data-act="pick"][data-arg="${n}"]`).textContent();
-  assert.match((await row('1028'))!, /16:03/); assert.match((await row('1029'))!, /14:03/); assert.match((await row('1030'))!, /1:03.PM/);
+  assert.match((await row('1035'))!, /16:03/); assert.match((await row('1036'))!, /14:03/); assert.match((await row('1037'))!, /1:03.PM/);
 });
 test('filling in the answers leaves a given answer alone', async () => {
   const { p } = await open('#run'); await act(p, 'place', 'GB'); await act(p, 'read'); await act(p, 'all'); await p.check('input[name="l1.servedBefore"][value="true"]'); await act(p, 'fill'); await act(p, 'confirm');

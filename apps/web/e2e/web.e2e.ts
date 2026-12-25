@@ -209,7 +209,8 @@ test('each food is asked only what it needs, and food that no rule clears is rev
   const roots = await newOffer(p, '10 bags of carrots'); assert.equal(await p.locator('#l1-temp, #l1-day, #l1-dkind').count(), 0, 'whole vegetables need no temperature, time or label'); await rest(); await act(p, 'confirm'); await heading(p, /Ready to go/); assert.equal(await status(roots), 'IN_REVIEW');
   await p.evaluate(() => { location.hash = ''; }); await p.waitForSelector('#message');
   const meat = await newOffer(p, '6 bags of raw chicken from the fridge'); await p.check('input[name="l1.keptAs"][value="chilled"]'); await p.fill('#l1-temp', '3'); await p.selectOption('#l1-read', '15'); await p.fill('#l1-out', '0'); await p.selectOption('#l1-dkind', 'use_by'); await p.fill('#l1-dday', '2026-12-25');
-  await rest(); await scan(p, 'the form for food that is kept cold'); await fits(p, 'the form for food that is kept cold'); await act(p, 'confirm'); await heading(p, /Paused/); assert.equal(await status(meat), 'ON_HOLD');
+  await rest(); await p.evaluate(() => { scrollTo(0, 0); }); // away from the bar that stays at the top
+  await scan(p, 'the form for food that is kept cold'); await fits(p, 'the form for food that is kept cold'); await act(p, 'confirm'); await heading(p, /Paused/); assert.equal(await status(meat), 'ON_HOLD');
   const one = await signIn('berlin', 'dispatcher-de'); await go(one.p, meat); await act(one.p, 'review', 'yes'); await heading(one.p, /Ready to go/); assert.equal(await one.p.locator('[data-act="approve"]').count(), 0, 'whoever reviewed it does not approve it');
   const two = await signIn('berlin', 'dispatcher2-de'); await go(two.p, meat); await act(two.p, 'approve'); await heading(two.p, /Waiting for the charity/); assert.equal(await status(meat), 'OFFERED');
   for (const s of [donor, one, two]) assert.deepEqual(s.faults, []);

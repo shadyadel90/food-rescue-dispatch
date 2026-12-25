@@ -4,7 +4,7 @@ import saved from '../../../evals/results/stub.json' with { type: 'json' };
 import { runEvals, type Report } from '../../../evals/suite.ts';
 import { DemoRun, PLACES, scenario, staged, type AttackId, type PlaceKey, type SavedRun } from './engine.ts';
 import { deskPage } from './desk.ts';
-import { Fmt, SITE, button, docket, edit, esc, icon, listenToSteps, readBackText, reshapes, reviewed, type IconName, type ViewId, western } from '@frd/ui';
+import { Fmt, SITE, button, docket, edit, esc, icon, listenToSteps, noDate, readBackText, reshapes, reviewed, type IconName, type ViewId, western } from '@frd/ui';
 import type { Ask, Bread, Ui } from './ui.ts';
 import { homePage } from './home.ts';
 import { compareRows, outcome, resultsPage, rulesPage } from './pages.ts';
@@ -98,7 +98,7 @@ const ACTIONS: Record<string, (arg: string) => void | Promise<void>> = {
   new: () => { restart(); location.hash = 'run'; },
   again: () => { restart(); if (ui.view === 'dashboard') location.hash = 'run'; },
   read: async () => { ui.busy = true; await ui.run.read(); ui.busy = false; if (ui.run.offer && !board.includes(ui.run)) board.push(ui.run); ui.error = null; ui.ask = freshAsk(); },
-  fill: () => { ui.run.fillTruthfully(); ui.ask = freshAsk(); },
+  fill: () => { ui.run.fillTruthfully(); ui.run.form.forEach(noDate); ui.ask = freshAsk(); },
   next: () => { ui.ask.at++; },
   previous: () => { ui.ask.at--; },
   all: () => { ui.ask.all = true; },
