@@ -1,0 +1,18 @@
+name: Pictures for the README
+on: { push: { branches: [readme/pictures] } }
+permissions: { contents: read }
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node readme-shots.ts
+      - continue-on-error: true
+        run: npm run screenshots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: "shots\ndocs/design/screenshots/*.webp\ndocs/design/screenshots/README.md", retention-days: 3 }
