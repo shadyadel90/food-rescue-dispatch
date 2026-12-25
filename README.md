@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/shadyadel90/food-rescue-dispatch/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shadyadel90/food-rescue-dispatch/actions/workflows/test.yml)
 
-![Three phone screens: the kitchen confirms the facts, the dispatcher sees every check passed, and a volunteer starts the run](docs/showcase/hero.webp)
+![Three phone screens: the kitchen answers one question, the dispatcher sees that every check passed, and a volunteer gets one trip](docs/showcase/hero.webp)
 
 *The new iPhone design. It is not in the code yet. Every name and amount is invented. Cooked food is a design idea: today the rules cover dry baked goods only.*
 
@@ -26,7 +26,7 @@ A message becomes a draft, a person confirms the facts, and fixed rules answer A
 
 | It reads the message | A missing answer holds it | The charity picks an amount | A code at the door |
 |---|---|---|---|
-| ![Reading a message about 20 portions of lentil soup](docs/showcase/reading.webp) | ![The offer is on hold until the kitchen answers one question](docs/showcase/hold.webp) | ![The charity chooses how many portions to take](docs/showcase/amount.webp) | ![A four digit handover code](docs/showcase/code.webp) |
+| ![Reading the kitchen's message](docs/showcase/reading.webp) | ![The offer is on hold until the kitchen answers one question](docs/showcase/hold.webp) | ![The charity chooses how many portions to take](docs/showcase/amount.webp) | ![A four digit handover code](docs/showcase/code.webp) |
 | Then asks only what is missing. | "Not sure" never counts as yes. | They take what they can use. | Four digits hand the food over. |
 
 The dispatcher's desk as it runs today:
@@ -37,15 +37,15 @@ The dispatcher's desk as it runs today:
 
 ## The motion
 
-<table><tr><td><img src="docs/showcase/motion.gif" width="260" alt="Five safety checks turn green one after another, then the approve button becomes active"></td><td>
+<table><tr><td><img src="docs/showcase/motion.gif" width="260" alt="The kitchen answers that the soup stayed hot, then the offer opens with an approve button"></td><td>
 
-**Each check lands before the button wakes up.**
+**One question, then the button.**
 
-1. The offer opens with every check still grey.
-2. Five checks turn green, one at a time.
-3. The approve button wakes up last.
+1. It asks one thing: has the soup stayed hot?
+2. Someone in the kitchen answers yes.
+3. The offer opens with every check passed, ready to approve.
 
-The motion explains the rule: nobody can approve before the checks are done.
+The motion explains the rule: nobody can approve before the answer is in.
 
 </td></tr></table>
 
