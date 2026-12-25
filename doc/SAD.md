@@ -41,7 +41,7 @@ Judgements carry `seen`. [ADR 0020](../docs/adr/0020-seen-facts.md)
 
 ## Data and tenancy
 
-Every tenant table carries `tenant_id`, `region_id`, `country_code`. RLS is enabled and forced. [ADR 0004](../docs/adr/0004-row-security-by-scope.md). Snapshot: [SCHEMA.sql](./SCHEMA.sql). Live migrations: `packages/db/migrations/001`–`013`.
+Every tenant table carries `tenant_id`, `region_id`, `country_code`. RLS is enabled and forced. [ADR 0004](../docs/adr/0004-row-security-by-scope.md). Snapshot: [SCHEMA.sql](./SCHEMA.sql). Live migrations: `packages/db/migrations/001`–`014`.
 
 Logins: `frd_app`, `frd_rules`, `frd_ai`, plus timer and audit readers added later. See [packages/db/README.md](../packages/db/README.md).
 

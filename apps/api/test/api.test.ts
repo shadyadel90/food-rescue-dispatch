@@ -134,6 +134,33 @@ test('the timer frees a run that nobody picked up, then expires the offer, and l
   } finally { clock = NOW; }
   assert.equal((await db.owner.query("SELECT count(*)::int n FROM offer_events WHERE offer_id=$1 AND type='expired'", [id])).rows[0].n, 1);
 });
+test('when the charity never signs, the dispatcher is asked, and can end the run with a reason', async () => {
+  const id = await claimed('GB'), run = async (role: string, c: object) => cmd('GB', role, id, c), close = { type: 'closeUnconfirmed', reason: 'no_answer' };
+  await run('volunteer', { type: 'claim' }); const code = (await call('GET', `/v1/offers/${id}/handover-code`, await as('GB', 'donor'))).body.code;
+  assert.equal((await run('volunteer', { type: 'handover', code, counts: { l1: 5 }, spoilage: [], packagingDamaged: false })).body.offer?.status, 'PICKED_UP');
+  const early = await run('dispatcher', close); assert.deepEqual([early.status, early.body.error], [409, 'not_due']);
+  try {
+    clock = NOW + 119 * 60_000; await app.sweep(); assert.equal((await run('dispatcher', close)).body.error, 'not_due');
+    clock = NOW + 121 * 60_000; await Promise.all([app.sweep(), app.sweep()]); await app.sweep();
+    const { offer: o } = (await call('GET', `/v1/offers/${id}`, await as('GB', 'dispatcher'))).body; assert.deepEqual([o.status, o.receiptOverdue], ['PICKED_UP', true]);
+    assert.equal(o.events.filter((e: { type: string }) => e.type === 'receipt_overdue').length, 1);
+    for (const role of ['donor', 'volunteer', 'charity', 'admin']) assert.equal((await run(role, close)).status, 403, role);
+    for (const bad of [{ type: 'closeUnconfirmed' }, { ...close, reason: 'we lost it' }, { ...close, note: 'x' }, { type: 'flagReceipt' }]) assert.equal((await run('dispatcher', bad)).status, 400, JSON.stringify(bad));
+    const r = await run('dispatcher', close); assert.deepEqual([r.status, r.body.offer?.status, r.body.offer?.receipt, r.body.offer?.closure.reason], [200, 'CANCELLED', null, 'no_answer'], JSON.stringify(r.body));
+    assert.equal((await run('charity', { type: 'receive', result: 'received' })).body.error, 'wrong_status');
+  } finally { clock = NOW; }
+  const { entries } = (await call('GET', `/v1/offers/${id}/audit`, await as('GB', 'dispatcher'))).body, last = entries.findLast((e: { action: string }) => e.action === 'closed_without_receipt');
+  assert.deepEqual([last.actorRole, last.delta.failure, last.delta.from, last.delta.to], ['dispatcher', 'no_answer', 'PICKED_UP', 'CANCELLED']);
+});
+test('a save that breaks after the rule result was stored can simply be tried again', async () => {
+  const c = await offer('EG', T1), id = c.body.offer.id, facts = { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) };
+  const versions = async () => (await db.owner.query('SELECT facts_version::int AS v FROM rule_results WHERE offer_id = $1 ORDER BY 1', [id])).rows.map((r) => r.v);
+  await db.owner.query("CREATE FUNCTION break_save() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'the disk is full'; END $$; CREATE TRIGGER break_save BEFORE INSERT ON offer_events FOR EACH ROW WHEN (NEW.type IN ('facts_confirmed', 'dispatch_approved')) EXECUTE FUNCTION break_save()");
+  const mend = () => db.owner.query('DROP FUNCTION IF EXISTS break_save() CASCADE');
+  try { assert.equal((await cmd('EG', 'donor', id, facts)).status, 500); assert.equal(await status('EG', id), 'NEEDS_INFO'); assert.deepEqual(await versions(), [1]); } finally { await mend(); }
+  const again = await cmd('EG', 'donor', id, facts); assert.deepEqual([again.status, again.body.offer?.status, again.body.offer?.factsVersion], [200, 'IN_REVIEW', 2], JSON.stringify(again.body));
+  assert.equal((await cmd('EG', 'dispatcher', id, { type: 'approve' })).body.offer?.status, 'OFFERED'); assert.deepEqual(await versions(), [1, 2, 3]);
+});
 test('one offer that cannot be moved does not hold up the others, and the fault is reported', async () => {
   const bad = (await offer('EG2', T1)).body.offer.id, good = (await offer('GB', '12 plain loaves, baked at 6am today, wrapped')).body.offer.id;
   const party = async (to: string) => db.owner.query("UPDATE offers SET state = jsonb_set(state, '{receiverId}', to_jsonb($2::text)) WHERE id = $1", [bad, to]), was = (await db.owner.query("SELECT state ->> 'receiverId' AS r FROM offers WHERE id = $1", [bad])).rows[0].r;
