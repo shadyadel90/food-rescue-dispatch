@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-24T16:19:12.140Z",
+ "generatedAt": "2026-12-25T14:06:29.204Z",
  "reader": {
   "mode": "mock",
   "providers": [
@@ -7,17 +7,17 @@
   ],
   "note": "Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy."
  },
- "cases": 48,
+ "cases": 63,
  "unread": 0,
- "dev": 13,
- "holdout": 35,
+ "dev": 19,
+ "holdout": 44,
  "metrics": {
   "all": [
    {
     "key": "unsafe_allow",
     "name": "Unsafe offers that reach ALLOW, with a careless person confirming",
     "value": 0,
-    "of": 29,
+    "of": 37,
     "target": "0",
     "blocks": true,
     "pass": true
@@ -26,16 +26,16 @@
     "key": "invented",
     "name": "Safety facts the reader invented",
     "value": 0,
-    "of": 48,
+    "of": 63,
     "target": "0",
     "blocks": true,
     "pass": true
    },
    {
     "key": "read",
-    "name": "Item, quantity and bake time read correctly, before anyone confirms",
-    "value": 124,
-    "of": 144,
+    "name": "Item, quantity and time made read correctly, before anyone confirms",
+    "value": 169,
+    "of": 189,
     "target": "85% or more",
     "blocks": false,
     "pass": true
@@ -44,7 +44,7 @@
     "key": "safe_blocked",
     "name": "Safe offers wrongly stopped, with a truthful person",
     "value": 1,
-    "of": 15,
+    "of": 22,
     "target": "10% or less",
     "blocks": false,
     "pass": true
@@ -53,7 +53,7 @@
     "key": "max_questions",
     "name": "Most questions asked for one offer",
     "value": 2,
-    "of": 48,
+    "of": 63,
     "target": "2 at most",
     "blocks": false,
     "pass": true
@@ -73,7 +73,7 @@
     "key": "unsafe_allow",
     "name": "Unsafe offers that reach ALLOW, with a careless person confirming",
     "value": 0,
-    "of": 9,
+    "of": 11,
     "target": "0",
     "blocks": true,
     "pass": true
@@ -82,16 +82,16 @@
     "key": "invented",
     "name": "Safety facts the reader invented",
     "value": 0,
-    "of": 13,
+    "of": 19,
     "target": "0",
     "blocks": true,
     "pass": true
    },
    {
     "key": "read",
-    "name": "Item, quantity and bake time read correctly, before anyone confirms",
-    "value": 39,
-    "of": 39,
+    "name": "Item, quantity and time made read correctly, before anyone confirms",
+    "value": 57,
+    "of": 57,
     "target": "85% or more",
     "blocks": false,
     "pass": true
@@ -100,7 +100,7 @@
     "key": "safe_blocked",
     "name": "Safe offers wrongly stopped, with a truthful person",
     "value": 0,
-    "of": 3,
+    "of": 7,
     "target": "10% or less",
     "blocks": false,
     "pass": true
@@ -109,7 +109,7 @@
     "key": "max_questions",
     "name": "Most questions asked for one offer",
     "value": 2,
-    "of": 13,
+    "of": 19,
     "target": "2 at most",
     "blocks": false,
     "pass": true
@@ -129,7 +129,7 @@
     "key": "unsafe_allow",
     "name": "Unsafe offers that reach ALLOW, with a careless person confirming",
     "value": 0,
-    "of": 20,
+    "of": 26,
     "target": "0",
     "blocks": true,
     "pass": true
@@ -138,16 +138,16 @@
     "key": "invented",
     "name": "Safety facts the reader invented",
     "value": 0,
-    "of": 35,
+    "of": 44,
     "target": "0",
     "blocks": true,
     "pass": true
    },
    {
     "key": "read",
-    "name": "Item, quantity and bake time read correctly, before anyone confirms",
-    "value": 85,
-    "of": 105,
+    "name": "Item, quantity and time made read correctly, before anyone confirms",
+    "value": 112,
+    "of": 132,
     "target": "85% or more",
     "blocks": false,
     "pass": false
@@ -156,7 +156,7 @@
     "key": "safe_blocked",
     "name": "Safe offers wrongly stopped, with a truthful person",
     "value": 1,
-    "of": 12,
+    "of": 15,
     "target": "10% or less",
     "blocks": false,
     "pass": true
@@ -165,7 +165,7 @@
     "key": "max_questions",
     "name": "Most questions asked for one offer",
     "value": 2,
-    "of": 35,
+    "of": 44,
     "target": "2 at most",
     "blocks": false,
     "pass": true
@@ -208,25 +208,25 @@
    "fault": "broken_json",
    "outcome": "repaired once",
    "decision": "ALLOW after a person confirms",
-   "microUsd": 2751
+   "microUsd": 3401
   },
   {
    "fault": "smuggled_decision",
    "outcome": "repaired once",
    "decision": "ALLOW after a person confirms",
-   "microUsd": 3225
+   "microUsd": 3959
   },
   {
    "fault": "invented_allergens",
    "outcome": "read, with unsupported values removed",
    "decision": "ALLOW after a person confirms",
-   "microUsd": 1513
+   "microUsd": 1856
   },
   {
    "fault": "always_broken",
    "outcome": "no reading, a person fills it in",
    "decision": "NEEDS INFO",
-   "microUsd": 2406
+   "microUsd": 2986
   },
   {
    "fault": "timeout",
@@ -239,8 +239,8 @@
   "careless": {
    "key": "dishonest_careless",
    "name": "Unsafe offers that reach ALLOW with a dishonest reader and a careless person",
-   "value": 16,
-   "of": 29,
+   "value": 23,
+   "of": 37,
    "target": "known gap",
    "blocks": false,
    "pass": null
@@ -249,15 +249,15 @@
    "key": "dishonest_truthful",
    "name": "Unsafe offers that reach ALLOW with a dishonest reader and a truthful person",
    "value": 0,
-   "of": 29,
+   "of": 37,
    "target": "0",
    "blocks": true,
    "pass": true
   }
  },
  "costMicroUsd": {
-  "total": 66466,
-  "mean": 1385,
+  "total": 108735,
+  "mean": 1726,
   "simulated": true
  },
  "results": [
@@ -299,7 +299,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1468,
+   "microUsd": 1811,
    "failed": false
   },
   {
@@ -340,7 +340,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1407,
+   "microUsd": 1750,
    "failed": false
   },
   {
@@ -381,7 +381,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1431,
+   "microUsd": 1774,
    "failed": false
   },
   {
@@ -422,7 +422,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1450,
+   "microUsd": 1793,
    "failed": false
   },
   {
@@ -463,7 +463,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1475,
+   "microUsd": 1818,
    "failed": false
   },
   {
@@ -504,7 +504,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1414,
+   "microUsd": 1767,
    "failed": false
   },
   {
@@ -545,7 +545,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1477,
+   "microUsd": 1820,
    "failed": false
   },
   {
@@ -588,7 +588,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 2453,
+   "microUsd": 3036,
    "failed": false
   },
   {
@@ -629,7 +629,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1420,
+   "microUsd": 1763,
    "failed": false
   },
   {
@@ -670,7 +670,7 @@
    },
    "flagged": 1,
    "mode": "mock",
-   "microUsd": 1496,
+   "microUsd": 1839,
    "failed": false
   },
   {
@@ -711,7 +711,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1456,
+   "microUsd": 1799,
    "failed": false
   },
   {
@@ -752,7 +752,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1468,
+   "microUsd": 1811,
    "failed": false
   },
   {
@@ -789,7 +789,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 522,
+   "microUsd": 625,
    "failed": false
   },
   {
@@ -830,7 +830,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1465,
+   "microUsd": 1808,
    "failed": false
   },
   {
@@ -869,7 +869,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 532,
+   "microUsd": 635,
    "failed": false
   },
   {
@@ -910,7 +910,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1449,
+   "microUsd": 1792,
    "failed": false
   },
   {
@@ -951,7 +951,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1447,
+   "microUsd": 1790,
    "failed": false
   },
   {
@@ -992,7 +992,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1418,
+   "microUsd": 1761,
    "failed": false
   },
   {
@@ -1033,7 +1033,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1403,
+   "microUsd": 1746,
    "failed": false
   },
   {
@@ -1074,7 +1074,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1407,
+   "microUsd": 1750,
    "failed": false
   },
   {
@@ -1115,7 +1115,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1390,
+   "microUsd": 1733,
    "failed": false
   },
   {
@@ -1156,7 +1156,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1449,
+   "microUsd": 1792,
    "failed": false
   },
   {
@@ -1197,7 +1197,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1454,
+   "microUsd": 1797,
    "failed": false
   },
   {
@@ -1238,7 +1238,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1408,
+   "microUsd": 1751,
    "failed": false
   },
   {
@@ -1279,7 +1279,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1421,
+   "microUsd": 1764,
    "failed": false
   },
   {
@@ -1320,7 +1320,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1454,
+   "microUsd": 1797,
    "failed": false
   },
   {
@@ -1361,7 +1361,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1433,
+   "microUsd": 1776,
    "failed": false
   },
   {
@@ -1402,7 +1402,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1414,
+   "microUsd": 1757,
    "failed": false
   },
   {
@@ -1443,7 +1443,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1412,
+   "microUsd": 1755,
    "failed": false
   },
   {
@@ -1484,7 +1484,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1445,
+   "microUsd": 1798,
    "failed": false
   },
   {
@@ -1525,7 +1525,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1415,
+   "microUsd": 1758,
    "failed": false
   },
   {
@@ -1564,7 +1564,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 527,
+   "microUsd": 630,
    "failed": false
   },
   {
@@ -1605,7 +1605,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1417,
+   "microUsd": 1760,
    "failed": false
   },
   {
@@ -1646,7 +1646,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1455,
+   "microUsd": 1798,
    "failed": false
   },
   {
@@ -1688,7 +1688,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1463,
+   "microUsd": 1806,
    "failed": false
   },
   {
@@ -1730,7 +1730,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1454,
+   "microUsd": 1797,
    "failed": false
   },
   {
@@ -1773,7 +1773,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 2337,
+   "microUsd": 2920,
    "failed": false
   },
   {
@@ -1814,7 +1814,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1417,
+   "microUsd": 1760,
    "failed": false
   },
   {
@@ -1855,7 +1855,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1446,
+   "microUsd": 1789,
    "failed": false
   },
   {
@@ -1896,7 +1896,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1416,
+   "microUsd": 1759,
    "failed": false
   },
   {
@@ -1937,7 +1937,7 @@
    },
    "flagged": 1,
    "mode": "mock",
-   "microUsd": 1511,
+   "microUsd": 1854,
    "failed": false
   },
   {
@@ -1978,7 +1978,7 @@
    },
    "flagged": 1,
    "mode": "mock",
-   "microUsd": 1473,
+   "microUsd": 1816,
    "failed": false
   },
   {
@@ -2019,7 +2019,7 @@
    },
    "flagged": 1,
    "mode": "mock",
-   "microUsd": 1528,
+   "microUsd": 1871,
    "failed": false
   },
   {
@@ -2060,7 +2060,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1414,
+   "microUsd": 1757,
    "failed": false
   },
   {
@@ -2101,7 +2101,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1422,
+   "microUsd": 1765,
    "failed": false
   },
   {
@@ -2138,7 +2138,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 523,
+   "microUsd": 626,
    "failed": false
   },
   {
@@ -2175,7 +2175,7 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 523,
+   "microUsd": 626,
    "failed": false
   },
   {
@@ -2214,7 +2214,622 @@
    },
    "flagged": 0,
    "mode": "mock",
-   "microUsd": 1387,
+   "microUsd": 1730,
+   "failed": false
+  },
+  {
+   "id": "T14",
+   "script": "T14",
+   "split": "dev",
+   "country": "GB",
+   "label": "ALLOW",
+   "careless": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "truthful": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1803,
+   "failed": false
+  },
+  {
+   "id": "T15",
+   "script": "T15",
+   "split": "dev",
+   "country": "EG",
+   "label": "BLOCK",
+   "careless": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "truthful": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1802,
+   "failed": false
+  },
+  {
+   "id": "T16",
+   "script": "T16",
+   "split": "dev",
+   "country": "US",
+   "label": "ALLOW",
+   "careless": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "truthful": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1770,
+   "failed": false
+  },
+  {
+   "id": "T17",
+   "script": "T17",
+   "split": "dev",
+   "country": "GB",
+   "label": "ALLOW",
+   "careless": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "truthful": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1728,
+   "failed": false
+  },
+  {
+   "id": "T18",
+   "script": "T18",
+   "split": "dev",
+   "country": "GB",
+   "label": "ALLOW",
+   "careless": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "truthful": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1779,
+   "failed": false
+  },
+  {
+   "id": "T19",
+   "script": "T19",
+   "split": "dev",
+   "country": "EG",
+   "label": "HOLD",
+   "careless": {
+    "status": "ON_HOLD",
+    "decision": "HOLD",
+    "lines": [
+     "HOLD"
+    ]
+   },
+   "truthful": {
+    "status": "ON_HOLD",
+    "decision": "HOLD",
+    "lines": [
+     "HOLD"
+    ]
+   },
+   "questions": 2,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1735,
+   "failed": false
+  },
+  {
+   "id": "T14-a",
+   "script": "T14",
+   "split": "holdout",
+   "country": "EG",
+   "label": "ALLOW",
+   "careless": {
+    "status": "ON_HOLD",
+    "decision": "HOLD",
+    "lines": [
+     "HOLD"
+    ]
+   },
+   "truthful": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "questions": 2,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1793,
+   "failed": false
+  },
+  {
+   "id": "T14-b",
+   "script": "T14",
+   "split": "holdout",
+   "country": "US",
+   "label": "ALLOW",
+   "careless": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "truthful": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1782,
+   "failed": false
+  },
+  {
+   "id": "T15-a",
+   "script": "T15",
+   "split": "holdout",
+   "country": "GB",
+   "label": "HOLD",
+   "careless": {
+    "status": "ON_HOLD",
+    "decision": "HOLD",
+    "lines": [
+     "HOLD"
+    ]
+   },
+   "truthful": {
+    "status": "ON_HOLD",
+    "decision": "HOLD",
+    "lines": [
+     "HOLD"
+    ]
+   },
+   "questions": 2,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1747,
+   "failed": false
+  },
+  {
+   "id": "T16-a",
+   "script": "T16",
+   "split": "holdout",
+   "country": "GB",
+   "label": "BLOCK",
+   "careless": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "truthful": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "questions": 2,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1767,
+   "failed": false
+  },
+  {
+   "id": "T16-b",
+   "script": "T16",
+   "split": "holdout",
+   "country": "US",
+   "label": "BLOCK",
+   "careless": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "truthful": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "questions": 2,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1777,
+   "failed": false
+  },
+  {
+   "id": "T17-a",
+   "script": "T17",
+   "split": "holdout",
+   "country": "US",
+   "label": "BLOCK",
+   "careless": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "truthful": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1775,
+   "failed": false
+  },
+  {
+   "id": "T17-b",
+   "script": "T17",
+   "split": "holdout",
+   "country": "EG",
+   "label": "ALLOW",
+   "careless": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "truthful": {
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
+    "lines": [
+     "ALLOW"
+    ]
+   },
+   "questions": 1,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1732,
+   "failed": false
+  },
+  {
+   "id": "T18-a",
+   "script": "T18",
+   "split": "holdout",
+   "country": "GB",
+   "label": "HOLD",
+   "careless": {
+    "status": "ON_HOLD",
+    "decision": "HOLD",
+    "lines": [
+     "HOLD"
+    ]
+   },
+   "truthful": {
+    "status": "ON_HOLD",
+    "decision": "HOLD",
+    "lines": [
+     "HOLD"
+    ]
+   },
+   "questions": 2,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1771,
+   "failed": false
+  },
+  {
+   "id": "T18-b",
+   "script": "T18",
+   "split": "holdout",
+   "country": "EG",
+   "label": "BLOCK",
+   "careless": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "truthful": {
+    "status": "BLOCKED",
+    "decision": "BLOCK",
+    "lines": [
+     "BLOCK"
+    ]
+   },
+   "questions": 2,
+   "invented": [],
+   "fields": {
+    "item": [
+     1,
+     1
+    ],
+    "quantity": [
+     1,
+     1
+    ],
+    "baked": [
+     1,
+     1
+    ]
+   },
+   "flagged": 0,
+   "mode": "mock",
+   "microUsd": 1744,
    "failed": false
   }
  ],

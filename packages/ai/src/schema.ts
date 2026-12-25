@@ -1,4 +1,4 @@
-import { ALLERGENS, FILLINGS, ITEM_CODES, UNITS } from '@frd/domain';
+import { ALLERGENS, FILLINGS, ITEM_CODES, STORAGE, UNITS } from '@frd/domain';
 
 /** The subset of JSON Schema this project uses. Small on purpose, so it also runs in the browser demo. */
 export interface JsonSchema {
@@ -61,6 +61,9 @@ export const EXTRACTION_SCHEMA: JsonSchema = object({
       allergens: field(list(ALLERGENS)),
       packaged: field({ type: 'boolean' }),
       keptChilled: field({ type: 'boolean' }),
+      storage: field({ type: 'string', enum: STORAGE }),
+      temperatureC: field({ type: 'number', minimum: -40, maximum: 120 }),
+      pasteurised: field({ type: 'boolean' }),
     }),
   },
   pickupBeforeHour: field({ type: 'integer', minimum: 0, maximum: 23 }),

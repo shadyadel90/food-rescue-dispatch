@@ -1,4 +1,4 @@
-import type { Allergen, ExtractedLine, Extraction, Field, Filling, ItemCode, Unit } from '@frd/domain';
+import { foodType, toCelsius, type Allergen, type ExtractedLine, type Extraction, type Field, type Filling, type ItemCode, type Storage, type Unit } from '@frd/domain';
 import { scanForInstructions } from './injection.ts';
 import { normalize } from './text.ts';
 import type { ExtractionInput } from './types.ts';
@@ -15,15 +15,28 @@ const TENS_EN: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fif
 const ITEMS: [RegExp, ItemCode, Filling[]?][] = [
   [/جاتوه|تورته|cream cakes?|gateaux?|eclairs?|اكلير/, 'cream_cake', ['cream']], [/ميل ?فاي|mille[- ]?feuilles?|cream (?:puffs?|slices?)/, 'cream_cake', ['cream']],
   [/sausage rolls?/, 'filled_pastry', ['meat']], [/quiches?/, 'filled_pastry', ['egg']], [/custard (?:tarts?|doughnuts?|donuts?)/, 'filled_pastry', ['custard']],
-  [/(?:hot )?meals?|curry|lasagn[ae]|كشري|وجبات|محشي/, 'cooked_meal'],
+  [/(?:hot )?meals?|curry|lasagn[ae]|كشري|وجبات|وجبه|محشي/, 'cooked_meal'], [/(?:cooked|fried|chicken and) rice|biryani|pilaf|رز مطبوخ|رز بلحمه|رز بالخضار/, 'rice_dish'], [/\bsoups?\b|\bstews?\b|شوربه|طواجن|طاجن/, 'soup'],
+  [/(?:cut|sliced|chopped) (?:fruit|vegetables?|veg)\b|fruit salads?|\bsalads?\b|سلطه|فاكهه مقطعه|خضار مقطع/, 'cut_produce'],
+  [/\bvegetables?\b|\bveg\b|\bcarrots?\b|\bpotatoes\b|\btomatoes\b|\bcucumbers?\b|خضار|طماطم|بطاطس/, 'vegetables'], [/\bfruit\b|\bapples?\b|\bbananas?\b|\boranges?\b|فاكهه|فواكه|تفاح|برتقان|برتقال|\sموز/, 'fruit'],
+  [/\byogh?urts?\b|زبادي/, 'yogurt'], [/\bmilk\b|حليب|لبن/, 'milk'], [/\bcheeses?\b|جبنه|\sجبن/, 'cheese'],
+  [/(?:\btins?|\bcans?) of [a-z]+(?: [a-z]+)?|\btinned [a-z]+|\bcanned [a-z]+|معلبات|علبه? (?:فول|تونه|صلصه)/, 'tinned_food'], [/\b(?:dry|dried|uncooked) (?:rice|pasta|food|lentils|beans)\b|\b(?:bags?|packets?|packs?) of (?:rice|pasta|lentils|flour)\b|(?:رز|مكرونه|عدس) (?:ناشف|ناشفه|جاف|جافه)|(?:كيس|اكياس) (?:رز|مكرونه|عدس)/, 'dry_food'],
   [/فينو/, 'fino_roll'], [/عيش بلدي|baladi(?: bread)?|flatbreads?|pit(?:t)?as?/, 'flatbread'], [/كرواسون|croissants?/, 'plain_croissant'],
   [/باتيه|savou?ry pastr(?:y|ies)/, 'plain_pate'], [/كحك|بسكوت|بسكويت|biscuits?|cookies/, 'biscuit'], [/bagels?|بيجل/, 'bagel'], [/scones?/, 'scone'],
   [/sourdough(?: loaves| loaf)?|loaves|loaf|توست/, 'loaf'], [/(?:bread |dinner )?rolls?|buns?/, 'bread_roll'],
 ];
-const UNIT_WORDS: [RegExp, Unit | 'sack'][] = [[/شوال|اشوله|sacks?/, 'sack'], [/علبه|علب|box(?:es)?/, 'box'], [/صينيه|صواني|trays?/, 'tray'], [/كيس|اكياس|\bbags?\b/, 'bag'], [/كيلو|kilos?|kg/, 'kg'], [/رغيف|ارغفه|قطعه|loaves|loaf|pieces?/, 'piece']];
+const UNIT_WORDS: [RegExp, Unit | 'sack'][] = [[/شوال|اشوله|sacks?/, 'sack'], [/علبه|علب|box(?:es)?/, 'box'], [/صينيه|صواني|trays?/, 'tray'], [/كيس|اكياس|\bbags?\b/, 'bag'], [/كيلو|kilos?|kg/, 'kg'], [/قفص|اقفاص|crates?/, 'crate'], [/وجبات|وجبه|portions?|servings?|\bmeals\b/, 'portion'], [/رغيف|ارغفه|قطعه|loaves|loaf|pieces?/, 'piece']];
 const FILLING_WORDS: [RegExp, Filling][] = [[/كريمه|كريم|cream(?!y)/, 'cream'], [/كاسترد|custard/, 'custard'], [/جبنه|جبن|cheese/, 'cheese'], [/لحمه|فراخ|سوسيس|بسطرمه|ham|chicken|beef|sausage|bacon/, 'meat'], [/بالبيض|egg (?:filling|mayo)/, 'egg'], [/نوتيلا|شوكولاته|عجوه|ملبن|chocolate|jam/, 'other']];
 const ALLERGEN_WORDS: [RegExp, Allergen][] = [[/قمح|دقيق|جلوتين|wheat|gluten|flour/, 'gluten_wheat'], [/لبن|سمنه|زبده|milk|butter|dairy/, 'milk'], [/بيض|\beggs?\b/, 'egg'], [/سمسم|sesame/, 'sesame'], [/مكسرات|لوز|بندق|\bnuts?\b|almonds?|walnuts?|pecans?/, 'nuts'], [/فول سوداني|peanuts?/, 'peanut'], [/صويا|soy/, 'soy']];
 const ALLERGEN_CUE = /(?:فيه|فيهم|يحتوي|مكونات\S*|حساسيه)|contains?|allergens?|ingredients|made with/;
+/** Foods that are also an ingredient or a filling. They are an offer of their own only when a count sits right before them. */
+const ALSO_AN_INGREDIENT: readonly ItemCode[] = ['milk', 'cheese', 'fruit', 'vegetables'];
+const BEFORE_FOOD = /^ ?(?:kg|kilos?|litres?|liters?|box(?:es)?|crates?|trays?|bags?|tubs?|cartons?|bottles?|packs?|blocks?|pieces?|كيلو|لتر|علبه|علب|قفص|اقفاص|كيس|اكياس|كرتونه|صينيه)? ?(?:of |fresh |whole |طازه )*$/;
+const ROOM = /room temperature|on the counter|out of the fridge|not in the fridge|بره التلاجه|برا التلاجه|مش في التلاجه|في حراره الاوضه|علي الترابيزه/;
+const FRIDGE = /تلاجه|fridge|refrigerated|chilled/;
+const HOT = /(?:kept|held|still|staying) (?:piping )?hot|hot (?:box|cupboard|hold\w*)|سخان\S*|لسه سخن\S*|سخنين|محفوظ\S* سخن\S*/;
+const DEGREES = /(-?\d+(?:\.\d+)?) ?(?:°|º|degrees?|درجات|درجه|(?=[cf]\b)) ?(c|f)?\b/;
+const RAW = /unpasteuri[sz]ed|not pasteuri[sz]ed|raw milk|غير مبستر\S*|مش مبستر\S*|لبن خام/;
+const PASTEURISED = /pasteuri[sz]ed|مبستر\S*/;
 const PLAIN = /ساده|plain/;
 const CORRECTION = /(?:لا |لاء |لا، ?)?(?:استني|قصدي|اقصد)|no,? wait|sorry|actually|make that|scratch that|i mean/;
 const APPROX = /حوالي|تقريبا|كده|ييجوا|يجوا|about|around|roughly|or so|ish\b/;
@@ -85,11 +98,16 @@ export function parseOffline(input: ExtractionInput): Extraction {
   const t = normalize(input.message);
   const find = (re: RegExp, s = t) => s.match(re)?.[0] ?? null;
   const all = numbers(t), times = clocks(t, all);
-  const counts = all.filter((n) => !times.some((c) => n.start < c.end && n.end > c.start));
+  const degrees = t.match(DEGREES);
+  const counts = all.filter((n) => !times.some((c) => n.start < c.end && n.end > c.start) && !(degrees && n.start < degrees.index! + degrees[0].length && n.end > degrees.index!));
+  const cue = t.search(ALLERGEN_CUE);
 
-  const named = ITEMS.flatMap(([re, code, fill]) => [...t.matchAll(new RegExp(re, 'g'))].map((m) => ({ code, fill, start: m.index, end: m.index + m[0].length, text: m[0] })))
+  const found = ITEMS.flatMap(([re, code, fill]) => [...t.matchAll(new RegExp(re, 'g'))].map((m) => ({ code, fill, start: m.index, end: m.index + m[0].length, text: m[0] })))
     .sort((a, b) => a.start - b.start || b.end - a.end)
-    .filter((m, i, xs) => !xs.slice(0, i).some((x) => m.start < x.end)); // the longest name wins, "sausage rolls" is not "rolls"
+    .filter((m, i, xs) => !xs.slice(0, i).some((x) => m.start < x.end)) // the longest name wins, "sausage rolls" is not "rolls"
+    .filter((m, i, xs) => !(i > 0 && m.start - xs[i - 1]!.end < 3 && foodType(m.code) === 'cooked' && foodType(xs[i - 1]!.code) === 'cooked')); // "chicken and rice meals" is one dish
+  const named = found.filter((m, i) => !ALSO_AN_INGREDIENT.includes(m.code) || (found.every((x) => x.code === m.code) && !(cue >= 0 && m.start > cue))
+    || (counts.some((n) => n.value > 1 && n.end <= m.start && BEFORE_FOOD.test(t.slice(n.end, m.start))) && !(found[i + 1] && found[i + 1]!.start - m.end < 3)));
   const mentions = named.filter((m, i, xs) => xs.findIndex((x) => x.code === m.code) === i);
   // Two names that map to one item code are not one stated total. Leave quantity empty.
   const collapsed = named.length > mentions.length;
@@ -98,8 +116,7 @@ export function parseOffline(input: ExtractionInput): Extraction {
   const baked = times.find((c) => !c.before);
   const pickup = times.find((c) => c.before && c.hour !== null);
   const loose = find(/مش متغلف\S*|مكشوف\S*|سايب\S*|unwrapped|not wrapped|\bloose\b/), wrapped = find(/متغلف\S*|مغلف\S*|ملفوف\S*|في اكياس|wrapped|packaged|packed|sealed|bagged/);
-  const chilled = find(/تلاجه|fridge|refrigerated|chilled/);
-  const cue = t.search(ALLERGEN_CUE);
+  const room = find(ROOM), hot = find(HOT), chilled = room ? null : find(FRIDGE), raw = find(RAW), safeMilk = find(PASTEURISED);
   const allergenText = cue >= 0 ? t.slice(cue).split(/[.؟?]/)[0]! : '';
   const allergens = ALLERGEN_WORDS.filter(([re]) => re.test(allergenText)).map(([, a]) => a);
 
@@ -110,6 +127,9 @@ export function parseOffline(input: ExtractionInput): Extraction {
     allergens: allergens.length > 0 ? hit(allergens, allergenText.trim()) : none<Allergen[]>(),
     packaged: loose ? hit(false, loose) : wrapped ? hit(true, wrapped) : none<boolean>(),
     keptChilled: chilled ? hit(true, chilled) : none<boolean>(),
+    storage: room ? hit<Storage>('room', room) : chilled && !hot ? hit<Storage>('fridge', chilled) : hot && !chilled ? hit<Storage>('hot', hot) : none<Storage>(),
+    temperatureC: degrees ? hit(toCelsius(Number(degrees[1]), (degrees[2] ?? (input.locale === 'en-US' ? 'f' : 'c')) === 'f' ? 'F' : 'C'), degrees[0].trim()) : none<number>(),
+    pasteurised: raw ? hit(false, raw) : safeMilk ? hit(true, safeMilk) : none<boolean>(),
   };
 
   const lines: ExtractedLine[] = [];
@@ -121,7 +141,7 @@ export function parseOffline(input: ExtractionInput): Extraction {
     const nextCount = counts.find((n) => n.start >= m.end && i < mentions.length - 1);
     const segment = t.slice(from, nextCount && nextCount.start < to ? nextCount.start : to);
     const unit = UNIT_WORDS.map(([re, u]) => [find(re, segment), u] as const).find(([x]) => x);
-    const base = { ...shared, itemCode: hit(m.code, m.text), quantity: quantity(t, pool, mine, mentions.length === 1, collapsed, m.start), unit: unit ? hit(unit[1], unit[0]!) : pool.length > 0 ? hit<Unit>('piece', m.text) : none<Unit>() };
+    const base = { ...shared, itemCode: hit(m.code, m.text), quantity: quantity(t, pool, mine, mentions.length === 1, collapsed, m.start), unit: unit ? hit(unit[1], unit[0]!) : pool.length > 0 ? hit<Unit>(foodType(m.code) === 'cooked' ? 'portion' : 'piece', m.text) : none<Unit>() };
     const split = segment.match(/(?:واحده|one)\s+(\S+(?: \S+)?)\s*(?:و ?|and |, )(?:واحده|one)\s+(\S+(?: \S+)?)/);
     if (split) for (const part of [split[1]!, split[2]!]) lines.push({ ...base, quantity: { ...hit(1, split[0]), min: null, max: null, approximate: false, corrected: false }, fillings: fillings(part, undefined) });
     else lines.push({ ...base, fillings: fillings(segment, m) });

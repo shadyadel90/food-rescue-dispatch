@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parsePrintedDate, resolveBakeTime, reconcile, nextQuestions, type Extraction, type ExtractedLine, type PhotoObservation, haversineMeters, isColinearStop, geofenceStep, initialGeofence, isE164, formatDistance, FixedDistrictIndex } from '../src/index.ts';
 
 const f = <T>(value: T | null, evidence: string | null = null) => ({ value, evidence, confidence: value === null ? 'none' as const : 'high' as const });
-const line = (o: Partial<ExtractedLine> = {}): ExtractedLine => ({ itemCode: f('fino_roll', 'فينو'), quantity: { ...f(40), min: null, max: null, approximate: false, corrected: false }, unit: f('piece'), fillings: f<never[]>([], 'سادة'), bakeDay: f('today'), bakeHour: f(6), bakeMinute: f(0), allergens: f(null), packaged: f(true), keptChilled: f(null), ...o });
+const line = (o: Partial<ExtractedLine> = {}): ExtractedLine => ({ itemCode: f('fino_roll', 'فينو'), quantity: { ...f(40), min: null, max: null, approximate: false, corrected: false }, unit: f('piece'), fillings: f<never[]>([], 'سادة'), bakeDay: f('today'), bakeHour: f(6), bakeMinute: f(0), allergens: f(null), packaged: f(true), keptChilled: f(null), storage: f(null), temperatureC: f(null), pasteurised: f(null), ...o });
 const ex = (lines: ExtractedLine[], o: Partial<Extraction> = {}): Extraction => ({ intent: 'offer', language: 'ar', lines, pickupBeforeHour: f(21), claimedStillInDate: false, suspectedInstructions: [], ...o });
 const photo = (o: Partial<PhotoObservation>): PhotoObservation => ({ photoId: 'p1', kind: 'product', text: null, readable: true, count: null, suspectedSpoilage: [], ...o });
 const cap = { capturedAt: '2026-12-23T14:00:00.000Z', timeZone: 'Africa/Cairo', countryCode: 'EG' };

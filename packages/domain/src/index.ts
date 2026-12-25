@@ -1,4 +1,5 @@
 export * from './types.ts';
+export * from './food.ts';
 export * from './packs/index.ts';
 export * from './rules.ts';
 export * from './time.ts';

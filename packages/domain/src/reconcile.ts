@@ -1,4 +1,5 @@
 import type { Extraction, PhotoObservation } from './extraction.ts';
+import { foodType, needsDate, requiredFacts } from './food.ts';
 import { addDays, localParts, resolveBakeTime, zonedToUtc } from './time.ts';
 import type { DateKind, LineFacts, PrintedDate, WarningCode } from './types.ts';
 
@@ -56,10 +57,12 @@ export function reconcile(ex: Extraction, photos: readonly PhotoObservation[], c
     const bake = resolveBakeTime(x.bakeDay.value, x.bakeHour.value, x.bakeMinute.value, cap.capturedAt, cap.timeZone);
     if (bake.ambiguous) warn('bake_time_ambiguous', lineId, {});
     if (printed?.kind === 'unreadable') warn('label_unreadable', lineId, earliest ? { read: earliest.date! } : {}); // the date that could be read is not lost
+    const type = foodType(x.itemCode.value), baked = type === 'bakery' || type === null; // the chicken in "chicken and rice" is not a filling
+    const storage = x.storage.value ?? (x.keptChilled.value === true ? 'fridge' : null);
     return {
       lineId, itemCode: x.itemCode.value, quantity, unit: x.unit.value === 'sack' ? null : x.unit.value,
-      fillings: x.fillings.value, needsChilling: x.keptChilled.value === true || (x.fillings.value ?? []).length > 0 ? true : x.fillings.value !== null ? false : null,
-      bakedAt: bake.at, printedDate: printed, allergens: x.allergens.value, allergenCheckExhausted: false,
+      fillings: baked ? x.fillings.value : null, needsChilling: !baked ? null : x.keptChilled.value === true || (x.fillings.value ?? []).length > 0 ? true : x.fillings.value !== null ? false : null,
+      bakedAt: bake.at, storage, temperatureC: x.temperatureC.value, pasteurised: x.pasteurised.value, printedDate: printed, allergens: x.allergens.value, allergenCheckExhausted: false,
       packaged: x.packaged.value, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null,
     };
   });
@@ -74,17 +77,19 @@ export function reconcile(ex: Extraction, photos: readonly PhotoObservation[], c
   return { lines, warnings, pickupWindowEnd };
 }
 
-export type QuestionField = 'itemCode' | 'bakedAt' | 'quantity' | 'unit' | 'labelPhoto' | 'fillings' | 'allergens' | 'packaged';
+export type QuestionField = 'itemCode' | 'bakedAt' | 'quantity' | 'unit' | 'labelPhoto' | 'fillings' | 'allergens' | 'packaged' | 'storage' | 'temperatureC' | 'pasteurised';
 export interface Question { lineId: string; field: QuestionField }
 export const MAX_QUESTIONS = 2;
 
-/** At most two questions for an offer. After that a dispatcher phones, so a busy baker is not interrogated. */
+/** At most two questions for an offer. After that a dispatcher phones, so a busy donor is not interrogated. */
 export function nextQuestions(d: Draft, alreadyAsked = 0): Question[] {
   const out: Question[] = [];
-  const order: QuestionField[] = ['itemCode', 'bakedAt', 'quantity', 'unit', 'labelPhoto', 'fillings', 'allergens', 'packaged'];
+  const order: QuestionField[] = ['itemCode', 'bakedAt', 'storage', 'temperatureC', 'pasteurised', 'quantity', 'unit', 'labelPhoto', 'fillings', 'allergens', 'packaged'];
   for (const field of order) for (const l of d.lines) {
-    if ((l.fillings ?? []).length > 0) continue; // it will be blocked, so asking more wastes the baker's time
-    const missing = field === 'labelPhoto' ? l.printedDate?.kind === 'unreadable' : l[field] === null;
+    if ((l.fillings ?? []).length > 0) continue; // it will be blocked, so asking more wastes the donor's time
+    const type = foodType(l.itemCode);
+    const missing = field === 'labelPhoto' ? l.printedDate?.kind === 'unreadable' || (l.printedDate === null && needsDate(type))
+      : (field === 'allergens' || (requiredFacts(l) as readonly string[]).includes(field)) && (l[field] ?? null) === null;
     if (missing) out.push({ lineId: l.lineId, field });
   }
   return out.slice(0, Math.max(0, MAX_QUESTIONS - alreadyAsked));

@@ -1,5 +1,5 @@
 import type { DayRef } from './time.ts';
-import type { Allergen, Filling, ItemCode, Spoilage, Unit } from './types.ts';
+import type { Allergen, Filling, ItemCode, Spoilage, Storage, Unit } from './types.ts';
 
 /** What a reader (a model, the offline stub, or a person typing) may report. It holds observations, never decisions. */
 export interface Field<T> { value: T | null; evidence: string | null; confidence: 'high' | 'low' | 'none' }
@@ -15,6 +15,9 @@ export interface ExtractedLine {
   allergens: Field<Allergen[]>;
   packaged: Field<boolean>;
   keptChilled: Field<boolean>;
+  storage: Field<Storage>;
+  temperatureC: Field<number>;
+  pasteurised: Field<boolean>;
 }
 export interface Extraction {
   intent: 'offer' | 'not_offer' | 'unclear';

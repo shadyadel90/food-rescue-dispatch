@@ -2,7 +2,7 @@
  {
   "role": "donor",
   "me": {
-   "id": "a3185b42-f38e-4ef5-8557-8b54ce7c2226",
+   "id": "6445f66b-d908-4d8e-8ae8-ff6e1c345554",
    "name": "Demo donor",
    "role": "donor",
    "country": "GB",
@@ -19,23 +19,24 @@
     "meters": 1817
    },
    "parties": {
-    "027a4f84-8f81-4116-84a3-798e7fce5bff": "Mare Lane Bakehouse",
-    "5a7940ef-8cd7-428b-b0ce-a509d3e77edf": "Canalside Pantry"
+    "57131fff-ec53-4bfb-b7d4-0a5425b3fd53": "Mare Lane Bakehouse",
+    "e69a7d55-898a-4fbc-82bd-b393e9b94e3f": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
+    "id": "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -45,8 +46,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -58,21 +61,21 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-32",
@@ -87,6 +90,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -94,8 +98,10 @@
       "quantity": 26,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -103,7 +109,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -186,11 +192,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:37:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -206,16 +212,17 @@
     }
    },
    {
-    "id": "221b6989-bfc5-4896-911a-4db5f704c794",
+    "id": "4d2678bc-f608-4eb4-b959-bca183272ac7",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -225,8 +232,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -238,21 +247,21 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-31",
@@ -267,6 +276,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -274,8 +284,10 @@
       "quantity": 16,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -283,7 +295,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -366,11 +378,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:59:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -384,13 +396,14 @@
     }
    },
    {
-    "id": "6b4656f0-1c03-4d2f-9156-bdf4d881be48",
+    "id": "0028bac9-0ebc-4fb5-82bf-6e83c38f3a53",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -400,8 +413,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -413,21 +428,21 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-30",
@@ -442,6 +457,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -449,8 +465,10 @@
       "quantity": 32,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -458,7 +476,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -541,11 +559,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:58:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -554,13 +572,14 @@
     "handover": null
    },
    {
-    "id": "231397d1-b3ba-466c-b415-f4f2c78d8016",
+    "id": "c79b6be8-e5a9-4333-b238-f7876b9fa4d0",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -570,8 +589,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -582,16 +603,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-29",
@@ -606,6 +627,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -613,8 +635,10 @@
       "quantity": 22,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -622,7 +646,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -705,11 +729,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:57:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -718,13 +742,14 @@
     "handover": null
    },
    {
-    "id": "54cd8c09-5985-4dc9-af43-a4206cd7c278",
+    "id": "6a3f6bd4-66e6-4e45-9293-cb5263ba5472",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -734,8 +759,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -746,16 +773,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-28",
@@ -770,6 +797,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -777,8 +805,10 @@
       "quantity": 28,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -786,7 +816,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -869,11 +899,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:56:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -882,13 +912,14 @@
     "handover": null
    },
    {
-    "id": "eafe7e01-f724-4864-95b2-70e141e8b01c",
+    "id": "9964aae6-2615-4265-9a35-937e5f6d767c",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -898,17 +929,19 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "best_before"
       },
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
       "qualityInspection": {
        "at": "2026-12-23T12:50:00.000Z",
-       "by": "e86e6b60-2197-44b3-8a11-634623d46e6f",
+       "by": "9f8c2860-48ad-4e26-9120-848182819ed7",
        "ok": true
       },
       "allergenCheckExhausted": false
@@ -917,12 +950,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-27",
@@ -937,6 +970,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -944,11 +978,13 @@
       "quantity": 24,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "best_before"
       },
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -956,7 +992,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -1039,11 +1075,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:56:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "e86e6b60-2197-44b3-8a11-634623d46e6f"
+     "userId": "9f8c2860-48ad-4e26-9120-848182819ed7"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -1052,13 +1088,14 @@
     "handover": null
    },
    {
-    "id": "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
+    "id": "c8fc1903-17fe-4993-8882-4132f7a991df",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -1068,8 +1105,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -1080,12 +1119,12 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [
      {
@@ -1113,6 +1152,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -1120,8 +1160,10 @@
       "quantity": null,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -1129,7 +1171,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -1223,11 +1265,11 @@
      ],
      "decision": "HOLD",
      "evaluatedAt": "2026-12-23T12:46:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:46:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -1236,13 +1278,14 @@
     "handover": null
    },
    {
-    "id": "5c79ba81-0b67-4744-8be1-022d30e6fd39",
+    "id": "cd8ac3ac-8de2-4343-a689-80ea164f20c0",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -1252,8 +1295,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -1264,12 +1309,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-22",
@@ -1284,6 +1329,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -1291,8 +1337,10 @@
       "quantity": 40,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -1300,7 +1348,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -1383,11 +1431,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:45:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:45:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -1396,13 +1444,14 @@
     "handover": null
    },
    {
-    "id": "f9a09b2a-125d-4f5b-b5ce-8e5bbc12f290",
+    "id": "8e017cb5-3c9c-4b61-88b1-1967d70cd60d",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -1412,8 +1461,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -1424,12 +1475,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-21",
@@ -1444,6 +1495,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -1451,8 +1503,10 @@
       "quantity": 24,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -1460,7 +1514,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -1543,11 +1597,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:44:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:44:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -1556,18 +1610,18 @@
     "handover": null
    },
    {
-    "id": "41f7cf40-b232-446e-8f18-3043626313e7",
+    "id": "f10f20f5-3f9c-4dbd-8f20-27acb1d3c6c8",
     "claim": null,
     "lines": [],
     "events": [],
     "status": "NEEDS_INFO",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-20",
@@ -1582,6 +1636,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -1589,8 +1644,10 @@
       "quantity": 36,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -1598,7 +1655,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": null,
     "confirmedBy": null,
     "countryCode": "GB",
@@ -1610,16 +1667,17 @@
   ],
   "closed": [
    {
-    "id": "38505ba5-6ff9-4add-a573-9d23c102bd4e",
+    "id": "46a9815f-10c4-404b-94a6-ab1c504c617a",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -1629,8 +1687,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -1642,25 +1702,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-33",
@@ -1675,6 +1735,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -1682,8 +1743,10 @@
       "quantity": 34,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -1691,7 +1754,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -1774,11 +1837,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:38:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -1794,13 +1857,14 @@
     }
    },
    {
-    "id": "27063b14-aff9-40e7-a0b6-c5e28104c687",
+    "id": "155e2e99-53d4-49d9-8728-1c11897d1550",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [
        "cream"
       ],
@@ -1812,8 +1876,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": true,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -1824,12 +1890,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-26",
@@ -1844,6 +1910,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [
        "cream"
       ],
@@ -1853,8 +1920,10 @@
       "quantity": 12,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": true,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -1862,7 +1931,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -1956,11 +2025,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:49:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:49:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -1969,13 +2038,14 @@
     "handover": null
    },
    {
-    "id": "37c37df9-822e-438a-a553-c99d8d5d4839",
+    "id": "209aa92e-842a-4c2c-b271-4cf4c7243e36",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -1985,11 +2055,13 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "use_by"
       },
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -2000,12 +2072,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-25",
@@ -2020,6 +2092,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -2027,11 +2100,13 @@
       "quantity": 20,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "use_by"
       },
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -2039,7 +2114,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -2124,11 +2199,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:48:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:48:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -2137,13 +2212,14 @@
     "handover": null
    },
    {
-    "id": "15520c7d-bb15-43c5-ba16-ff0d1fc9fa7b",
+    "id": "f6154123-7765-4afe-ba56-7aa2a464ca50",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -2151,8 +2227,10 @@
       "quantity": 18,
       "spoilage": [],
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -2163,12 +2241,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-24",
@@ -2183,6 +2261,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -2190,8 +2269,10 @@
       "quantity": 18,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -2199,7 +2280,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -2282,11 +2363,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:47:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:47:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -2295,16 +2376,17 @@
     "handover": null
    },
    {
-    "id": "9d45d0fa-f6aa-4eae-8d46-aa5e32b663c3",
+    "id": "6ab7b358-590e-4910-8b1f-3bc449e5ab21",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -2314,8 +2396,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -2327,25 +2411,25 @@
     "status": "REJECTED",
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
      "result": "rejected",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-19",
@@ -2360,6 +2444,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -2367,8 +2452,10 @@
       "quantity": 30,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -2376,7 +2463,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -2459,11 +2546,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T13:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -2479,16 +2566,17 @@
     }
    },
    {
-    "id": "029656b3-9dd8-4b55-b657-9da2bae22cd2",
+    "id": "df91c386-fe66-4643-8bab-249eb88b8088",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -2498,8 +2586,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -2511,25 +2601,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-18",
@@ -2544,6 +2634,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -2551,8 +2642,10 @@
       "quantity": 19,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -2560,7 +2653,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -2643,11 +2736,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T12:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -2664,13 +2757,14 @@
    }
   ],
   "one": {
-   "id": "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
+   "id": "c8fc1903-17fe-4993-8882-4132f7a991df",
    "claim": null,
    "lines": [
     {
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T07:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": false,
      "itemCode": "bread_roll",
@@ -2680,8 +2774,10 @@
      "allergens": [
       "gluten_wheat"
      ],
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": false,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": false,
      "packagingDamaged": false,
@@ -2718,7 +2814,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+      "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
      },
      "detail": {
       "changed": {
@@ -2760,12 +2856,12 @@
    ],
    "status": "ON_HOLD",
    "charity": null,
-   "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+   "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": null,
-   "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-   "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+   "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+   "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
    "timeZone": "Europe/London",
    "warnings": [
     {
@@ -2793,6 +2889,7 @@
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T07:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": null,
      "itemCode": "bread_roll",
@@ -2800,8 +2897,10 @@
      "quantity": null,
      "spoilage": null,
      "allergens": null,
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": null,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": null,
      "packagingDamaged": null,
@@ -2809,7 +2908,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+   "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
    "ruleReport": {
     "lines": [
      {
@@ -2903,11 +3002,11 @@
     ],
     "decision": "HOLD",
     "evaluatedAt": "2026-12-23T12:46:00.000Z",
-    "packVersion": "2026.12.1"
+    "packVersion": "2026.12.2"
    },
    "confirmedBy": {
     "at": "2026-12-23T12:46:00.000Z",
-    "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+    "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
    },
    "countryCode": "GB",
    "factsVersion": 1,
@@ -2943,32 +3042,32 @@
    "handover": null
   },
   "mine": [
-   "221b6989-bfc5-4896-911a-4db5f704c794",
-   "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
-   "41f7cf40-b232-446e-8f18-3043626313e7"
+   "4d2678bc-f608-4eb4-b959-bca183272ac7",
+   "c8fc1903-17fe-4993-8882-4132f7a991df",
+   "f10f20f5-3f9c-4dbd-8f20-27acb1d3c6c8"
   ],
   "colleague": [
-   "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
-   "221b6989-bfc5-4896-911a-4db5f704c794",
-   "6b4656f0-1c03-4d2f-9156-bdf4d881be48",
-   "231397d1-b3ba-466c-b415-f4f2c78d8016",
-   "54cd8c09-5985-4dc9-af43-a4206cd7c278",
-   "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
-   "5c79ba81-0b67-4744-8be1-022d30e6fd39",
-   "f9a09b2a-125d-4f5b-b5ce-8e5bbc12f290",
-   "38505ba5-6ff9-4add-a573-9d23c102bd4e",
-   "27063b14-aff9-40e7-a0b6-c5e28104c687",
-   "37c37df9-822e-438a-a553-c99d8d5d4839",
-   "15520c7d-bb15-43c5-ba16-ff0d1fc9fa7b",
-   "9d45d0fa-f6aa-4eae-8d46-aa5e32b663c3",
-   "029656b3-9dd8-4b55-b657-9da2bae22cd2"
+   "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
+   "4d2678bc-f608-4eb4-b959-bca183272ac7",
+   "0028bac9-0ebc-4fb5-82bf-6e83c38f3a53",
+   "c79b6be8-e5a9-4333-b238-f7876b9fa4d0",
+   "6a3f6bd4-66e6-4e45-9293-cb5263ba5472",
+   "c8fc1903-17fe-4993-8882-4132f7a991df",
+   "cd8ac3ac-8de2-4343-a689-80ea164f20c0",
+   "8e017cb5-3c9c-4b61-88b1-1967d70cd60d",
+   "46a9815f-10c4-404b-94a6-ab1c504c617a",
+   "155e2e99-53d4-49d9-8728-1c11897d1550",
+   "209aa92e-842a-4c2c-b271-4cf4c7243e36",
+   "f6154123-7765-4afe-ba56-7aa2a464ca50",
+   "6ab7b358-590e-4910-8b1f-3bc449e5ab21",
+   "df91c386-fe66-4643-8bab-249eb88b8088"
   ],
   "totals": null
  },
  {
   "role": "dispatcher",
   "me": {
-   "id": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+   "id": "aea6bfe7-532e-459c-99a3-897be775d707",
    "name": "Demo dispatcher",
    "role": "dispatcher",
    "country": "GB",
@@ -2985,23 +3084,24 @@
     "meters": 1817
    },
    "parties": {
-    "027a4f84-8f81-4116-84a3-798e7fce5bff": "Mare Lane Bakehouse",
-    "5a7940ef-8cd7-428b-b0ce-a509d3e77edf": "Canalside Pantry"
+    "57131fff-ec53-4bfb-b7d4-0a5425b3fd53": "Mare Lane Bakehouse",
+    "e69a7d55-898a-4fbc-82bd-b393e9b94e3f": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
+    "id": "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -3011,8 +3111,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -3024,21 +3126,21 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-32",
@@ -3053,6 +3155,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -3060,8 +3163,10 @@
       "quantity": 26,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -3069,7 +3174,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -3152,11 +3257,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:37:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -3172,16 +3277,17 @@
     }
    },
    {
-    "id": "221b6989-bfc5-4896-911a-4db5f704c794",
+    "id": "4d2678bc-f608-4eb4-b959-bca183272ac7",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -3191,8 +3297,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -3204,21 +3312,21 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-31",
@@ -3233,6 +3341,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -3240,8 +3349,10 @@
       "quantity": 16,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -3249,7 +3360,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -3332,11 +3443,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:59:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -3350,13 +3461,14 @@
     }
    },
    {
-    "id": "6b4656f0-1c03-4d2f-9156-bdf4d881be48",
+    "id": "0028bac9-0ebc-4fb5-82bf-6e83c38f3a53",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -3366,8 +3478,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -3379,21 +3493,21 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-30",
@@ -3408,6 +3522,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -3415,8 +3530,10 @@
       "quantity": 32,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -3424,7 +3541,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -3507,11 +3624,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:58:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -3520,13 +3637,14 @@
     "handover": null
    },
    {
-    "id": "231397d1-b3ba-466c-b415-f4f2c78d8016",
+    "id": "c79b6be8-e5a9-4333-b238-f7876b9fa4d0",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -3536,8 +3654,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -3548,16 +3668,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-29",
@@ -3572,6 +3692,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -3579,8 +3700,10 @@
       "quantity": 22,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -3588,7 +3711,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -3671,11 +3794,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:57:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -3684,13 +3807,14 @@
     "handover": null
    },
    {
-    "id": "54cd8c09-5985-4dc9-af43-a4206cd7c278",
+    "id": "6a3f6bd4-66e6-4e45-9293-cb5263ba5472",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -3700,8 +3824,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -3712,16 +3838,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-28",
@@ -3736,6 +3862,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -3743,8 +3870,10 @@
       "quantity": 28,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -3752,7 +3881,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -3835,11 +3964,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:56:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -3848,13 +3977,14 @@
     "handover": null
    },
    {
-    "id": "eafe7e01-f724-4864-95b2-70e141e8b01c",
+    "id": "9964aae6-2615-4265-9a35-937e5f6d767c",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -3864,17 +3994,19 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "best_before"
       },
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
       "qualityInspection": {
        "at": "2026-12-23T12:50:00.000Z",
-       "by": "e86e6b60-2197-44b3-8a11-634623d46e6f",
+       "by": "9f8c2860-48ad-4e26-9120-848182819ed7",
        "ok": true
       },
       "allergenCheckExhausted": false
@@ -3883,12 +4015,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-27",
@@ -3903,6 +4035,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -3910,11 +4043,13 @@
       "quantity": 24,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "best_before"
       },
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -3922,7 +4057,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -4005,11 +4140,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:56:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "e86e6b60-2197-44b3-8a11-634623d46e6f"
+     "userId": "9f8c2860-48ad-4e26-9120-848182819ed7"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -4018,13 +4153,14 @@
     "handover": null
    },
    {
-    "id": "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
+    "id": "c8fc1903-17fe-4993-8882-4132f7a991df",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -4034,8 +4170,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -4046,12 +4184,12 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [
      {
@@ -4079,6 +4217,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -4086,8 +4225,10 @@
       "quantity": null,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -4095,7 +4236,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -4189,11 +4330,11 @@
      ],
      "decision": "HOLD",
      "evaluatedAt": "2026-12-23T12:46:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:46:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -4202,13 +4343,14 @@
     "handover": null
    },
    {
-    "id": "5c79ba81-0b67-4744-8be1-022d30e6fd39",
+    "id": "cd8ac3ac-8de2-4343-a689-80ea164f20c0",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -4218,8 +4360,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -4230,12 +4374,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-22",
@@ -4250,6 +4394,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -4257,8 +4402,10 @@
       "quantity": 40,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -4266,7 +4413,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -4349,11 +4496,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:45:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:45:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -4362,13 +4509,14 @@
     "handover": null
    },
    {
-    "id": "f9a09b2a-125d-4f5b-b5ce-8e5bbc12f290",
+    "id": "8e017cb5-3c9c-4b61-88b1-1967d70cd60d",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -4378,8 +4526,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -4390,12 +4540,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-21",
@@ -4410,6 +4560,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -4417,8 +4568,10 @@
       "quantity": 24,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -4426,7 +4579,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -4509,11 +4662,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:44:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:44:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -4522,18 +4675,18 @@
     "handover": null
    },
    {
-    "id": "41f7cf40-b232-446e-8f18-3043626313e7",
+    "id": "f10f20f5-3f9c-4dbd-8f20-27acb1d3c6c8",
     "claim": null,
     "lines": [],
     "events": [],
     "status": "NEEDS_INFO",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-20",
@@ -4548,6 +4701,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -4555,8 +4709,10 @@
       "quantity": 36,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -4564,7 +4720,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": null,
     "confirmedBy": null,
     "countryCode": "GB",
@@ -4576,16 +4732,17 @@
   ],
   "closed": [
    {
-    "id": "38505ba5-6ff9-4add-a573-9d23c102bd4e",
+    "id": "46a9815f-10c4-404b-94a6-ab1c504c617a",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -4595,8 +4752,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -4608,25 +4767,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-33",
@@ -4641,6 +4800,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -4648,8 +4808,10 @@
       "quantity": 34,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -4657,7 +4819,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -4740,11 +4902,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:38:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -4760,13 +4922,14 @@
     }
    },
    {
-    "id": "27063b14-aff9-40e7-a0b6-c5e28104c687",
+    "id": "155e2e99-53d4-49d9-8728-1c11897d1550",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [
        "cream"
       ],
@@ -4778,8 +4941,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": true,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -4790,12 +4955,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-26",
@@ -4810,6 +4975,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [
        "cream"
       ],
@@ -4819,8 +4985,10 @@
       "quantity": 12,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": true,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -4828,7 +4996,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -4922,11 +5090,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:49:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:49:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -4935,13 +5103,14 @@
     "handover": null
    },
    {
-    "id": "37c37df9-822e-438a-a553-c99d8d5d4839",
+    "id": "209aa92e-842a-4c2c-b271-4cf4c7243e36",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -4951,11 +5120,13 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "use_by"
       },
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -4966,12 +5137,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-25",
@@ -4986,6 +5157,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -4993,11 +5165,13 @@
       "quantity": 20,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "use_by"
       },
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -5005,7 +5179,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -5090,11 +5264,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:48:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:48:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -5103,13 +5277,14 @@
     "handover": null
    },
    {
-    "id": "15520c7d-bb15-43c5-ba16-ff0d1fc9fa7b",
+    "id": "f6154123-7765-4afe-ba56-7aa2a464ca50",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -5117,8 +5292,10 @@
       "quantity": 18,
       "spoilage": [],
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -5129,12 +5306,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-24",
@@ -5149,6 +5326,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -5156,8 +5334,10 @@
       "quantity": 18,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -5165,7 +5345,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -5248,11 +5428,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:47:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:47:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -5261,16 +5441,17 @@
     "handover": null
    },
    {
-    "id": "9d45d0fa-f6aa-4eae-8d46-aa5e32b663c3",
+    "id": "6ab7b358-590e-4910-8b1f-3bc449e5ab21",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -5280,8 +5461,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -5293,25 +5476,25 @@
     "status": "REJECTED",
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
      "result": "rejected",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-19",
@@ -5326,6 +5509,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -5333,8 +5517,10 @@
       "quantity": 30,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -5342,7 +5528,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -5425,11 +5611,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T13:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -5445,16 +5631,17 @@
     }
    },
    {
-    "id": "029656b3-9dd8-4b55-b657-9da2bae22cd2",
+    "id": "df91c386-fe66-4643-8bab-249eb88b8088",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -5464,8 +5651,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -5477,25 +5666,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-18",
@@ -5510,6 +5699,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -5517,8 +5707,10 @@
       "quantity": 19,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -5526,7 +5718,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -5609,11 +5801,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T12:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -5630,13 +5822,14 @@
    }
   ],
   "one": {
-   "id": "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
+   "id": "c8fc1903-17fe-4993-8882-4132f7a991df",
    "claim": null,
    "lines": [
     {
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T07:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": false,
      "itemCode": "bread_roll",
@@ -5646,8 +5839,10 @@
      "allergens": [
       "gluten_wheat"
      ],
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": false,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": false,
      "packagingDamaged": false,
@@ -5684,7 +5879,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+      "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
      },
      "detail": {
       "changed": {
@@ -5726,12 +5921,12 @@
    ],
    "status": "ON_HOLD",
    "charity": null,
-   "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+   "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": null,
-   "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-   "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+   "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+   "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
    "timeZone": "Europe/London",
    "warnings": [
     {
@@ -5759,6 +5954,7 @@
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T07:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": null,
      "itemCode": "bread_roll",
@@ -5766,8 +5962,10 @@
      "quantity": null,
      "spoilage": null,
      "allergens": null,
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": null,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": null,
      "packagingDamaged": null,
@@ -5775,7 +5973,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+   "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
    "ruleReport": {
     "lines": [
      {
@@ -5869,11 +6067,11 @@
     ],
     "decision": "HOLD",
     "evaluatedAt": "2026-12-23T12:46:00.000Z",
-    "packVersion": "2026.12.1"
+    "packVersion": "2026.12.2"
    },
    "confirmedBy": {
     "at": "2026-12-23T12:46:00.000Z",
-    "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+    "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
    },
    "countryCode": "GB",
    "factsVersion": 1,
@@ -5909,10 +6107,10 @@
    "handover": null
   },
   "mine": [
-   "eafe7e01-f724-4864-95b2-70e141e8b01c",
-   "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
-   "5c79ba81-0b67-4744-8be1-022d30e6fd39",
-   "f9a09b2a-125d-4f5b-b5ce-8e5bbc12f290"
+   "9964aae6-2615-4265-9a35-937e5f6d767c",
+   "c8fc1903-17fe-4993-8882-4132f7a991df",
+   "cd8ac3ac-8de2-4343-a689-80ea164f20c0",
+   "8e017cb5-3c9c-4b61-88b1-1967d70cd60d"
   ],
   "colleague": [],
   "totals": [
@@ -5976,7 +6174,7 @@
  {
   "role": "charity",
   "me": {
-   "id": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+   "id": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
    "name": "Demo charity",
    "role": "charity",
    "country": "GB",
@@ -5993,23 +6191,24 @@
     "meters": 1817
    },
    "parties": {
-    "027a4f84-8f81-4116-84a3-798e7fce5bff": "Mare Lane Bakehouse",
-    "5a7940ef-8cd7-428b-b0ce-a509d3e77edf": "Canalside Pantry"
+    "57131fff-ec53-4bfb-b7d4-0a5425b3fd53": "Mare Lane Bakehouse",
+    "e69a7d55-898a-4fbc-82bd-b393e9b94e3f": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
+    "id": "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -6019,8 +6218,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -6032,21 +6233,21 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-32",
@@ -6061,6 +6262,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -6068,8 +6270,10 @@
       "quantity": 26,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -6077,7 +6281,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -6160,11 +6364,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:37:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -6180,16 +6384,17 @@
     }
    },
    {
-    "id": "221b6989-bfc5-4896-911a-4db5f704c794",
+    "id": "4d2678bc-f608-4eb4-b959-bca183272ac7",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -6199,8 +6404,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -6212,21 +6419,21 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-31",
@@ -6241,6 +6448,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -6248,8 +6456,10 @@
       "quantity": 16,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -6257,7 +6467,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -6340,11 +6550,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:59:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -6358,13 +6568,14 @@
     }
    },
    {
-    "id": "6b4656f0-1c03-4d2f-9156-bdf4d881be48",
+    "id": "0028bac9-0ebc-4fb5-82bf-6e83c38f3a53",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -6374,8 +6585,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -6387,21 +6600,21 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-30",
@@ -6416,6 +6629,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -6423,8 +6637,10 @@
       "quantity": 32,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -6432,7 +6648,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -6515,11 +6731,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:58:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -6528,13 +6744,14 @@
     "handover": null
    },
    {
-    "id": "231397d1-b3ba-466c-b415-f4f2c78d8016",
+    "id": "c79b6be8-e5a9-4333-b238-f7876b9fa4d0",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -6544,8 +6761,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -6556,16 +6775,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-29",
@@ -6580,6 +6799,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -6587,8 +6807,10 @@
       "quantity": 22,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -6596,7 +6818,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -6679,11 +6901,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:57:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -6692,13 +6914,14 @@
     "handover": null
    },
    {
-    "id": "54cd8c09-5985-4dc9-af43-a4206cd7c278",
+    "id": "6a3f6bd4-66e6-4e45-9293-cb5263ba5472",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -6708,8 +6931,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -6720,16 +6945,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-28",
@@ -6744,6 +6969,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -6751,8 +6977,10 @@
       "quantity": 28,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -6760,7 +6988,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -6843,11 +7071,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:56:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -6858,16 +7086,17 @@
   ],
   "closed": [
    {
-    "id": "38505ba5-6ff9-4add-a573-9d23c102bd4e",
+    "id": "46a9815f-10c4-404b-94a6-ab1c504c617a",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -6877,8 +7106,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -6890,25 +7121,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-33",
@@ -6923,6 +7154,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -6930,8 +7162,10 @@
       "quantity": 34,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -6939,7 +7173,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -7022,11 +7256,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:38:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -7042,16 +7276,17 @@
     }
    },
    {
-    "id": "9d45d0fa-f6aa-4eae-8d46-aa5e32b663c3",
+    "id": "6ab7b358-590e-4910-8b1f-3bc449e5ab21",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -7061,8 +7296,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -7074,25 +7311,25 @@
     "status": "REJECTED",
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
      "result": "rejected",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-19",
@@ -7107,6 +7344,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -7114,8 +7352,10 @@
       "quantity": 30,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -7123,7 +7363,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -7206,11 +7446,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T13:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -7226,16 +7466,17 @@
     }
    },
    {
-    "id": "029656b3-9dd8-4b55-b657-9da2bae22cd2",
+    "id": "df91c386-fe66-4643-8bab-249eb88b8088",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -7245,8 +7486,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -7258,25 +7501,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-18",
@@ -7291,6 +7534,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -7298,8 +7542,10 @@
       "quantity": 19,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -7307,7 +7553,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -7390,11 +7636,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T12:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -7411,16 +7657,17 @@
    }
   ],
   "one": {
-   "id": "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
+   "id": "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
    "claim": {
     "at": "2026-12-23T13:12:00.000Z",
-    "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+    "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
    },
    "lines": [
     {
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T06:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": false,
      "itemCode": "loaf",
@@ -7430,8 +7677,10 @@
      "allergens": [
       "gluten_wheat"
      ],
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": false,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": false,
      "packagingDamaged": false,
@@ -7466,7 +7715,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+      "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
      },
      "detail": {
       "changed": {
@@ -7514,7 +7763,7 @@
      "actor": {
       "kind": "human",
       "role": "dispatcher",
-      "userId": "59f4555b-69bf-4081-9f7f-4e83862921ea"
+      "userId": "aea6bfe7-532e-459c-99a3-897be775d707"
      },
      "detail": {
       "lines": [
@@ -7534,7 +7783,7 @@
      "actor": {
       "kind": "human",
       "role": "charity",
-      "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+      "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
      },
      "detail": {
       "quantities": {
@@ -7552,7 +7801,7 @@
      "actor": {
       "kind": "human",
       "role": "volunteer",
-      "userId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+      "userId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
      },
      "detail": {},
      "attribution": "HUMAN"
@@ -7566,7 +7815,7 @@
      "actor": {
       "kind": "human",
       "role": "volunteer",
-      "userId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+      "userId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
      },
      "detail": {
       "counts": {
@@ -7579,21 +7828,21 @@
    "status": "PICKED_UP",
    "charity": {
     "at": "2026-12-23T13:08:00.000Z",
-    "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+    "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
     "quantities": {
      "l1": 26
     }
    },
-   "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+   "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": {
     "at": "2026-12-23T13:00:00.000Z",
-    "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+    "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
     "factsVersion": 2
    },
-   "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-   "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+   "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+   "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
    "timeZone": "Europe/London",
    "warnings": [],
    "clientKey": "sample-GB-32",
@@ -7608,6 +7857,7 @@
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T06:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": null,
      "itemCode": "loaf",
@@ -7615,8 +7865,10 @@
      "quantity": 26,
      "spoilage": null,
      "allergens": null,
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": null,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": null,
      "packagingDamaged": null,
@@ -7624,7 +7876,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+   "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
    "ruleReport": {
     "lines": [
      {
@@ -7707,11 +7959,11 @@
     ],
     "decision": "ALLOW",
     "evaluatedAt": "2026-12-23T13:37:00.000Z",
-    "packVersion": "2026.12.1"
+    "packVersion": "2026.12.2"
    },
    "confirmedBy": {
     "at": "2026-12-23T12:55:00.000Z",
-    "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+    "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
    },
    "countryCode": "GB",
    "factsVersion": 3,
@@ -7751,9 +8003,9 @@
    }
   },
   "mine": [
-   "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
-   "231397d1-b3ba-466c-b415-f4f2c78d8016",
-   "54cd8c09-5985-4dc9-af43-a4206cd7c278"
+   "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
+   "c79b6be8-e5a9-4333-b238-f7876b9fa4d0",
+   "6a3f6bd4-66e6-4e45-9293-cb5263ba5472"
   ],
   "colleague": [],
   "totals": null
@@ -7761,7 +8013,7 @@
  {
   "role": "volunteer",
   "me": {
-   "id": "8fb32af9-45ea-4e03-82ee-a4070af29bd2",
+   "id": "0ffdb23c-f463-4d7a-8693-12a045b42de7",
    "name": "Demo volunteer",
    "role": "volunteer",
    "country": "GB",
@@ -7778,23 +8030,24 @@
     "meters": 1817
    },
    "parties": {
-    "027a4f84-8f81-4116-84a3-798e7fce5bff": "Mare Lane Bakehouse",
-    "5a7940ef-8cd7-428b-b0ce-a509d3e77edf": "Canalside Pantry"
+    "57131fff-ec53-4bfb-b7d4-0a5425b3fd53": "Mare Lane Bakehouse",
+    "e69a7d55-898a-4fbc-82bd-b393e9b94e3f": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
+    "id": "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -7804,8 +8057,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -7817,21 +8072,21 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-32",
@@ -7846,6 +8101,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -7853,8 +8109,10 @@
       "quantity": 26,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -7862,7 +8120,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -7945,11 +8203,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:37:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -7965,16 +8223,17 @@
     }
    },
    {
-    "id": "221b6989-bfc5-4896-911a-4db5f704c794",
+    "id": "4d2678bc-f608-4eb4-b959-bca183272ac7",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -7984,8 +8243,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -7997,21 +8258,21 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-31",
@@ -8026,6 +8287,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -8033,8 +8295,10 @@
       "quantity": 16,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -8042,7 +8306,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -8125,11 +8389,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:59:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -8143,13 +8407,14 @@
     }
    },
    {
-    "id": "6b4656f0-1c03-4d2f-9156-bdf4d881be48",
+    "id": "0028bac9-0ebc-4fb5-82bf-6e83c38f3a53",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -8159,8 +8424,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -8172,21 +8439,21 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-30",
@@ -8201,6 +8468,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -8208,8 +8476,10 @@
       "quantity": 32,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -8217,7 +8487,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -8300,11 +8570,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:58:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -8315,16 +8585,17 @@
   ],
   "closed": [
    {
-    "id": "38505ba5-6ff9-4add-a573-9d23c102bd4e",
+    "id": "46a9815f-10c4-404b-94a6-ab1c504c617a",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -8334,8 +8605,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -8347,25 +8620,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-33",
@@ -8380,6 +8653,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -8387,8 +8661,10 @@
       "quantity": 34,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -8396,7 +8672,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -8479,11 +8755,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:38:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -8499,16 +8775,17 @@
     }
    },
    {
-    "id": "9d45d0fa-f6aa-4eae-8d46-aa5e32b663c3",
+    "id": "6ab7b358-590e-4910-8b1f-3bc449e5ab21",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -8518,8 +8795,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -8531,25 +8810,25 @@
     "status": "REJECTED",
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
      "result": "rejected",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-19",
@@ -8564,6 +8843,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -8571,8 +8851,10 @@
       "quantity": 30,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -8580,7 +8862,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -8663,11 +8945,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T13:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -8683,16 +8965,17 @@
     }
    },
    {
-    "id": "029656b3-9dd8-4b55-b657-9da2bae22cd2",
+    "id": "df91c386-fe66-4643-8bab-249eb88b8088",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -8702,8 +8985,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -8715,25 +9000,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-18",
@@ -8748,6 +9033,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -8755,8 +9041,10 @@
       "quantity": 19,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -8764,7 +9052,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -8847,11 +9135,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T12:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -8868,16 +9156,17 @@
    }
   ],
   "one": {
-   "id": "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
+   "id": "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
    "claim": {
     "at": "2026-12-23T13:12:00.000Z",
-    "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+    "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
    },
    "lines": [
     {
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T06:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": false,
      "itemCode": "loaf",
@@ -8887,8 +9176,10 @@
      "allergens": [
       "gluten_wheat"
      ],
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": false,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": false,
      "packagingDamaged": false,
@@ -8923,7 +9214,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+      "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
      },
      "detail": {
       "changed": {
@@ -8971,7 +9262,7 @@
      "actor": {
       "kind": "human",
       "role": "dispatcher",
-      "userId": "59f4555b-69bf-4081-9f7f-4e83862921ea"
+      "userId": "aea6bfe7-532e-459c-99a3-897be775d707"
      },
      "detail": {
       "lines": [
@@ -8991,7 +9282,7 @@
      "actor": {
       "kind": "human",
       "role": "charity",
-      "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+      "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
      },
      "detail": {
       "quantities": {
@@ -9009,7 +9300,7 @@
      "actor": {
       "kind": "human",
       "role": "volunteer",
-      "userId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+      "userId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
      },
      "detail": {},
      "attribution": "HUMAN"
@@ -9023,7 +9314,7 @@
      "actor": {
       "kind": "human",
       "role": "volunteer",
-      "userId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+      "userId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
      },
      "detail": {
       "counts": {
@@ -9036,21 +9327,21 @@
    "status": "PICKED_UP",
    "charity": {
     "at": "2026-12-23T13:08:00.000Z",
-    "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+    "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
     "quantities": {
      "l1": 26
     }
    },
-   "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+   "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": {
     "at": "2026-12-23T13:00:00.000Z",
-    "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+    "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
     "factsVersion": 2
    },
-   "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-   "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+   "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+   "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
    "timeZone": "Europe/London",
    "warnings": [],
    "clientKey": "sample-GB-32",
@@ -9065,6 +9356,7 @@
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T06:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": null,
      "itemCode": "loaf",
@@ -9072,8 +9364,10 @@
      "quantity": 26,
      "spoilage": null,
      "allergens": null,
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": null,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": null,
      "packagingDamaged": null,
@@ -9081,7 +9375,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+   "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
    "ruleReport": {
     "lines": [
      {
@@ -9164,11 +9458,11 @@
     ],
     "decision": "ALLOW",
     "evaluatedAt": "2026-12-23T13:37:00.000Z",
-    "packVersion": "2026.12.1"
+    "packVersion": "2026.12.2"
    },
    "confirmedBy": {
     "at": "2026-12-23T12:55:00.000Z",
-    "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+    "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
    },
    "countryCode": "GB",
    "factsVersion": 3,
@@ -9208,8 +9502,8 @@
    }
   },
   "mine": [
-   "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
-   "221b6989-bfc5-4896-911a-4db5f704c794"
+   "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
+   "4d2678bc-f608-4eb4-b959-bca183272ac7"
   ],
   "colleague": [],
   "totals": null
@@ -9217,7 +9511,7 @@
  {
   "role": "admin",
   "me": {
-   "id": "f50512f3-f2c9-448c-a9a8-8b0f34a56ac4",
+   "id": "47647723-89e0-40a2-8c7e-4ac05b0a8de7",
    "name": "Demo admin",
    "role": "admin",
    "country": "GB",
@@ -9234,23 +9528,24 @@
     "meters": 1817
    },
    "parties": {
-    "027a4f84-8f81-4116-84a3-798e7fce5bff": "Mare Lane Bakehouse",
-    "5a7940ef-8cd7-428b-b0ce-a509d3e77edf": "Canalside Pantry"
+    "57131fff-ec53-4bfb-b7d4-0a5425b3fd53": "Mare Lane Bakehouse",
+    "e69a7d55-898a-4fbc-82bd-b393e9b94e3f": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "bbf8c35a-e1e1-4f6d-93a5-01d56b2b3804",
+    "id": "05f3fbd8-27af-4d81-8f6f-02e5ae6cb7b1",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -9260,8 +9555,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -9273,21 +9570,21 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-32",
@@ -9302,6 +9599,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -9309,8 +9607,10 @@
       "quantity": 26,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -9318,7 +9618,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -9401,11 +9701,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:37:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -9421,16 +9721,17 @@
     }
    },
    {
-    "id": "221b6989-bfc5-4896-911a-4db5f704c794",
+    "id": "4d2678bc-f608-4eb4-b959-bca183272ac7",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -9440,8 +9741,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -9453,21 +9756,21 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-31",
@@ -9482,6 +9785,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -9489,8 +9793,10 @@
       "quantity": 16,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -9498,7 +9804,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -9581,11 +9887,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:59:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -9599,13 +9905,14 @@
     }
    },
    {
-    "id": "6b4656f0-1c03-4d2f-9156-bdf4d881be48",
+    "id": "0028bac9-0ebc-4fb5-82bf-6e83c38f3a53",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -9615,8 +9922,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -9628,21 +9937,21 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-30",
@@ -9657,6 +9966,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -9664,8 +9974,10 @@
       "quantity": 32,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -9673,7 +9985,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -9756,11 +10068,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:58:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -9769,13 +10081,14 @@
     "handover": null
    },
    {
-    "id": "231397d1-b3ba-466c-b415-f4f2c78d8016",
+    "id": "c79b6be8-e5a9-4333-b238-f7876b9fa4d0",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -9785,8 +10098,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -9797,16 +10112,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-29",
@@ -9821,6 +10136,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -9828,8 +10144,10 @@
       "quantity": 22,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -9837,7 +10155,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -9920,11 +10238,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:57:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -9933,13 +10251,14 @@
     "handover": null
    },
    {
-    "id": "54cd8c09-5985-4dc9-af43-a4206cd7c278",
+    "id": "6a3f6bd4-66e6-4e45-9293-cb5263ba5472",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -9949,8 +10268,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -9961,16 +10282,16 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-28",
@@ -9985,6 +10306,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -9992,8 +10314,10 @@
       "quantity": 28,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -10001,7 +10325,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -10084,11 +10408,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:56:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -10097,13 +10421,14 @@
     "handover": null
    },
    {
-    "id": "eafe7e01-f724-4864-95b2-70e141e8b01c",
+    "id": "9964aae6-2615-4265-9a35-937e5f6d767c",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -10113,17 +10438,19 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "best_before"
       },
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
       "qualityInspection": {
        "at": "2026-12-23T12:50:00.000Z",
-       "by": "e86e6b60-2197-44b3-8a11-634623d46e6f",
+       "by": "9f8c2860-48ad-4e26-9120-848182819ed7",
        "ok": true
       },
       "allergenCheckExhausted": false
@@ -10132,12 +10459,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-27",
@@ -10152,6 +10479,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -10159,11 +10487,13 @@
       "quantity": 24,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "best_before"
       },
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -10171,7 +10501,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -10254,11 +10584,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:56:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "e86e6b60-2197-44b3-8a11-634623d46e6f"
+     "userId": "9f8c2860-48ad-4e26-9120-848182819ed7"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -10267,13 +10597,14 @@
     "handover": null
    },
    {
-    "id": "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
+    "id": "c8fc1903-17fe-4993-8882-4132f7a991df",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -10283,8 +10614,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -10295,12 +10628,12 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [
      {
@@ -10328,6 +10661,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -10335,8 +10669,10 @@
       "quantity": null,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -10344,7 +10680,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -10438,11 +10774,11 @@
      ],
      "decision": "HOLD",
      "evaluatedAt": "2026-12-23T12:46:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:46:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -10451,13 +10787,14 @@
     "handover": null
    },
    {
-    "id": "5c79ba81-0b67-4744-8be1-022d30e6fd39",
+    "id": "cd8ac3ac-8de2-4343-a689-80ea164f20c0",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -10467,8 +10804,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -10479,12 +10818,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-22",
@@ -10499,6 +10838,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -10506,8 +10846,10 @@
       "quantity": 40,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -10515,7 +10857,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -10598,11 +10940,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:45:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:45:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -10611,13 +10953,14 @@
     "handover": null
    },
    {
-    "id": "f9a09b2a-125d-4f5b-b5ce-8e5bbc12f290",
+    "id": "8e017cb5-3c9c-4b61-88b1-1967d70cd60d",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -10627,8 +10970,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -10639,12 +10984,12 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-21",
@@ -10659,6 +11004,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -10666,8 +11012,10 @@
       "quantity": 24,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -10675,7 +11023,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -10758,11 +11106,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T12:44:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:44:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -10771,18 +11119,18 @@
     "handover": null
    },
    {
-    "id": "41f7cf40-b232-446e-8f18-3043626313e7",
+    "id": "f10f20f5-3f9c-4dbd-8f20-27acb1d3c6c8",
     "claim": null,
     "lines": [],
     "events": [],
     "status": "NEEDS_INFO",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-20",
@@ -10797,6 +11145,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -10804,8 +11153,10 @@
       "quantity": 36,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -10813,7 +11164,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": null,
     "confirmedBy": null,
     "countryCode": "GB",
@@ -10825,16 +11176,17 @@
   ],
   "closed": [
    {
-    "id": "38505ba5-6ff9-4add-a573-9d23c102bd4e",
+    "id": "46a9815f-10c4-404b-94a6-ab1c504c617a",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -10844,8 +11196,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -10857,25 +11211,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-33",
@@ -10890,6 +11244,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -10897,8 +11252,10 @@
       "quantity": 34,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -10906,7 +11263,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -10989,11 +11346,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-23T13:38:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -11009,13 +11366,14 @@
     }
    },
    {
-    "id": "27063b14-aff9-40e7-a0b6-c5e28104c687",
+    "id": "155e2e99-53d4-49d9-8728-1c11897d1550",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [
        "cream"
       ],
@@ -11027,8 +11385,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": true,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -11039,12 +11399,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-26",
@@ -11059,6 +11419,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [
        "cream"
       ],
@@ -11068,8 +11429,10 @@
       "quantity": 12,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": true,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -11077,7 +11440,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -11171,11 +11534,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:49:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:49:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -11184,13 +11547,14 @@
     "handover": null
    },
    {
-    "id": "37c37df9-822e-438a-a553-c99d8d5d4839",
+    "id": "209aa92e-842a-4c2c-b271-4cf4c7243e36",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -11200,11 +11564,13 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "use_by"
       },
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -11215,12 +11581,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-25",
@@ -11235,6 +11601,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -11242,11 +11609,13 @@
       "quantity": 20,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": {
        "date": "2026-12-22",
        "kind": "use_by"
       },
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -11254,7 +11623,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -11339,11 +11708,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:48:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:48:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -11352,13 +11721,14 @@
     "handover": null
    },
    {
-    "id": "15520c7d-bb15-43c5-ba16-ff0d1fc9fa7b",
+    "id": "f6154123-7765-4afe-ba56-7aa2a464ca50",
     "claim": null,
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -11366,8 +11736,10 @@
       "quantity": 18,
       "spoilage": [],
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -11378,12 +11750,12 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-24",
@@ -11398,6 +11770,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-23T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -11405,8 +11778,10 @@
       "quantity": 18,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -11414,7 +11789,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -11497,11 +11872,11 @@
      ],
      "decision": "BLOCK",
      "evaluatedAt": "2026-12-23T12:47:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-23T12:47:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -11510,16 +11885,17 @@
     "handover": null
    },
    {
-    "id": "9d45d0fa-f6aa-4eae-8d46-aa5e32b663c3",
+    "id": "6ab7b358-590e-4910-8b1f-3bc449e5ab21",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "bread_roll",
@@ -11529,8 +11905,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -11542,25 +11920,25 @@
     "status": "REJECTED",
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
      "result": "rejected",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-19",
@@ -11575,6 +11953,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T07:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "bread_roll",
@@ -11582,8 +11961,10 @@
       "quantity": 30,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -11591,7 +11972,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -11674,11 +12055,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T13:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -11694,16 +12075,17 @@
     }
    },
    {
-    "id": "029656b3-9dd8-4b55-b657-9da2bae22cd2",
+    "id": "df91c386-fe66-4643-8bab-249eb88b8088",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "8fb32af9-45ea-4e03-82ee-a4070af29bd2"
+     "volunteerId": "0ffdb23c-f463-4d7a-8693-12a045b42de7"
     },
     "lines": [
      {
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": false,
       "itemCode": "loaf",
@@ -11713,8 +12095,10 @@
       "allergens": [
        "gluten_wheat"
       ],
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": false,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": false,
       "packagingDamaged": false,
@@ -11726,25 +12110,25 @@
     "status": "RECEIVED",
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a",
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+    "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
      "result": "received",
-     "userId": "fe77b391-4ad7-46ff-9cb7-2f0ca264787a"
+     "userId": "6c6c43b3-fec6-454b-b10f-f8ba7a9493b3"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "59f4555b-69bf-4081-9f7f-4e83862921ea",
+     "dispatcherId": "aea6bfe7-532e-459c-99a3-897be775d707",
      "factsVersion": 2
     },
-    "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-    "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+    "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+    "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
     "timeZone": "Europe/London",
     "warnings": [],
     "clientKey": "sample-GB-18",
@@ -11759,6 +12143,7 @@
       "unit": "piece",
       "lineId": "l1",
       "bakedAt": "2026-12-22T06:00:00.000Z",
+      "storage": null,
       "fillings": [],
       "homeMade": null,
       "itemCode": "loaf",
@@ -11766,8 +12151,10 @@
       "quantity": 19,
       "spoilage": null,
       "allergens": null,
+      "pasteurised": null,
       "printedDate": null,
       "servedBefore": null,
+      "temperatureC": null,
       "needsChilling": false,
       "leftUnattended": null,
       "packagingDamaged": null,
@@ -11775,7 +12162,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+    "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
     "ruleReport": {
      "lines": [
       {
@@ -11858,11 +12245,11 @@
      ],
      "decision": "ALLOW",
      "evaluatedAt": "2026-12-22T12:05:00.000Z",
-     "packVersion": "2026.12.1"
+     "packVersion": "2026.12.2"
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+     "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -11879,13 +12266,14 @@
    }
   ],
   "one": {
-   "id": "299e2bab-7880-45c9-bbec-d61dfd8f49aa",
+   "id": "c8fc1903-17fe-4993-8882-4132f7a991df",
    "claim": null,
    "lines": [
     {
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T07:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": false,
      "itemCode": "bread_roll",
@@ -11895,8 +12283,10 @@
      "allergens": [
       "gluten_wheat"
      ],
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": false,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": false,
      "packagingDamaged": false,
@@ -11933,7 +12323,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+      "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
      },
      "detail": {
       "changed": {
@@ -11975,12 +12365,12 @@
    ],
    "status": "ON_HOLD",
    "charity": null,
-   "donorId": "027a4f84-8f81-4116-84a3-798e7fce5bff",
+   "donorId": "57131fff-ec53-4bfb-b7d4-0a5425b3fd53",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": null,
-   "regionId": "29166183-a06c-4b29-a442-7e2f9af305f9",
-   "tenantId": "9bd88253-ec4f-487e-9cd4-89281494f1f7",
+   "regionId": "fe869fa6-e74f-4b31-9983-6f2132922a6f",
+   "tenantId": "17509d71-8771-4689-abed-ac18d0f4bbd0",
    "timeZone": "Europe/London",
    "warnings": [
     {
@@ -12008,6 +12398,7 @@
      "unit": "piece",
      "lineId": "l1",
      "bakedAt": "2026-12-23T07:00:00.000Z",
+     "storage": null,
      "fillings": [],
      "homeMade": null,
      "itemCode": "bread_roll",
@@ -12015,8 +12406,10 @@
      "quantity": null,
      "spoilage": null,
      "allergens": null,
+     "pasteurised": null,
      "printedDate": null,
      "servedBefore": null,
+     "temperatureC": null,
      "needsChilling": false,
      "leftUnattended": null,
      "packagingDamaged": null,
@@ -12024,7 +12417,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "5a7940ef-8cd7-428b-b0ce-a509d3e77edf",
+   "receiverId": "e69a7d55-898a-4fbc-82bd-b393e9b94e3f",
    "ruleReport": {
     "lines": [
      {
@@ -12118,11 +12511,11 @@
     ],
     "decision": "HOLD",
     "evaluatedAt": "2026-12-23T12:46:00.000Z",
-    "packVersion": "2026.12.1"
+    "packVersion": "2026.12.2"
    },
    "confirmedBy": {
     "at": "2026-12-23T12:46:00.000Z",
-    "userId": "a3185b42-f38e-4ef5-8557-8b54ce7c2226"
+    "userId": "6445f66b-d908-4d8e-8ae8-ff6e1c345554"
    },
    "countryCode": "GB",
    "factsVersion": 1,

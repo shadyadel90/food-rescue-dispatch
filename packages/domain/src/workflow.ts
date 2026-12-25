@@ -300,6 +300,9 @@ function softened(draft: LineFacts | undefined, l: LineFacts | null, country: st
   if (!draft) return null;
   const pack = packForCountry(country);
   if (draft.printedDate?.date && (l?.printedDate?.date !== draft.printedDate.date || l.printedDate.kind !== draft.printedDate.kind)) return 'printedDate';
+  if (draft.storage === 'room' && l?.storage !== 'room') return 'storage';
+  if (typeof draft.temperatureC === 'number' && l?.temperatureC !== draft.temperatureC) return 'temperatureC';
+  if (draft.pasteurised === false && l?.pasteurised !== false) return 'pasteurised';
   if ((draft.fillings ?? []).some((f) => pack.blockedFillings.includes(f) && !(l?.fillings ?? []).includes(f))) return 'fillings';
   if (draft.itemCode !== null && !pack.allowedItems.includes(draft.itemCode) && l?.itemCode !== draft.itemCode) return 'itemCode';
   return null;

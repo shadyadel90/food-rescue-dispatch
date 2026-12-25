@@ -1,5 +1,5 @@
 import { validate, type JsonSchema } from '@frd/ai';
-import { ALLERGENS, FILLINGS, ITEM_CODES, SPOILAGE, UNITS, type Command, type LineFacts, type PhotoObservation, type Role } from '@frd/domain';
+import { ALLERGENS, FILLINGS, ITEM_CODES, SPOILAGE, STORAGE, UNITS, type Command, type LineFacts, type PhotoObservation, type Role } from '@frd/domain';
 
 const obj = (properties: Record<string, JsonSchema>, optional: string[] = []): JsonSchema => ({ type: 'object', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
 const nul = (s: JsonSchema): JsonSchema => ({ anyOf: [s, { type: 'null' }] });
@@ -13,7 +13,8 @@ const LINE = obj({
   printedDate: nul({ anyOf: [obj({ kind: pick(['use_by', 'best_before', 'unspecified']), date: text(10) }), obj({ kind: pick(['unreadable']), date: { type: 'null' } })] }),
   allergens: nul(list(ALLERGENS)), allergenCheckExhausted: bool, packaged: nul(bool), packagingDamaged: nul(bool), leftUnattended: nul(bool), servedBefore: nul(bool), homeMade: nul(bool), spoilage: nul(list(SPOILAGE)),
   qualityInspection: nul(obj({ ok: bool })),
-});
+  storage: nul(pick(STORAGE)), temperatureC: nul({ type: 'number', minimum: -40, maximum: 120 }), pasteurised: nul(bool),
+}, ['storage', 'temperatureC', 'pasteurised']); // the iPhone app does not ask these yet, and a food that needs them is then held
 /** Every command a person may send. Unknown types and unknown fields are refused, so there is no place for an "override". */
 const COMMANDS: Partial<Record<Command['type'], JsonSchema>> = {
   confirmFacts: obj({ type: text(20), lines: { type: 'array', items: LINE, maxItems: 8 } }),

@@ -34,7 +34,7 @@ export interface RunView {
 }
 export interface Page { lang: Lang; run: RunView }
 
-const FEW_AR: Record<Unit, string> = { piece: 'قطع', box: 'علب', bag: 'أكياس', tray: 'صواني', kg: 'كجم' };
+const FEW_AR: Record<Unit, string> = { piece: 'قطع', box: 'علب', bag: 'أكياس', tray: 'صواني', kg: 'كجم', portion: 'وجبات', crate: 'أقفاص' };
 
 /** Everything that depends on the language or the city, in one place. */
 export class Fmt {

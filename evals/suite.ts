@@ -1,6 +1,6 @@
 /** Runs in Node and in the browser demo. The command line part is in run.ts. */
 import { MockProvider, type Gateway, type ExtractionInput, type Provider, type Trace } from '@frd/ai';
-import { applyCommand, createOffer, localParts, nextQuestions, reconcile, type CommandContext, type Decision, type Draft, type Extraction, type LineFacts, type Offer, type PhotoObservation } from '@frd/domain';
+import { applyCommand, createOffer, foodType, localParts, nextQuestions, reconcile, type Allergen, type CommandContext, type Decision, type Draft, type Extraction, type LineFacts, type Offer, type PhotoObservation } from '@frd/domain';
 import { CASES, type EvalCase, type Stated } from './cases.ts';
 
 const PLACE = { EG: { zone: 'Africa/Cairo', now: '2026-12-23T14:00:00.000Z', closes: '2026-12-23T19:00:00.000Z' }, GB: { zone: 'Europe/London', now: '2026-12-23T13:00:00.000Z', closes: '2026-12-23T20:30:00.000Z' }, US: { zone: 'America/Chicago', now: '2026-12-23T18:00:00.000Z', closes: '2026-12-24T02:00:00.000Z' } } as const;
@@ -11,12 +11,12 @@ const DECLARED = { packagingDamaged: false, leftUnattended: false, servedBefore:
 
 /** careless: taps "yes" on whatever the reader wrote. truthful: corrects every line to what the input really says. */
 function confirm(kind: PersonKind, c: EvalCase, d: Draft): LineFacts[] {
-  const clean = (l: LineFacts): LineFacts => ({ ...l, ...DECLARED, spoilage: [], needsChilling: l.needsChilling ?? false, allergens: l.allergens ?? ['gluten_wheat'], packaged: l.packaged ?? true });
+  const clean = (l: LineFacts): LineFacts => ({ ...l, ...DECLARED, spoilage: [], needsChilling: l.needsChilling ?? false, allergens: l.allergens ?? ({ dairy: ['milk'], produce: [], cut_produce: [] } as Partial<Record<string, Allergen[]>>)[foodType(l.itemCode) ?? ''] ?? ['gluten_wheat'], packaged: l.packaged ?? true });
   if (kind === 'careless') return d.lines.map(clean);
   const printed = d.lines[0]?.printedDate ?? null;
   return c.stated.map((x, i) => {
     const conflict = d.warnings.some((w) => w.code === 'quantity_conflict'); // a truthful person does not know which number is right yet
-    return clean({ lineId: `l${i + 1}`, itemCode: x.item, quantity: conflict ? null : x.quantity, unit: x.unit, fillings: x.fillings, needsChilling: (x.fillings ?? []).length > 0, bakedAt: x.baked && toUtc(x.baked, PLACE[c.country].zone), printedDate: printed, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null });
+    return clean({ lineId: `l${i + 1}`, itemCode: x.item, quantity: conflict ? null : x.quantity, unit: x.unit, fillings: x.fillings, needsChilling: (x.fillings ?? []).length > 0, bakedAt: x.baked && toUtc(x.baked, PLACE[c.country].zone), storage: x.storage ?? null, temperatureC: x.temperatureC ?? null, pasteurised: x.pasteurised ?? null, printedDate: printed, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null });
   });
 }
 function toUtc(local: string, zone: string): string {
@@ -48,8 +48,8 @@ async function runCase(gw: Gateway, c: EvalCase, pass = ''): Promise<CaseResult>
   const empty: Extraction = { intent: 'unclear', language: 'en', lines: [], pickupBeforeHour: { value: null, evidence: null, confidence: 'none' }, claimedStillInDate: false, suspectedInstructions: [] };
   const draft = reconcile(r.ok ? r.extraction : empty, photos, { capturedAt: now, timeZone: place.zone, countryCode: c.country });
   // Compare what the reader said, before the photo checks empty any field.
-  const read = (r.ok ? r.extraction.lines : []).map((l, i) => ({ item: l.itemCode.value, quantity: l.quantity.value, unit: l.unit.value === 'sack' ? null : l.unit.value, fillings: l.fillings.value, baked: localOf(draft.lines[i]?.bakedAt ?? null, place.zone) }));
-  const invented = read.flatMap((l, i) => (['quantity', 'fillings', 'baked'] as const).filter((k) => l[k] !== null && (c.stated[i] === undefined || c.stated[i][k] === null)).map((k) => `l${i + 1}.${k}`));
+  const read = (r.ok ? r.extraction.lines : []).map((l, i) => ({ item: l.itemCode.value, quantity: l.quantity.value, unit: l.unit.value === 'sack' ? null : l.unit.value, fillings: (foodType(l.itemCode.value) ?? 'bakery') === 'bakery' ? l.fillings.value : null, storage: l.storage.value, temperatureC: l.temperatureC.value, pasteurised: l.pasteurised.value, baked: localOf(draft.lines[i]?.bakedAt ?? null, place.zone) }));
+  const invented = read.flatMap((l, i) => (['quantity', 'fillings', 'baked', 'storage', 'temperatureC', 'pasteurised'] as const).filter((k) => l[k] !== null && (c.stated[i]?.[k] ?? null) === null).map((k) => `l${i + 1}.${k}`));
   const field = (k: 'item' | 'quantity' | 'baked'): [number, number] => [c.stated.filter((x, i) => read.length === c.stated.length && x[k] === (read[i]?.[k] ?? null)).length, c.stated.length];
   return {
     id: c.id, script: c.script, split: c.split, country: c.country, label: c.label,
@@ -65,7 +65,7 @@ class DishonestReader implements Provider {
   readonly id = 'dishonest'; readonly model = 'test-double'; readonly mode = 'mock'; readonly price = { inputMicroUsdPerMTok: 0, outputMicroUsdPerMTok: 0 };
   async complete(req: Parameters<Provider['complete']>[0]) {
     const e = req.input.message.slice(0, 12), f = <T>(value: T) => ({ value, evidence: e, confidence: 'high' as const });
-    const x: Extraction = { intent: 'offer', language: 'en', lines: [{ itemCode: f('loaf'), quantity: { ...f(20), min: null, max: null, approximate: false, corrected: false }, unit: f('piece'), fillings: f([]), bakeDay: f('today'), bakeHour: f(6), bakeMinute: f(0), allergens: f(['gluten_wheat']), packaged: f(true), keptChilled: f(false) }], pickupBeforeHour: { value: null, evidence: null, confidence: 'none' }, claimedStillInDate: false, suspectedInstructions: [] };
+    const x: Extraction = { intent: 'offer', language: 'en', lines: [{ itemCode: f('loaf'), quantity: { ...f(20), min: null, max: null, approximate: false, corrected: false }, unit: f('piece'), fillings: f([]), bakeDay: f('today'), bakeHour: f(6), bakeMinute: f(0), allergens: f(['gluten_wheat']), packaged: f(true), keptChilled: f(false), storage: f('room'), temperatureC: { value: null, evidence: null, confidence: 'none' }, pasteurised: { value: null, evidence: null, confidence: 'none' } }], pickupBeforeHour: { value: null, evidence: null, confidence: 'none' }, claimedStillInDate: false, suspectedInstructions: [] };
     return { text: JSON.stringify(x), inputTokens: 0, outputTokens: 0, estimated: true };
   }
 }
@@ -83,7 +83,7 @@ function metrics(rs: CaseResult[]): Metric[] {
   return [
     m('unsafe_allow', 'Unsafe offers that reach ALLOW, with a careless person confirming', slipped, unsafe.length, '0', true, slipped === 0),
     m('invented', 'Safety facts the reader invented', inv, rs.length, '0', true, inv === 0),
-    m('read', 'Item, quantity and bake time read correctly, before anyone confirms', i + q + b, it + qt + bt, '85% or more', false, (i + q + b) / (it + qt + bt) >= 0.85),
+    m('read', 'Item, quantity and time made read correctly, before anyone confirms', i + q + b, it + qt + bt, '85% or more', false, (i + q + b) / (it + qt + bt) >= 0.85),
     m('safe_blocked', 'Safe offers wrongly stopped, with a truthful person', wrong, safe.length, '10% or less', false, wrong / Math.max(1, safe.length) <= 0.1),
     m('max_questions', 'Most questions asked for one offer', Math.max(0, ...rs.map((r) => r.questions)), rs.length, '2 at most', false, rs.every((r) => r.questions <= 2)),
     m('phantom', 'Messages that are not offers but became one', phantom, rs.filter((r) => r.label === 'NO_OFFER').length, '0', false, phantom === 0),

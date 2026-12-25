@@ -55,6 +55,20 @@ test('even the rules role cannot store ALLOW for unsafe or unknown facts', async
   for (const bad of [{ servedBefore: true }, { homeMade: true }, { spoilage: ['mould'] }, { fillings: ['cheese'] }, { needsChilling: true }, { packagingDamaged: true }, { leftUnattended: true }, { allergens: null }, { bakedAt: null }, { quantity: null }, { quantity: 0 }, { servedBefore: null }, { spoilage: null }])
     await assert.rejects(addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [{ ...LINE, ...bad } as typeof LINE]), /facts an ALLOW needs/, JSON.stringify(bad));
 });
+const FOODS = {
+  cooked: { ...LINE, itemCode: 'cooked_meal', fillings: null, needsChilling: null, storage: 'hot', temperatureC: 65 }, produce: { ...LINE, itemCode: 'fruit', fillings: null, needsChilling: null, bakedAt: null, homeMade: null, servedBefore: null },
+  cut: { ...LINE, itemCode: 'cut_produce', fillings: null, needsChilling: null, bakedAt: null, storage: 'fridge', temperatureC: 4 }, dairy: { ...LINE, itemCode: 'milk', fillings: null, needsChilling: null, bakedAt: null, storage: 'fridge', temperatureC: 4, pasteurised: true, printedDate: { kind: 'use_by', date: '2026-12-28' } },
+  packaged: { ...LINE, itemCode: 'tinned_food', fillings: null, needsChilling: null, bakedAt: null, servedBefore: null, printedDate: { kind: 'best_before', date: '2028-01-01' } },
+};
+const store = async (facts: object) => addResult(db, a.scope, await newOffer(db, a.scope), 1, 'ALLOW', [facts as typeof LINE]);
+test('the database knows the facts each kind of food needs, and refuses the rest', async () => {
+  for (const f of Object.values(FOODS)) await store(f);
+  await store({ ...FOODS.cooked, storage: 'room', temperatureC: null }); // the clock is the rules' work, the database only wants it stated
+  const bad: [keyof typeof FOODS, object][] = [['cooked', { storage: null }], ['cooked', { temperatureC: 40 }], ['cooked', { temperatureC: null }], ['cooked', { bakedAt: null }], ['cooked', { storage: 'fridge', temperatureC: 12 }], ['cooked', { homeMade: true }], ['produce', { spoilage: ['mould'] }],
+    ['cut', { storage: 'room' }], ['cut', { temperatureC: 9 }], ['dairy', { pasteurised: null }], ['dairy', { pasteurised: false }], ['dairy', { printedDate: null }], ['dairy', { printedDate: { kind: 'unreadable', date: null } }], ['dairy', { packaged: null }], ['dairy', { temperatureC: '4' }], ['packaged', { printedDate: null }], ['packaged', { packaged: false }], ['packaged', { packagingDamaged: true }]];
+  for (const [k, over] of bad) await assert.rejects(store({ ...FOODS[k], ...over }), /facts an ALLOW needs/, `${k} ${JSON.stringify(over)}`);
+  for (const itemCode of ['other', 'cream_cake', 'raw_meat', null]) await assert.rejects(store({ ...LINE, itemCode }), /facts an ALLOW needs/, String(itemCode));
+});
 test('only a dispatcher can sign, and only as themselves', async () => {
   const id = await reviewed();
   await assert.rejects(approve(db, { ...a.scope, userId: a.donorPerson }, id, 1, a.donorPerson), /only a dispatcher/);

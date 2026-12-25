@@ -35,3 +35,11 @@ test('a stray digit after the item is not the quantity', () => {
 test('two counts sitting with the same item stay empty', () => {
   assert.equal(p('18 22 plain rolls baked today').lines[0]!.quantity.value, null);
 });
+
+const k = (m: string, locale = 'en-GB') => { const l = parseOffline({ message: m, photos: [], locale }).lines[0]!; return { item: l.itemCode.value, q: l.quantity.value, unit: l.unit.value, kept: l.storage.value, deg: l.temperatureC.value, safe: l.pasteurised.value }; };
+test('cooked food: where it was kept and how hot, and the degrees are never the count', () => assert.deepEqual(k('25 portions of chicken and rice, cooked at noon today, kept hot at 68°C'), { item: 'rice_dish', q: 25, unit: 'portion', kept: 'hot', deg: 68, safe: null }));
+test('a US thermometer is read in Fahrenheit', () => assert.deepEqual(k('30 cartons of pasteurized milk in the fridge at 38 degrees', 'en-US'), { item: 'milk', q: 30, unit: 'piece', kept: 'fridge', deg: 3.3, safe: true }));
+test('out of the fridge is not in the fridge', () => assert.equal(k('عندي ٢٠ وجبة محشي بره التلاجة من الصبح').kept, 'room'));
+test('unpasteurised is not pasteurised, and plain milk says neither', () => { assert.equal(k('10 bottles of unpasteurised milk').safe, false); assert.equal(k('10 bottles of milk').safe, null); });
+test('milk in a list of allergens is not a second offer', () => { const e = p('20 plain croissants, contains wheat, milk and egg'); assert.equal(e.lines.length, 1); assert.deepEqual(e.lines[0]!.allergens.value, ['gluten_wheat', 'milk', 'egg']); });
+test('bread and tins in one message are two lines', () => assert.deepEqual(p('20 plain loaves and 12 tins of soup').lines.map((l) => l.itemCode.value), ['loaf', 'tinned_food']));

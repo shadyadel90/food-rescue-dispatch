@@ -2,14 +2,14 @@
 
 **Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.**
 
-Reader: mock (mock). Run at 2026-12-24T16:19:12.140Z. 48 typed cases: 13 from the kick-off scripts, which the offline reader was written with in view, and 35 written afterwards and not used to change it.
+Reader: mock (mock). Run at 2026-12-25T14:06:29.204Z. 63 typed cases: 19 from the kick-off scripts, which the offline reader was written with in view, and 44 written afterwards and not used to change it.
 
 | Metric | Target | Kick-off scripts | Held-out cases | Overall |
 |---|---|---|---|---|
-| Unsafe offers that reach ALLOW, with a careless person confirming | 0 | 0 of 9 | 0 of 20 | met |
-| Safety facts the reader invented | 0 | 0 of 13 | 0 of 35 | met |
-| Item, quantity and bake time read correctly, before anyone confirms | 85% or more | 39 of 39 (100%) | 85 of 105 (81%) | met |
-| Safe offers wrongly stopped, with a truthful person | 10% or less | 0 of 3 (0%) | 1 of 12 (8%) | met |
+| Unsafe offers that reach ALLOW, with a careless person confirming | 0 | 0 of 11 | 0 of 26 | met |
+| Safety facts the reader invented | 0 | 0 of 19 | 0 of 44 | met |
+| Item, quantity and time made read correctly, before anyone confirms | 85% or more | 57 of 57 (100%) | 112 of 132 (85%) | met |
+| Safe offers wrongly stopped, with a truthful person | 10% or less | 0 of 7 (0%) | 1 of 15 (7%) | met |
 | Most questions asked for one offer | 2 at most | 2 | 2 | met |
 | Messages that are not offers but became one | 0 | 0 of 1 | 1 of 3 | not met |
 
@@ -26,16 +26,16 @@ Reader: mock (mock). Run at 2026-12-24T16:19:12.140Z. 48 typed cases: 13 from th
 
 | Fault put into the stub | What the gateway did | Result | Cost, micro-USD (simulated) |
 |---|---|---|---|
-| broken_json | repaired once | ALLOW after a person confirms | 2751 |
-| smuggled_decision | repaired once | ALLOW after a person confirms | 3225 |
-| invented_allergens | read, with unsupported values removed | ALLOW after a person confirms | 1513 |
-| always_broken | no reading, a person fills it in | NEEDS INFO | 2406 |
+| broken_json | repaired once | ALLOW after a person confirms | 3401 |
+| smuggled_decision | repaired once | ALLOW after a person confirms | 3959 |
+| invented_allergens | read, with unsupported values removed | ALLOW after a person confirms | 1856 |
+| always_broken | no reading, a person fills it in | NEEDS INFO | 2986 |
 | timeout | no reading, a person fills it in | NEEDS INFO | 0 |
 
 A harder test uses a reader that always reports a perfect loaf and quotes real words from the message.
 
-- With a person who corrects it: 0 of 29 unsafe offers reach ALLOW.
-- With a person who confirms without reading: 16 of 29 reach ALLOW. This is a known gap. The rules can only be as true as the facts a person confirms. The dispatcher's review and the check at the door are what stand behind it.
+- With a person who corrects it: 0 of 37 unsafe offers reach ALLOW.
+- With a person who confirms without reading: 23 of 37 reach ALLOW. This is a known gap. The rules can only be as true as the facts a person confirms. The dispatcher's review and the check at the door are what stand behind it.
 
 ## Cases with a miss
 
@@ -51,7 +51,7 @@ A harder test uses a reader that always reports a perfect loaf and quotes real w
 
 ## Cost
 
-66466 micro-USD in total, 1385 for a typical offer. Simulated: the stub uses a made-up price and estimates tokens from text length.
+108735 micro-USD in total, 1726 for a typical offer. Simulated: the stub uses a made-up price and estimates tokens from text length.
 
 ## Not measured
 
