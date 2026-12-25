@@ -117,6 +117,7 @@ class Desk(private val s: Services, lang: Lang) {
 
     fun show(tab: Tab) = set { it.copy(tab = tab, pages = emptyList(), offer = null, form = null, error = null, note = null) }
     suspend fun go(page: Page) {
+        if (st.pages.lastOrNull() == page) return // a second tap on the same row
         set { it.copy(pages = it.pages + page, error = null, note = null, secret = null) }
         when (page) { is Page.One -> { set { it.copy(offer = null, form = null) }; load(page.id) }; Page.People -> loadPeople(); else -> {} }
     }
@@ -145,7 +146,9 @@ class Desk(private val s: Services, lang: Lang) {
                 Triple(a.await(), b.await(), t.await())
             }
             if (mine != turn) return
-            set { it.copy(open = a.offers, closed = b.offers, older = b.next, totals = t, loaded = true, failed = false, offline = false, trace = null, seenAt = a.now, skew = skewTo(a.now)) }
+            // Older offers that somebody asked for stay on the list, as long as the two parts still meet.
+            val had = st.closed.takeIf { old -> b.offers.any { n -> old.any { it.id == n.id } } }
+            set { it.copy(open = a.offers, closed = (b.offers + had.orEmpty()).distinctBy { o -> o.id }, older = if (had == null) b.next else it.older, totals = t, loaded = true, failed = false, offline = false, trace = null, seenAt = a.now, skew = skewTo(a.now)) }
             news()
         } catch (e: ApiError) { if (mine == turn) listFailed(e) }
     }
@@ -161,10 +164,12 @@ class Desk(private val s: Services, lang: Lang) {
 
     suspend fun load(id: String) {
         val mine = turn
-        try { val o = api!!.offer(id, st.lang); if (mine == turn) put(o) } catch (e: ApiError) { if (mine == turn) say(e) }
+        try { val o = api!!.offer(id, st.lang); if (mine == turn) put(o) } catch (e: ApiError) { if (mine == turn && isOn(id)) say(e) }
     }
+    private fun isOn(id: String) = (st.pages.lastOrNull() as? Page.One)?.id == id
+    /** A slow answer about an offer that was left is dropped, so nobody acts on one offer while they think of another. */
     private suspend fun put(o: Offer) {
-        val me = st.me ?: return
+        val me = st.me ?: return; if (!isOn(o.id)) return
         set { it.copy(offer = o, stale = false, dirty = false, code = null, looks = emptyMap(), door = Door(counts = o.travelling.associate { t -> t.line.lineId to t.most }), form = if (me.role == Role.donor && o.status.isDraft) Form.of(o).start(food) else null) }
         readCode()
     }
@@ -180,9 +185,10 @@ class Desk(private val s: Services, lang: Lang) {
             if (mine != turn) return@busy
             // A refusal can still change the offer, such as a counted wrong code, so the server's copy is shown then too.
             e.offer?.let { put(it) }
+            if (!isOn(o.id)) { if (e.endsSession) say(e); return@busy }
             // After a refusal, what the person typed is still there. Only a wrong code is cleared.
-            if (c is Command.ConfirmFacts && e.code != "facts_changed" && kept != null) set { it.copy(form = kept) }
-            if (st.offer?.status == Status.CLAIMED) set { it.copy(door = door.copy(code = "")) }
+            if (c is Command.ConfirmFacts && e.code != "facts_changed" && kept != null) set { it.copy(form = kept, dirty = true) }
+            if (st.offer?.status == Status.CLAIMED) set { it.copy(door = if (e.code == "wrong_code" || e.code == "handover_locked") door.copy(code = "") else door, dirty = it.dirty || (c is Command.Handover && it.offer?.handover?.locked != true)) }
             say(e)
         }
     }
@@ -209,7 +215,11 @@ class Desk(private val s: Services, lang: Lang) {
     fun stopEditing() = set { it.copy(form = null, dirty = false, error = null) }
     suspend fun confirm() { val f = st.form ?: return; run(Command.ConfirmFacts(f.stated())) }
     /** One answer for each item. The last one sends them all. */
-    suspend fun look(line: String, ok: Boolean) { set { it.copy(looks = it.looks + (line to ok), dirty = true) }; st.offer?.reviewed(st.looks)?.let { run(Command.ConfirmFacts(it)) } }
+    suspend fun look(line: String, ok: Boolean) { set { it.copy(looks = it.looks + (line to ok), dirty = true) }; val o = st.offer ?: return; val all = o.reviewed(st.looks) ?: return
+        run(Command.ConfirmFacts(all))
+        // Not sent, for example without a signal. The last question comes back, so it can be answered again.
+        if (st.offer === o) set { it.copy(looks = it.looks - line) }
+    }
 
     // At the door
 

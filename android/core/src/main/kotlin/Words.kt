@@ -6,6 +6,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -37,6 +38,8 @@ class Formats(val w: Words, zone: String, private val country: String) {
     fun local(iso: String): ZonedDateTime? = runCatching { Instant.parse(iso).atZone(zone) }.getOrNull()
     fun time(at: ZonedDateTime) = digits(clock.format(at))
     fun time(t: LocalTime) = digits(clock.format(t))
+    /** How many days ago it was, on the calendar of the city. Null for a time that has not come. */
+    fun daysAgo(iso: String, now: Instant): Long? = local(iso)?.let { ChronoUnit.DAYS.between(it.toLocalDate(), now.atZone(zone).toLocalDate()) }?.takeIf { it >= 0 }
     fun plainDate(day: String) = runCatching { digits(date.format(LocalDate.parse(day))) }.getOrDefault(day)
     fun day(at: ZonedDateTime, now: Instant): String = when (at.toLocalDate()) { now.atZone(zone).toLocalDate() -> w("today"); now.atZone(zone).toLocalDate().minusDays(1) -> w("yesterday"); else -> digits(date.format(at)) }
     fun dayTime(iso: String?, now: Instant): String = iso?.let(::local)?.let { day(it, now) + separator + time(it) } ?: w("notKnown")

@@ -10,7 +10,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
@@ -79,6 +82,10 @@ class FormTest {
         var f = Form(listOf(LineFacts("l1", "vegetables", 8, "bag")), emptyList()).start(food); val first = f.at!!; assertEquals(Ask.ALLERGENS, first.ask)
         while (f.at != null) f = f.skip(food); assertEquals(LineFacts("l1", "vegetables", 8, "bag"), f.stated().single()); assertEquals(8 - 1, f.open(food).size)
     }
+    @Test fun `not sure takes back an answer that was there`() {
+        val f = Form(listOf(loaves), emptyList()); for (a in listOf(Ask.FRIDGE, Ask.ALLERGENS, Ask.MADE, Ask.COUNT)) { val at = At("l1", a); assertTrue(f.isAnswered(at)); val after = f.change(at).skip(food); assertNull(after.at); assertFalse(after.isAnswered(at), "$a") }
+        val unread = LineFacts("l1", "milk", printedDate = PrintedDate("unreadable")); assertEquals(unread, Form(listOf(unread), listOf(unread)).change(At("l1", Ask.DATE)).skip(food).stated().single())
+    }
     @Test fun `no date is an answer, and it is not a date`() { var f = Form(listOf(LineFacts("l1", "milk")), emptyList()).change(At("l1", Ask.DATE)); f = f.noDate(food); assertNull(f.at); assertTrue(f.isAnswered(At("l1", Ask.DATE))); assertNull(f.stated().single().printedDate) }
     @Test fun `facts that are stated again lose the look somebody took`() { assertNull(Form(listOf(loaves.copy(review = Look(true), qualityInspection = Look(true))), emptyList()).stated().single().let { it.review ?: it.qualityInspection }) }
     @Test fun `unknown is sent as null, and a look is sent without a name`() {
@@ -124,6 +131,26 @@ class DeskTest {
         f.answers["v1/offers/o1/commands"] = Answer(409, """{"error":"wrong_code","offer":${json.encodeToString(Offer.serializer(), o.copy(handover = Offer.Handover(1)))}}""")
         d.door { it.copy(torn = false, spoiled = false) }; d.handOver(); d.state.value.let { assertEquals("", it.door.code); assertEquals(28, it.door.counts["l1"]); assertEquals(1, it.offer!!.handover!!.attempts); assertNull(it.error) }
     }
+    @Test fun `a lost signal at the door clears nothing that was typed`() = runBlocking {
+        val f = Fake(Role.volunteer, listOf(offer(Status.CLAIMED).copy(charity = Offer.Taken(mapOf("l1" to 30)), claim = Offer.Claim("volunteer"), handover = Offer.Handover()))); val d = desk(f); d.go(Page.One("o1"))
+        val typed = Door("1234", mapOf("l1" to 28), torn = false, spoiled = false); d.door { typed }; f.offline = true; d.handOver(); assertEquals(typed, d.state.value.door); assertEquals(Words(Lang.en)("needsNet"), d.state.value.error)
+    }
+    @Test fun `a look that could not be sent can be answered again`() = runBlocking {
+        val held = offer(Status.ON_HOLD).copy(ruleReport = Offer.Report(Decision.HOLD, results = listOf(Offer.Report.Result("R1", "l1", Outcome.HOLD, "review_no_rule")))); val f = Fake(Role.dispatcher, listOf(held)); val d = desk(f); d.go(Page.One("o1"))
+        f.offline = true; d.look("l1", true); assertTrue(d.state.value.looks.isEmpty()); f.offline = false; d.look("l1", true); assertEquals(listOf("confirmFacts"), f.commands())
+    }
+    @Test fun `a slow answer about one offer never takes the place of the next`() = runBlocking {
+        val f = Fake(Role.dispatcher, listOf(offer(Status.IN_REVIEW), offer(Status.IN_REVIEW).copy(id = "o2", clientKey = "k2"))); val gate = CompletableDeferred<Unit>()
+        val slow = Server { m, p, t, b -> if (p.startsWith("v1/offers/o1")) gate.await(); f.send(m, p, t, b) }
+        val d = Desk(Services(slow, { f }, shelf = { MemoryShelf() }, now = { noon }), Lang.en); d.signIn("london", "a", "b")
+        val first = launch { d.go(Page.One("o1")) }; yield(); d.back(); d.go(Page.One("o2")); gate.complete(Unit); first.join(); assertEquals("o2", d.state.value.offer?.id)
+        d.go(Page.One("o2")); assertEquals(1, d.state.value.pages.size)
+    }
+    @Test fun `older closed offers stay on the list after the next look for news`() = runBlocking {
+        fun page(id: String, next: String?) = Answer(200, json.encodeToString(Api.Page.serializer(), Api.Page(listOf(offer(Status.RECEIVED).copy(id = id)), next, "2026-12-23T12:00:00.000Z")))
+        val f = Fake(Role.dispatcher); f.answers["v1/offers?state=closed&before"] = page("old", null); f.answers["v1/offers?state=closed"] = page("new", "x"); val d = desk(f); assertEquals("x", d.state.value.older)
+        d.loadOlder(); d.tick(); assertEquals(listOf("new", "old"), d.state.value.closed.map { it.id }); assertNull(d.state.value.older)
+    }
     @Test fun `the charity takes part of it only when a number was made smaller`() = runBlocking {
         val f = Fake(Role.charity, listOf(offer(Status.OFFERED))); val d = desk(f); d.go(Page.One("o1")); d.take(); d.door { it.copy(counts = mapOf("l1" to 12)) }; d.take()
         assertEquals(listOf("accept_all", "accept_part"), f.asked.filter { "/commands" in it.second }.map { json.parseToJsonElement(it.third!!).jsonObject.getValue("answer").jsonPrimitive.content })
@@ -145,6 +172,7 @@ class ContractTest {
 
 class WordsTest {
     @Test fun `both languages have every word`() { val (en, ar) = listOf("en", "ar").map { Words.all.getValue(it).keys }; assertEquals(en, ar); for (l in Lang.entries) for (a in Ask.entries) { val f = Formats(Words(l), "UTC", "GB"); assertFalse("." in f.question(a).dropLast(1), f.question(a)); assertFalse("field." in f.label(a), f.label(a)) } }
+    @Test fun `food made days ago is never taken for yesterday`() { val f = Formats(Words(Lang.en), "Europe/London", "GB"); assertEquals(listOf<Long?>(0, 1, 3, null), listOf("23T06", "22T23", "20T10", "24T06").map { f.daysAgo("2026-12-$it:00:00.000Z", noon) }) }
     @Test fun `numbers, times and amounts follow the language and the city`() {
         val en = Formats(Words(Lang.en), "Europe/London", "GB"); val ar = Formats(Words(Lang.ar), "Africa/Cairo", "EG"); val at = "2026-12-23T14:05:00.000Z"
         assertEquals("14:05", en.at(at, noon)); assertTrue(ar.at(at, noon).startsWith("٤:٠٥")); assertEquals("Yesterday, 14:05", en.at("2026-12-22T14:05:00.000Z", noon)); assertEquals("1 tray", en.amount(1, "tray")); assertEquals("٥ صواني", ar.amount(5, "tray")); assertEquals("Cream, Egg and Milk", en.list(listOf("Cream", "Egg", "Milk")))

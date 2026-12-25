@@ -80,9 +80,11 @@ private typealias Frame = @Composable (Boolean, (() -> Unit)?, Boolean, @Composa
     }
 }
 @Composable private fun Ui.Made(l: LineFacts, at: At, page: Frame, done: (String) -> Unit) {
-    val here = desk.now.atZone(f.zone); val was = l.bakedAt?.let(f::local); var daysAgo by remember(at) { mutableStateOf(was?.let { if (it.toLocalDate() == here.toLocalDate()) 0L else 1L }) }; var time by remember(at) { mutableStateOf(was?.toLocalTime()) }
+    val here = desk.now.atZone(f.zone); val was = l.bakedAt?.let(f::local); var daysAgo by remember(at) { mutableStateOf(l.bakedAt?.let { f.daysAgo(it, desk.now) }) }; var time by remember(at) { mutableStateOf(was?.toLocalTime()) }
     page(false, { done(Formats.iso(here.toLocalDate().minusDays(daysAgo!!).atTime(time!!).atZone(f.zone).toInstant())) }, daysAgo != null && time != null, {}) {
-        TwoWays(w("today"), w("yesterday"), daysAgo?.let { it == 0L }, "day") { daysAgo = if (it) 0 else 1 }; Gap(40)
+        // Food from before yesterday keeps its own day. It is never shown as fresher than somebody said.
+        TwoWays(w("today"), w("yesterday"), daysAgo?.takeIf { it < 2 }?.let { it == 0L }, "day") { daysAgo = if (it) 0 else 1 }
+        daysAgo?.takeIf { it > 1 }?.let { Gap(12); Quiet(f.plainDate(here.toLocalDate().minusDays(it).toString())) }; Gap(40)
         fun step(by: Int) { val t = time; time = if (t == null) LocalTime.of(here.hour, if (here.minute >= 30) 30 else 0) else t.plusMinutes(by * 30L) }
         Stepper(time?.let(f::time) ?: "", ::step, w("less"), w("oneMore"), label = w("field.bakedAt"), tag = "time", number = false)
     }

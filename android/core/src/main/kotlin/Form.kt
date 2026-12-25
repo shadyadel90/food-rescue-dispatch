@@ -73,8 +73,14 @@ data class Form(
     fun edit(id: String, f: (LineFacts) -> LineFacts) = copy(lines = lines.map { if (it.lineId == id) f(it) else it })
     fun answer(food: Food, f: (LineFacts) -> LineFacts): Form { val now = at ?: return this; return edit(now.line, f).let { if (now.ask == Ask.DATE) it.copy(undated = undated - now.line) else it }.after(food) }
     fun noDate(food: Food): Form { val now = at ?: return this; return edit(now.line) { it.copy(printedDate = null) }.copy(undated = undated + now.line).after(food) }
-    /** "Not sure" is an honest answer: the fact stays unknown and the rules hold the offer. */
-    fun skip(food: Food): Form { val now = at ?: return this; return copy(skipped = skipped + now).after(food) }
+    /** "Not sure" is an honest answer: the fact is unknown, also when there was an answer before, and the rules hold the offer. */
+    fun skip(food: Food): Form { val now = at ?: return this; return edit(now.line) { it.without(now.ask) }.copy(skipped = skipped + now, undated = if (now.ask == Ask.DATE) undated - now.line else undated).after(food) }
+    private fun LineFacts.without(ask: Ask): LineFacts = when (ask) {
+        Ask.ITEM -> copy(itemCode = null); Ask.COUNT -> copy(quantity = null, unit = null); Ask.KEPT -> copy(keptAs = null); Ask.TEMP -> copy(tempC = null, tempAt = null); Ask.OUT -> copy(minutesOut = null)
+        Ask.MADE -> copy(bakedAt = null); Ask.FILLING -> copy(fillings = null); Ask.FRIDGE -> copy(needsChilling = null); Ask.ALLERGENS -> copy(allergens = null, allergenCheckExhausted = false)
+        Ask.DATE -> if (printedDate?.date == null) this else copy(printedDate = null) // a date nobody could read stays one
+        Ask.WRAPPED -> copy(packaged = null); Ask.TORN -> copy(packagingDamaged = null); Ask.ALONE -> copy(leftUnattended = null); Ask.SERVED -> copy(servedBefore = null); Ask.HOME -> copy(homeMade = null); Ask.SPOILED -> copy(spoilage = null)
+    }
     fun yesNo(food: Food, yes: Boolean): Form = when (at?.ask) {
         Ask.FRIDGE -> answer(food) { it.copy(needsChilling = yes) }; Ask.WRAPPED -> answer(food) { it.copy(packaged = yes) }; Ask.TORN -> answer(food) { it.copy(packagingDamaged = yes) }
         Ask.ALONE -> answer(food) { it.copy(leftUnattended = yes) }; Ask.SERVED -> answer(food) { it.copy(servedBefore = yes) }; Ask.HOME -> answer(food) { it.copy(homeMade = yes) }

@@ -1,5 +1,6 @@
 package app.stillwarm.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -60,6 +61,7 @@ private val secretKeys = KeyboardOptions(keyboardType = KeyboardType.Password, a
     var branch by rememberSaveable { mutableStateOf("") }; var login by rememberSaveable { mutableStateOf("") }; var password by remember { mutableStateOf("") }
     fun enter() { go { signIn(branch, login, password) }; password = "" }
     val lang: @Composable () -> Unit = { QuietButton(if (st.lang == Lang.ar) "English" else "العربية", tag = "lang") { go { setLang(if (st.lang == Lang.ar) Lang.en else Lang.ar) } } }
+    BackHandler(picking && desk.hasServer) { picking = false }
     if (picking) Screen(if (desk.hasServer) ({ picking = false }) else null, w("back"), actions = { lang() }) {
         Crate(); Gap(24); Title(w("samplePick")); Gap(8); Quiet(w("sampleHint")); if (!desk.hasServer) { Gap(8); Small(w("noServer"), align = androidx.compose.ui.text.style.TextAlign.Center) }; Gap(40)
         Notice(st.error, null)
