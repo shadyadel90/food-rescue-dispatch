@@ -41,11 +41,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: English, tests: "testEnglishWalk" }
-          - { name: Arabic, tests: "testArabicWalk" }
-          - { name: every food, tests: "testCookedMealIsMeasured" }
-          - { name: large text and no signal, tests: "testLargestText testOfflineQueue" }
-          - { name: what VoiceOver reads, tests: "testAccessibilityAudit testDarkMode" }
+          - { name: one offer and five roles, tests: "testEnglishWalk testArabicWalk" }
+          - { name: every food and large text, tests: "testCookedMealIsMeasured testLargestText" }
+          - { name: VoiceOver and no signal, tests: "testAccessibilityAudit testDarkMode testOfflineQueue" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -80,3 +78,6 @@ jobs:
         with: { name: "pictures-${{ strategy.job-index }}", path: docs/design/screenshots/iphone, retention-days: 7 }
       - if: failure()
         run: tail -40 api.log; grep -B2 -A12 "error:" xcodebuild.log | head -150
+      - name: Small pictures in the log
+        if: ${{ !cancelled() }}
+        run: cd docs/design/screenshots/iphone 2>/dev/null && for f in *.png; do sips -Z 1311 -s format jpeg -s formatOptions 70 "$f" --out /tmp/p.jpg > /dev/null && echo "PIC $f $(base64 -i /tmp/p.jpg | tr -d '\n')"; done || true

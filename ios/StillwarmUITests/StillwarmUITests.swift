@@ -416,7 +416,8 @@ final class StillwarmUITests: XCTestCase {
     }
     /// The bar at the bottom shows once signed in, and the spinner goes once the lists have come.
     private func loaded(_ app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 40), "\(message): no bar at the bottom", file: file, line: line)
+        if !app.tabBars.firstMatch.waitForExistence(timeout: 40) { shot("failed-loaded") }
+        XCTAssertTrue(app.tabBars.firstMatch.exists, "\(message): no bar at the bottom", file: file, line: line)
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)
     }
     private func type(_ field: XCUIElement, _ text: String) {

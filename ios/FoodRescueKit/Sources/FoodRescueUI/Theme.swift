@@ -5,10 +5,10 @@ import SwiftUI
 import UIKit
 
 /// Look 1, the same as the web app: one calm ground, white cards, one green button. No shadow, no gradient and no border on a control or a card.
-/// A problem has a warm tint and is never red.
+/// A problem has a warm tint and is never red. Quiet text is one step darker than on the web, because Apple's audit asks for more contrast.
 enum Theme {
     static let background = pair(0xF7F6F3, 0x1A1B19), paper = pair(0xFFFFFF, 0x232522), sink = pair(0xEBEAE4, 0x2F322D)
-    static let ink = pair(0x353A36, 0xE8E9E4), soft = pair(0x6C6F69, 0xA9ADA5), line = pair(0xECEBE6, 0x31342F), edge = pair(0xD6D5CD, 0x474B44)
+    static let ink = pair(0x353A36, 0xE8E9E4), soft = pair(0x5F625C, 0xB1B5AD), line = pair(0xECEBE6, 0x31342F), edge = pair(0xD6D5CD, 0x474B44)
     static let accent = pair(0x4E6B5C, 0x9DBFAC), action = pair(0x5A7869, 0x56725F), onAction = pair(0xFFFFFF, 0xFFFFFF)
     static let warm = pair(0x7A6440, 0xDCC79C), warmFill = pair(0xF3EDE0, 0x35301F)
 
@@ -52,7 +52,7 @@ struct MainButton: ButtonStyle {
             .padding(.horizontal, 20).padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: Theme.tall)
             // Greyed out but still readable: white on a faded green was too faint to read.
-            .foregroundStyle(isEnabled ? Theme.onAction : Theme.soft)
+            .foregroundStyle(isEnabled ? Theme.onAction : Theme.ink)
             .background(isEnabled ? Theme.action.opacity(configuration.isPressed ? 0.85 : 1) : Theme.sink, in: .rect(cornerRadius: Theme.corner))
             .contentShape(.rect)
     }

@@ -26,7 +26,7 @@ public struct RootView: View {
 
     /// The two bars are Apple's own, in the colours and letters of the rest: flat, with one thin line.
     private static func paintBars() {
-        let ink = Theme.pairUI(0x353A36, 0xE8E9E4), soft = Theme.pairUI(0x6C6F69, 0xA9ADA5), ground = Theme.pairUI(0xF7F6F3, 0x1A1B19)
+        let ink = Theme.pairUI(0x353A36, 0xE8E9E4), soft = Theme.pairUI(0x5F625C, 0xB1B5AD), ground = Theme.pairUI(0xF7F6F3, 0x1A1B19)
         let top = UINavigationBarAppearance()
         top.configureWithOpaqueBackground()
         top.backgroundColor = ground
