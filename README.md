@@ -10,6 +10,8 @@
 
 *The new iPhone design. It is not in the code yet. Every name and amount is invented. Cooked food is a design idea: today the rules cover dry baked goods only.*
 
+[Watch the design in 24 seconds](docs/showcase/tour.mp4), with quiet music.
+
 > This is a demo on staged data. No food moves, no message is sent, and the bakeries and charities are invented. The policy packs are configurable demo rules, not legal or food-safety advice.
 
 ## The problem
