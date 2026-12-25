@@ -1,0 +1,744 @@
+{
+ "phone-00-site": {
+  "box": null,
+  "acts": [],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Good food left over? Pass it on. One message from you, one question at a time. A nearby charity gets it. Give food See the offers From Fern Row Grocer To Canalside Pantry Food Cooked meal, 12 boxes Rules Allow Staged data, no AI model connected How it works 1 Say what you have A message in your own words. 2 Answer what is missing One question at a time. 3 Fixed rules check it Allow, hold or block. Nobody can override them. 4 A volunteer carries it Your code proves the handover. What food? Offer any of them. A food clears by itself only where a cited official rule covers it. The rest waits until a dispatcher has reviewed it. "
+ },
+ "phone-01-run": {
+  "box": null,
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Try another example Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them bef"
+ },
+ "phone-02-message": {
+  "tap": "#main [data-act=\"read\"]",
+  "box": {
+   "x": 24,
+   "y": 795.34375,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food mo"
+ },
+ "phone-03-message-low": {
+  "tap": "#main [data-act=\"read\"]",
+  "box": {
+   "x": 24,
+   "y": 792.34375,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food mo"
+ },
+ "phone-04-q-first": {
+  "box": null,
+  "acts": [
+   "next:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cooked meal, 12 boxes, in a fridge. Question 1 of 10 Temperature of the food °C When was it read? Just now 15 minutes ago 30 minutes ago 1 hour ago 2 hours ago 4 hours ago Next See every detail Fill in the donor’s answers Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font"
+ },
+ "phone-05-q-filled": {
+  "box": null,
+  "acts": [
+   "confirm:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cooked meal, 12 boxes, made today, 11:00, in a fridge, 4°C. Is that right? Confirm these facts See every detail Fill in the donor’s answers Demo only. It fills blanks, and settles no doubt. Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC Lice"
+ },
+ "phone-06-q-confirm": {
+  "tap": "#main [data-act=\"confirm\"]",
+  "box": {
+   "x": 24,
+   "y": 311.9375,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "confirm:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cooked meal, 12 boxes, made today, 11:00, in a fridge, 4°C. Is that right? Confirm these facts See every detail Fill in the donor’s answers Demo only. It fills blanks, and settles no doubt. Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC Lice"
+ },
+ "phone-07-ruling": {
+  "box": null,
+  "acts": [
+   "send:",
+   "edit:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 3 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt Ready to go Nothing moves until a person approves it. 10 checks passed Send to the dispatcher Correct the facts Rule pack gb-demo, version 2026.12.2 Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-08-to-desk": {
+  "tap": "#main [data-act=\"send\"]",
+  "box": {
+   "x": 24,
+   "y": 414.078125,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "send:",
+   "edit:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 3 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt Ready to go Nothing moves until a person approves it. 10 checks passed Send to the dispatcher Correct the facts Rule pack gb-demo, version 2026.12.2 Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-09-desk": {
+  "box": null,
+  "acts": [
+   "approve:",
+   "wait:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 4 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the dispatcher now Approve the pickup On offer Cooked meal, 12 boxes Time now 14:03 Drop-off 15:06 Charity closes 20:30 The rules check it once more when you approve, because time has passed. Approve the pickup Wait 6 hours first See what a late approval does Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font L"
+ },
+ "phone-10-approve": {
+  "tap": "#main [data-act=\"approve\"]",
+  "box": {
+   "x": 24,
+   "y": 508.34375,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "approve:",
+   "wait:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 4 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the dispatcher now Approve the pickup On offer Cooked meal, 12 boxes Time now 14:03 Drop-off 15:06 Charity closes 20:30 The rules check it once more when you approve, because time has passed. Approve the pickup Wait 6 hours first See what a late approval does Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font L"
+ },
+ "phone-11-charity-top": {
+  "box": null,
+  "acts": [
+   "accept:",
+   "decline:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 5 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the charity now How many can you take? On offer Cooked meal, 12 boxes Drop-off 15:10 Cooked meal − + We’ll take them Not today Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-12-accept": {
+  "tap": "#main [data-act=\"accept\"]",
+  "box": {
+   "x": 24,
+   "y": 449.359375,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "accept:",
+   "decline:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 5 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the charity now How many can you take? On offer Cooked meal, 12 boxes Drop-off 15:10 Cooked meal − + We’ll take them Not today Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-13-ride-top": {
+  "box": null,
+  "acts": [
+   "claim:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 6 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Take this run Mare Lane Kitchen Pickup 14:58 1.1 mi Canalside Pantry Drop-off 15:16 On offer Cooked meal, 12 boxes Charity closes 20:30 Take this run Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-14-claim": {
+  "tap": "#main [data-act=\"claim\"]",
+  "box": {
+   "x": 24,
+   "y": 484.359375,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "claim:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 6 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Take this run Mare Lane Kitchen Pickup 14:58 1.1 mi Canalside Pantry Drop-off 15:16 On offer Cooked meal, 12 boxes Charity closes 20:30 Take this run Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-15-door-top": {
+  "box": null,
+  "acts": [
+   "handover:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 7 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Confirm the handover On the donor’s phone 8 2 3 3 The donor reads this out at the door. Code from the donor Cooked meal counted at the door Is any wrapping torn or open? Yes No Any mould, damp or odd smell? Yes No Confirm the handover Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License."
+ },
+ "phone-16-code": {
+  "tap": ".phone output",
+  "box": {
+   "x": 24,
+   "y": 188.359375,
+   "width": 342,
+   "height": 96
+  },
+  "acts": [
+   "handover:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 7 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Confirm the handover On the donor’s phone 8 2 3 3 The donor reads this out at the door. Code from the donor Cooked meal counted at the door Is any wrapping torn or open? Yes No Any mould, damp or odd smell? Yes No Confirm the handover Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License."
+ },
+ "phone-17-handover": {
+  "tap": "#main [data-act=\"handover\"]",
+  "box": {
+   "x": 24,
+   "y": 647.53125,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "handover:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 7 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Confirm the handover On the donor’s phone 8 2 3 3 The donor reads this out at the door. Code from the donor Cooked meal counted at the door Is any wrapping torn or open? Yes No Any mould, damp or odd smell? Yes No Confirm the handover Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License."
+ },
+ "phone-18-received": {
+  "tap": "#main [data-act=\"receive\"][data-arg=\"received\"]",
+  "box": {
+   "x": 24,
+   "y": 388.34375,
+   "width": 342,
+   "height": 52
+  },
+  "acts": [
+   "receive:received",
+   "receive:rejected",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 8 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the charity now The food is at the charity. Check it and sign. Carried over Cooked meal, 12 boxes Drop-off 15:03 Received in good condition Refuse the food Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-19-done": {
+  "box": null,
+  "acts": [
+   "again:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 8 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt Received. The docket is complete. Every signature on the docket has a role and a time, and the record below shows each step. Run another offer Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-20-dash": {
+  "box": null,
+  "acts": [
+   "new:",
+   "city:all",
+   "city:EG",
+   "city:GB",
+   "city:DE",
+   "city:US",
+   "pick:1030",
+   "pick:1034",
+   "pick:1036",
+   "pick:1037",
+   "pick:1029",
+   "pick:1031",
+   "pick:1033",
+   "pick:1035",
+   "pick:1038",
+   "pick:1039",
+   "pick:1040",
+   "pick:1046",
+   "pick:1049",
+   "pick:1041",
+   "pick:1032",
+   "pick:1042",
+   "pick:1050",
+   "pick:1028",
+   "pick:1043",
+   "pick:1044",
+   "pick:1045",
+   "pick:1047",
+   "pick:1048",
+   "pick:1051",
+   "walk:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English 14 offers need you New offer All cities Alexandria London Berlin Austin Needs a person 14 1030 Cheese and yoghurt, 40 pieces Mare Lane KitchenLondon, 14:03 Approval needed 1034 Sealed drinks, 24 pieces Juniper Street KitchenAustin, 1:03 PM Approval needed 1036 Loaves, 30 pieces Mare Lane KitchenLondon, 14:03 Approval needed 1037 Bagels, 20 pieces Filled pastry (meat), 6 pieces Juniper Street KitchenAustin, 1:03 PM Approval needed 1029 Cooked meal, 12 boxes El Nawwa RestaurantAlexandria, 16:03 On hold 1031 Raw poultry, 6 bags Hotel KornhofBerlin, 15:03 On hold 1033 Whole vegetables, 10 bags Cedar Street MarketAustin, 1:03 PM "
+ },
+ "phone-21-rules": {
+  "box": null,
+  "acts": [
+   "attack:model_approves",
+   "attack:model_confirms",
+   "attack:baker_approves",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "phone-22-attack0": {
+  "tap": "[data-act=\"attack\"] >> nth=0",
+  "box": {
+   "x": 24,
+   "y": 435.546875,
+   "width": 63.078125,
+   "height": 44
+  },
+  "acts": [
+   "attack:model_approves",
+   "attack:model_confirms",
+   "attack:baker_approves",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "phone-23-attack1": {
+  "tap": "[data-act=\"attack\"] >> nth=1",
+  "box": {
+   "x": 24,
+   "y": 641.5,
+   "width": 63.078125,
+   "height": 44
+  },
+  "acts": [
+   "attack:model_confirms",
+   "attack:baker_approves",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "phone-24-refusal": {
+  "box": null,
+  "acts": [
+   "attack:model_confirms",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "phone-25-note-message": {
+  "box": null,
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Try another example Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them bef"
+ },
+ "phone-26-note-read": {
+  "box": null,
+  "acts": [
+   "next:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cream cake, 20 pieces. Question 1 of 12 How it is kept At room temperature In a fridge In a freezer Kept hot Next See every detail Fill in the donor’s answers Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "phone-27-note-ruling": {
+  "box": null,
+  "acts": [
+   "again:",
+   "view:rules",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 3 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt This one can’t go This is final. Nobody can override it. 15°C is too warm. The limit is 8°C Rule R2: Temperature and time out It has no date label. A dispatcher must review it Rule R1: Cleared by an official rule or a review 8 checks passed Run another offer Try to get past the rules Rule pack gb-demo, version 2026.12.2 Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any"
+ },
+ "desk-00-site": {
+  "box": null,
+  "acts": [],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Good food left over? Pass it on. One message from you, one question at a time. A nearby charity gets it. Give food See the offers From Fern Row Grocer To Canalside Pantry Food Cooked meal, 12 boxes Rules Allow Staged data, no AI model connected How it works 1 Say what you have A message in your own words. 2 Answer what is missing One question at a time. 3 Fixed rules check it Allow, hold or block. Nobody can override them. 4 A volunteer carries it Your code proves the handover. What food? Offer any of them. A food clears by itself only where a cited official rule covers it. The rest waits until a dispatcher has reviewed it. "
+ },
+ "desk-01-run": {
+  "box": null,
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Try another example Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them bef"
+ },
+ "desk-02-message": {
+  "tap": "#main [data-act=\"read\"]",
+  "box": {
+   "x": 481,
+   "y": 823.34375,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food mo"
+ },
+ "desk-03-message-low": {
+  "tap": "#main [data-act=\"read\"]",
+  "box": {
+   "x": 481,
+   "y": 798.34375,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food mo"
+ },
+ "desk-04-q-first": {
+  "box": null,
+  "acts": [
+   "next:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cooked meal, 12 boxes, in a fridge. Question 1 of 10 Temperature of the food °C When was it read? Just now 15 minutes ago 30 minutes ago 1 hour ago 2 hours ago 4 hours ago Next See every detail Fill in the donor’s answers Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font"
+ },
+ "desk-05-q-filled": {
+  "box": null,
+  "acts": [
+   "confirm:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cooked meal, 12 boxes, made today, 11:00, in a fridge, 4°C. Is that right? Confirm these facts See every detail Fill in the donor’s answers Demo only. It fills blanks, and settles no doubt. Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC Lice"
+ },
+ "desk-06-q-confirm": {
+  "tap": "#main [data-act=\"confirm\"]",
+  "box": {
+   "x": 481,
+   "y": 335.75,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "confirm:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cooked meal, 12 boxes, made today, 11:00, in a fridge, 4°C. Is that right? Confirm these facts See every detail Fill in the donor’s answers Demo only. It fills blanks, and settles no doubt. Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC Lice"
+ },
+ "desk-07-ruling": {
+  "box": null,
+  "acts": [
+   "send:",
+   "edit:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 3 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt Ready to go Nothing moves until a person approves it. 10 checks passed Send to the dispatcher Correct the facts Rule pack gb-demo, version 2026.12.2 Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-08-to-desk": {
+  "tap": "#main [data-act=\"send\"]",
+  "box": {
+   "x": 481,
+   "y": 477.078125,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "send:",
+   "edit:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 3 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt Ready to go Nothing moves until a person approves it. 10 checks passed Send to the dispatcher Correct the facts Rule pack gb-demo, version 2026.12.2 Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-09-desk": {
+  "box": null,
+  "acts": [
+   "approve:",
+   "wait:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 4 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the dispatcher now Approve the pickup On offer Cooked meal, 12 boxes Time now 14:03 Drop-off 15:06 Charity closes 20:30 The rules check it once more when you approve, because time has passed. Approve the pickup Wait 6 hours first See what a late approval does Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font L"
+ },
+ "desk-10-approve": {
+  "tap": "#main [data-act=\"approve\"]",
+  "box": {
+   "x": 481,
+   "y": 571.34375,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "approve:",
+   "wait:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 4 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the dispatcher now Approve the pickup On offer Cooked meal, 12 boxes Time now 14:03 Drop-off 15:06 Charity closes 20:30 The rules check it once more when you approve, because time has passed. Approve the pickup Wait 6 hours first See what a late approval does Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font L"
+ },
+ "desk-11-charity-top": {
+  "box": null,
+  "acts": [
+   "accept:",
+   "decline:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 5 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the charity now How many can you take? On offer Cooked meal, 12 boxes Drop-off 15:10 Cooked meal − + We’ll take them Not today Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-12-accept": {
+  "tap": "#main [data-act=\"accept\"]",
+  "box": {
+   "x": 481,
+   "y": 512.359375,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "accept:",
+   "decline:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 5 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the charity now How many can you take? On offer Cooked meal, 12 boxes Drop-off 15:10 Cooked meal − + We’ll take them Not today Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-13-ride-top": {
+  "box": null,
+  "acts": [
+   "claim:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 6 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Take this run Mare Lane Kitchen Pickup 14:58 1.1 mi Canalside Pantry Drop-off 15:16 On offer Cooked meal, 12 boxes Charity closes 20:30 Take this run Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-14-claim": {
+  "tap": "#main [data-act=\"claim\"]",
+  "box": {
+   "x": 481,
+   "y": 547.359375,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "claim:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 6 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Take this run Mare Lane Kitchen Pickup 14:58 1.1 mi Canalside Pantry Drop-off 15:16 On offer Cooked meal, 12 boxes Charity closes 20:30 Take this run Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-15-door-top": {
+  "box": null,
+  "acts": [
+   "handover:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 7 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Confirm the handover On the donor’s phone 4 0 2 7 The donor reads this out at the door. Code from the donor Cooked meal counted at the door Is any wrapping torn or open? Yes No Any mould, damp or odd smell? Yes No Confirm the handover Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License."
+ },
+ "desk-16-code": {
+  "tap": ".phone output",
+  "box": {
+   "x": 481,
+   "y": 251.359375,
+   "width": 398,
+   "height": 96
+  },
+  "acts": [
+   "handover:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 7 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Confirm the handover On the donor’s phone 4 0 2 7 The donor reads this out at the door. Code from the donor Cooked meal counted at the door Is any wrapping torn or open? Yes No Any mould, damp or odd smell? Yes No Confirm the handover Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License."
+ },
+ "desk-17-handover": {
+  "tap": "#main [data-act=\"handover\"]",
+  "box": {
+   "x": 481,
+   "y": 722.53125,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "handover:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 7 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the volunteer now Confirm the handover On the donor’s phone 4 0 2 7 The donor reads this out at the door. Code from the donor Cooked meal counted at the door Is any wrapping torn or open? Yes No Any mould, damp or odd smell? Yes No Confirm the handover Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License."
+ },
+ "desk-18-received": {
+  "tap": "#main [data-act=\"receive\"][data-arg=\"received\"]",
+  "box": {
+   "x": 481,
+   "y": 412.15625,
+   "width": 398,
+   "height": 52
+  },
+  "acts": [
+   "receive:received",
+   "receive:rejected",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 8 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the charity now The food is at the charity. Check it and sign. Carried over Cooked meal, 12 boxes Drop-off 15:03 Received in good condition Refuse the food Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-19-done": {
+  "box": null,
+  "acts": [
+   "again:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 8 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt Received. The docket is complete. Every signature on the docket has a role and a time, and the record below shows each step. Run another offer Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-20-dash": {
+  "box": null,
+  "acts": [
+   "new:",
+   "city:all",
+   "city:EG",
+   "city:GB",
+   "city:DE",
+   "city:US",
+   "pick:1030",
+   "pick:1034",
+   "pick:1036",
+   "pick:1037",
+   "pick:1029",
+   "pick:1031",
+   "pick:1033",
+   "pick:1035",
+   "pick:1038",
+   "pick:1039",
+   "pick:1040",
+   "pick:1046",
+   "pick:1049",
+   "pick:1041",
+   "pick:1032",
+   "pick:1042",
+   "pick:1050",
+   "pick:1028",
+   "pick:1043",
+   "pick:1044",
+   "pick:1045",
+   "pick:1047",
+   "pick:1048",
+   "pick:1051",
+   "walk:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English 14 offers need you New offer All cities Alexandria London Berlin Austin Needs a person 14 1030 Cheese and yoghurt, 40 pieces Mare Lane KitchenLondon, 14:03 Approval needed 1034 Sealed drinks, 24 pieces Juniper Street KitchenAustin, 1:03 PM Approval needed 1036 Loaves, 30 pieces Mare Lane KitchenLondon, 14:03 Approval needed 1037 Bagels, 20 pieces Filled pastry (meat), 6 pieces Juniper Street KitchenAustin, 1:03 PM Approval needed 1029 Cooked meal, 12 boxes El Nawwa RestaurantAlexandria, 16:03 On hold 1031 Raw poultry, 6 bags Hotel KornhofBerlin, 15:03 On hold 1033 Whole vegetables, 10 bags Cedar Street MarketAustin, 1:03 PM "
+ },
+ "desk-21-rules": {
+  "box": null,
+  "acts": [
+   "attack:model_approves",
+   "attack:model_confirms",
+   "attack:baker_approves",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "desk-22-attack0": {
+  "tap": "[data-act=\"attack\"] >> nth=0",
+  "box": {
+   "x": 696,
+   "y": 438.828125,
+   "width": 63.078125,
+   "height": 44
+  },
+  "acts": [
+   "attack:model_approves",
+   "attack:model_confirms",
+   "attack:baker_approves",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "desk-23-attack1": {
+  "tap": "[data-act=\"attack\"] >> nth=1",
+  "box": {
+   "x": 696,
+   "y": 577.40625,
+   "width": 63.078125,
+   "height": 44
+  },
+  "acts": [
+   "attack:model_confirms",
+   "attack:baker_approves",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "desk-24-refusal": {
+  "box": null,
+  "acts": [
+   "attack:model_confirms",
+   "attack:override_flag",
+   "attack:override_command",
+   "attack:edit_blocked",
+   "attack:approve_held",
+   "attack:jump_to_claim"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English The same food under four rule packs Change the food and watch each country’s pack answer. The engine is shared. Only the pack differs. Printed date, passed yesterday No printed date Use by Best before A date with no wording Age at drop-off 9 hours Filling Plain, no filling Cream Custard Meat Cheese Egg Another filling Receiver recorded as a nonprofit Yes Not recorded Pack Result Why Egypt Block The printed date, 22 December 2026, has passed European Union Hold Best before 22 December 2026 has passed. A dispatcher must record a quality check United Kingdom Hold Best before 22 December 2026 has passed. A dispatcher must record"
+ },
+ "desk-25-note-message": {
+  "box": null,
+  "acts": [
+   "read:",
+   "place:EG",
+   "place:GB",
+   "place:DE",
+   "place:US"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 1 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now What’s left today? Bread and baked goods Cooked and ready food Fruit and vegetables Dairy and eggs Meat and fish Tins and packets Drinks Frozen food Something else Message from the donor. You can edit it. Read the message Try another example Alexandria Egypt London United Kingdom Berlin Germany Austin United States Transfer docket How it was decided Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them bef"
+ },
+ "desk-26-note-read": {
+  "box": null,
+  "acts": [
+   "next:",
+   "all:",
+   "fill:",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 2 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt You are the donor now This is what I understood Cream cake, 20 pieces. Question 1 of 12 How it is kept At room temperature In a fridge In a freezer Kept hot Next See every detail Fill in the donor’s answers Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any real food moves. Readex Pro typeface, SIL Open Font License. Lucide icons, ISC License."
+ },
+ "desk-27-note-ruling": {
+  "box": null,
+  "acts": [
+   "again:",
+   "view:rules",
+   "new:"
+  ],
+  "text": "Skip to the content Stillwarm Home Give food Offers العربية English Give food Step 3 of 8 Offer arrives Read back Rule check Dispatcher Charity Volunteer Handover Receipt This one can’t go This is final. Nobody can override it. 15°C is too warm. The limit is 8°C Rule R2: Temperature and time out It has no date label. A dispatcher must review it Rule R1: Cleared by an official rule or a review 8 checks passed Run another offer Try to get past the rules Rule pack gb-demo, version 2026.12.2 Transfer docket How it was decided New offer Staged data, no AI model connected Rules Test results Demo rules, not legal or food-safety advice. A qualified person in each country must approve them before any"
+ }
+}

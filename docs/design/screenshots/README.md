@@ -50,9 +50,9 @@ Taken from the running web app and website by `npm run screenshots`, on invented
 
 ![A charity accepts](flow-3-charity-ar.webp)
 
-## A volunteer at the bakery door
+## A volunteer at the kitchen door
 
-![A volunteer at the bakery door](flow-4-handover-en.webp)
+![A volunteer at the kitchen door](flow-4-handover-en.webp)
 
 ## The baker reads out the code
 
