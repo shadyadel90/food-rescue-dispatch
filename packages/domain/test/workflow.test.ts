@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCommand, createOffer, dueNext, factsDelta, type Actor, type Offer, type Command, type CommandContext } from '../src/index.ts';
+import { applyCommand, createOffer, dueNext, factsDelta, isMine, type Actor, type Offer, type Command, type CommandContext } from '../src/index.ts';
 import { goodLine } from './fixtures.ts';
 
 const donor: Actor = { kind: 'human', userId: 'u-donor', role: 'donor' };
@@ -109,7 +109,28 @@ test('a run nobody picks up goes back to the list, and the old code stops workin
   fail(o, { type: 'releaseClaim' }, system, 'not_due', ctx(at('15:29'))); const back = must(o, { type: 'releaseClaim' }, system, ctx(at('15:30')));
   assert.equal(back.status, 'ACCEPTED'); assert.equal(back.handover, null); assert.equal(dueNext(back)!.command, 'expire');
   assert.equal(dueNext({ ...o, pickupWindowEnd: at('15:00') })!.command, 'expire');
-  const done = must(o, { type: 'handover', code: '4271', counts: { l1: 38 }, spoilage: [], packagingDamaged: false }, volunteer); assert.equal(dueNext(done), null);
+  const done = must(o, { type: 'handover', code: '4271', counts: { l1: 38 }, spoilage: [], packagingDamaged: false }, volunteer); assert.deepEqual(dueNext(done), { at: at('16:00'), command: 'flagReceipt' });
+});
+const pickedUp = () => must(claimed(), { type: 'handover', code: '4271', counts: { l1: 38 }, spoilage: [], packagingDamaged: false }, volunteer);
+test('a run that nobody signs for comes back to the dispatcher, who can end it with a reason', () => {
+  const o = pickedUp(), close = { type: 'closeUnconfirmed', reason: 'no_answer' } as Command;
+  assert.equal(isMine(o, 'dispatcher', 'u-disp'), false);
+  fail(o, { type: 'flagReceipt' }, system, 'not_due', ctx(at('15:59'))); fail(o, close, dispatcher, 'not_due', ctx(at('15:59')));
+  const late = must(o, { type: 'flagReceipt' }, system, ctx(at('16:00')));
+  assert.equal(late.status, 'PICKED_UP'); assert.equal(isMine(late, 'dispatcher', 'u-disp'), true); assert.equal(isMine(late, 'charity', 'u-char'), true); assert.equal(dueNext(late), null, 'one notice, not one every half minute');
+  assert.equal(must(late, { type: 'receive', result: 'received' }, charity, ctx(at('18:00'))).status, 'RECEIVED', 'the charity can still sign');
+  for (const x of [donor, volunteer, charity, system]) fail(late, close, x, 'role_not_permitted', ctx(at('16:10')));
+  fail(late, close, model, 'model_not_permitted', ctx(at('16:10'))); fail(late, { type: 'closeUnconfirmed' } as unknown as Command, dispatcher, 'finding_required', ctx(at('16:10')));
+  const over = must(late, close, dispatcher, ctx(at('16:10')));
+  assert.equal(over.status, 'CANCELLED'); assert.equal(over.receipt, null, 'nobody confirmed a receipt'); assert.deepEqual(over.closure, { userId: 'u-disp', at: at('16:10'), reason: 'no_answer' });
+  assert.equal(over.events.at(-1)!.type, 'closed_without_receipt'); fail(over, { type: 'receive', result: 'received' }, charity, 'wrong_status');
+  assert.equal(must(o, close, dispatcher, ctx(at('16:10'))).status, 'CANCELLED', 'the timer does not have to have run');
+  fail(claimed(), close, dispatcher, 'wrong_status', ctx(at('18:00')));
+});
+test('a version that already has a stored result is never used again', () => {
+  const o = must(fresh(), { type: 'confirmFacts', lines: [goodLine()] }, donor, { ...ctx(), savedVersion: 3 }); assert.equal(o.factsVersion, 4);
+  const next = must(o, { type: 'approve' }, dispatcher, { ...ctx(), savedVersion: 4 }); assert.equal(next.factsVersion, 5); assert.equal(next.approval!.factsVersion, 5);
+  assert.equal(must(fresh(), { type: 'confirmFacts', lines: [goodLine()] }, donor).factsVersion, 1);
 });
 test('the second volunteer is told that the run is taken', () => { fail(claimed(), { type: 'claim', codeHash: 'h2' }, { ...volunteer, userId: 'u-vol-2' } as Actor, 'already_claimed'); });
 test('whoever stated the facts cannot approve them', () => {

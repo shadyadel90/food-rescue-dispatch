@@ -42,6 +42,14 @@ test('a status cannot change without an event, and an event cannot name another 
   await assert.rejects(withScope(db.app, s, (c) => c.query("UPDATE offers SET status='CANCELLED' WHERE id=$1", [id])), /without an event/);
   await assert.rejects(withScope(db.app, s, (c) => c.query("INSERT INTO offer_events VALUES ($1,1,$2,$3,$4,now(),'dispatch_approved','CAPTURED','CAPTURED','human',$5,'HUMAN','{}')", [id, s.tenantId, s.regionId, s.countryCode, { kind: 'human', role: 'dispatcher', userId: a.donorPerson }])), /signed in/);
 });
+test('a run without a receipt ends only with a reason and a dispatcher', async () => {
+  const id = await reviewed(); await approve(db, a.scope, id, 1, a.dispatcher);
+  for (const s of ['OFFERED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP']) await setFacts(db, a.scope, id, s, 1, [LINE]);
+  const end = (closure: object | null, s = a.scope) => setFacts(db, s, id, 'CANCELLED', 1, [LINE], { closure });
+  await assert.rejects(end(null), /ends with a reason/); await assert.rejects(end({ userId: a.dispatcher, reason: 'whatever' }), /ends with a reason/);
+  await assert.rejects(end({ userId: a.donorPerson, reason: 'no_answer' }), /only a dispatcher/); await assert.rejects(end({ userId: a.donorPerson, reason: 'no_answer' }, { ...a.scope, userId: a.donorPerson }), /only a dispatcher/);
+  await end({ userId: a.dispatcher, reason: 'no_answer' });
+});
 test('the timer sees when an offer is due, and nothing in it', async () => {
   const id = await newOffer(db, a.scope), closed = await newOffer(db, a.scope); await db.owner.query('UPDATE offers SET due_at = now() WHERE id = $1', [id]);
   const seen = (await db.timer.query('SELECT id FROM offers')).rows.map((r) => r.id); assert.ok(seen.includes(id)); assert.ok(!seen.includes(closed));

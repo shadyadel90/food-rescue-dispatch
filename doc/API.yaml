@@ -380,11 +380,15 @@ components:
       properties:
         type:
           type: string
-          enum: [confirmFacts, resolveWarning, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, receive]
+          enum: [confirmFacts, resolveWarning, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, receive, closeUnconfirmed]
         seen:
           type: integer
           minimum: 0
           description: Required for confirmFacts, resolveWarning and approve
+        reason:
+          type: string
+          enum: [no_answer, not_delivered, other]
+          description: Required for closeUnconfirmed
     PersonInput:
       type: object
       additionalProperties: false

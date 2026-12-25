@@ -154,12 +154,14 @@ export class OfferService {
   }
   async #context(c: Client, o: Offer): Promise<CommandContext> {
     const site = await this.#site(c, o), now = this.#iso();
+    // A rule result is stored in a transaction of its own. If the save after it broke, its version is taken although the offer never reached it.
+    const savedVersion = (await c.query<{ v: number }>('SELECT coalesce(max(facts_version), 0)::int AS v FROM rule_results WHERE offer_id = $1', [o.id])).rows[0]!.v;
     // After approval the plan stays what the dispatcher saw. A pickup already under way is measured from now.
     const plan = planRun(now, site.donor, site.receiver);
     const pickupAt = o.status === 'CLAIMED' ? now : plan.pickupAt;
     const dropoffAt = new Date(Date.parse(pickupAt) + (Date.parse(plan.dropoffAt) - Date.parse(plan.pickupAt))).toISOString();
     const [h, m] = (site.receiver.closes ?? '').split(':').map(Number);
-    return { now, plan: { pickupAt, dropoffAt, receiverClosesAt: site.receiver.closes === null ? null : zonedToUtc(localParts(now, o.timeZone).date, h!, m!, o.timeZone) }, receiver: { id: site.receiver.id, nonprofit: site.receiver.nonprofit }, verifyCode: (code, hash) => this.#codes.verify(o.id, code, hash) };
+    return { now, savedVersion, plan: { pickupAt, dropoffAt, receiverClosesAt: site.receiver.closes === null ? null : zonedToUtc(localParts(now, o.timeZone).date, h!, m!, o.timeZone) }, receiver: { id: site.receiver.id, nonprofit: site.receiver.nonprofit }, verifyCode: (code, hash) => this.#codes.verify(o.id, code, hash) };
   }
   /** One bakery and one charity for each branch. An offer names its own, because someone who works above the branches sees several. */
   async #site(c: Client, o?: Offer): Promise<Site> {

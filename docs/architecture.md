@@ -42,9 +42,10 @@ stateDiagram-v2
   CLAIMED --> PICKED_UP: right code, food looks fine
   PICKED_UP --> RECEIVED
   PICKED_UP --> REJECTED
+  PICKED_UP --> CANCELLED: nobody signed, dispatcher gives a reason
 ```
 
-This is the main path. Every status up to `CLAIMED` can also fall back to Hold or Block when a new fact arrives, and can expire or be cancelled. The full list is in `003_safety_locks.sql`.
+This is the main path. Every status up to `CLAIMED` can also fall back to Hold or Block when a new fact arrives, and can expire or be cancelled. The full list is in `003_safety_locks.sql` and `014_late_receipts.sql`.
 
 ## Inside the gateway
 

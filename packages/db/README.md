@@ -17,6 +17,8 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `011_admin.sql` | What an admin may add and change, sessions that end with a change, and the trail of admin changes |
 | `012_query_speed.sql` | Columns and indexes for the lists and totals, [measured](../../docs/query-speed.md) |
 | `013_third_review.sql` | Admin audit covers every field a change can touch. A failed reading stays in the lists |
+| `014_late_receipts.sql` | A run that nobody signed for can end, with a reason and by a dispatcher |
+| `015_all_food.sql` | Each kind of food has its own facts that an Allow needs |
 
 | Login | May write |
 |---|---|

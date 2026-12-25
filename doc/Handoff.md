@@ -6,7 +6,7 @@ Date: 25 December 2026.
 
 | Ref | What |
 |---|---|
-| `main` | `10bf6ea` Merge pull request #41, the README as a case study |
+| `main` | `64f6283` Free offers stuck after a broken save (#42) |
 | Open PR [#38](https://github.com/shadyadel90/food-rescue-dispatch/pull/38) | Demo preview `build` script. Branch `cursor/stillwarm-demo-preview-4f25` |
 | This branch | `design/simplify`: all kinds of food, the name Bilhana and the calm look |
 
@@ -20,7 +20,7 @@ These files follow the component mapping of the AKF pack that was already here. 
 |---|---|
 | [BRD.md](./BRD.md) | Business requirements |
 | [SAD.md](./SAD.md) | Architecture, ADR links, residency blueprint |
-| [SCHEMA.sql](./SCHEMA.sql) | Read-only snapshot of migrations 001 to 014 |
+| [SCHEMA.sql](./SCHEMA.sql) | Read-only snapshot of migrations 001 to 015 |
 | [API.yaml](./API.yaml) | OpenAPI 3.1 for actual `/v1` routes |
 | [design_system.md](./design_system.md) | Tokens, the calm look, RTL `<bdi>` |
 | [user_journeys.md](./user_journeys.md) | Role journeys to API |
