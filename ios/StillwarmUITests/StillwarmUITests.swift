@@ -386,10 +386,10 @@ final class StillwarmUITests: XCTestCase {
     private var failures = 0
     /// The first two failures of a test leave a picture of the screen they happened on.
     nonisolated override func record(_ issue: XCTIssue) {
-        MainActor.assumeIsolated {
+        if Thread.isMainThread { MainActor.assumeIsolated {
             failures += 1
             if failures <= 2 { shot("failed-\(name.split(separator: " ").last.map { String($0.dropLast()) } ?? "test")-\(failures)") }
-        }
+        } }
         super.record(issue)
     }
     /// The mean brightness of the whole screen.
