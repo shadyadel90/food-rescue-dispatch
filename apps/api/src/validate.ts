@@ -1,5 +1,5 @@
 import { validate, type JsonSchema } from '@frd/ai';
-import { ALLERGENS, CLOSE_REASONS, FILLINGS, ITEM_CODES, SPOILAGE, UNITS, type Command, type LineFacts, type PhotoObservation, type Role } from '@frd/domain';
+import { ALLERGENS, CLOSE_REASONS, FILLINGS, ITEM_CODES, KEPT_AS, SPOILAGE, UNITS, type Command, type LineFacts, type PhotoObservation, type Role } from '@frd/domain';
 
 const obj = (properties: Record<string, JsonSchema>, optional: string[] = []): JsonSchema => ({ type: 'object', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
 const nul = (s: JsonSchema): JsonSchema => ({ anyOf: [s, { type: 'null' }] });
@@ -13,7 +13,9 @@ const LINE = obj({
   printedDate: nul({ anyOf: [obj({ kind: pick(['use_by', 'best_before', 'unspecified']), date: text(10) }), obj({ kind: pick(['unreadable']), date: { type: 'null' } })] }),
   allergens: nul(list(ALLERGENS)), allergenCheckExhausted: bool, packaged: nul(bool), packagingDamaged: nul(bool), leftUnattended: nul(bool), servedBefore: nul(bool), homeMade: nul(bool), spoilage: nul(list(SPOILAGE)),
   qualityInspection: nul(obj({ ok: bool })),
-});
+  // An app that has not learned these yet leaves them out, and the rules then hold the food that needs them.
+  keptAs: nul(pick(KEPT_AS)), tempC: nul({ type: 'number', minimum: -60, maximum: 150 }), tempAt: nul(text(40)), minutesOut: nul({ type: 'integer', minimum: 0, maximum: 100_000 }), review: nul(obj({ ok: bool, by: text(80), at: text(40) }, ['by', 'at'])),
+}, ['keptAs', 'tempC', 'tempAt', 'minutesOut', 'review']);
 /** Every command a person may send. Unknown types and unknown fields are refused, so there is no place for an "override". */
 const COMMANDS: Partial<Record<Command['type'], JsonSchema>> = {
   confirmFacts: obj({ type: text(20), lines: { type: 'array', items: LINE, maxItems: 8 } }),
@@ -43,11 +45,13 @@ export function parseCommand(b: unknown, by: { userId: string; role: string; at:
   // The two maps have free keys, which the small validator does not describe, so they are checked on their own.
   if (validate({ ...plain, ...(plain['quantities'] ? { quantities: {} } : {}), ...(plain['counts'] ? { counts: {} } : {}) }, schema).length > 0 || !counts(plain['quantities']) || !counts(plain['counts'])) return null;
   if (type === 'confirmFacts') {
-    const lines = plain['lines'] as (LineFacts & { qualityInspection: { ok: boolean } | null })[];
-    const ok = lines.length > 0 && new Set(lines.map((l) => l.lineId)).size === lines.length && lines.every((l) => /^l\d{1,2}$/.test(l.lineId) && (l.bakedAt === null || isInstant(l.bakedAt)) && (!l.printedDate?.date || isDate(l.printedDate.date)));
+    const lines = plain['lines'] as (LineFacts & { qualityInspection: { ok: boolean } | null; review?: { ok: boolean; by?: string } | null })[];
+    const ok = lines.length > 0 && new Set(lines.map((l) => l.lineId)).size === lines.length && lines.every((l) => /^l\d{1,2}$/.test(l.lineId) && (l.bakedAt === null || isInstant(l.bakedAt)) && (!l.tempAt || isInstant(l.tempAt)) && (!l.printedDate?.date || isDate(l.printedDate.date)));
     if (!ok) return null;
-    // Only a dispatcher's quality check counts, and the server signs it, not the request.
-    return { type, lines: lines.map((l) => ({ ...l, qualityInspection: l.qualityInspection && by.role === 'dispatcher' ? { by: by.userId, at: by.at, ok: l.qualityInspection.ok } : null })) };
+    // Only a dispatcher's quality check or review counts, and the server signs it, not the request.
+    // A review that comes back with a name on it is an old one. The facts are being stated again, so somebody has to look again.
+    const signed = (x: { ok: boolean; by?: string } | null | undefined) => (x && !x.by && by.role === 'dispatcher' ? { by: by.userId, at: by.at, ok: x.ok } : null);
+    return { type, lines: lines.map((l) => ({ ...l, qualityInspection: signed(l.qualityInspection), review: signed(l.review) })) };
   }
   if (type === 'claim' || type === 'reissueCode') return { type, codeHash: '' };
   return plain as unknown as Command;

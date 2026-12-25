@@ -15,7 +15,11 @@ const TENS_EN: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fif
 const ITEMS: [RegExp, ItemCode, Filling[]?][] = [
   [/جاتوه|تورته|cream cakes?|gateaux?|eclairs?|اكلير/, 'cream_cake', ['cream']], [/ميل ?فاي|mille[- ]?feuilles?|cream (?:puffs?|slices?)/, 'cream_cake', ['cream']],
   [/sausage rolls?/, 'filled_pastry', ['meat']], [/quiches?/, 'filled_pastry', ['egg']], [/custard (?:tarts?|doughnuts?|donuts?)/, 'filled_pastry', ['custard']],
-  [/(?:hot )?meals?|curry|lasagn[ae]|كشري|وجبات|محشي/, 'cooked_meal'],
+  [/frozen \w+|مجمد\S*/, 'frozen_food'], [/sandwich(?:es)?|سندوتش\S*|ساندوتش\S*/, 'sandwich'], [/(?:fruit |green )?salads?|سلطه|سلطات/, 'cut_produce'],
+  [/(?:hot )?meals?|curry|lasagn[ae]|soup|كشري|وجبات|محشي|شوربه/, 'cooked_meal'],
+  [/apples?|bananas?|oranges?|fruits?|تفاح|موز|برتقان|برتقال|فاكهه/, 'fruit'], [/tomato(?:es)?|potato(?:es)?|carrots?|cucumbers?|vegetables?|طماطم|بطاطس|خيار|خضار/, 'vegetables'],
+  [/yogh?urts?|زبادي/, 'dairy'], [/raw chicken|فراخ نيه/, 'raw_poultry'], [/minced (?:beef|meat)|ground beef|لحمه مفرومه/, 'minced_meat'], [/raw fish|سمك ني/, 'raw_fish'], [/raw (?:beef|lamb|meat)|لحمه نيه/, 'raw_meat'],
+  [/tins? of \w+|canned \w+|معلبات/, 'packaged_food'], [/juices?|soft drinks?|عصير|عصاير/, 'drinks'],
   [/فينو/, 'fino_roll'], [/عيش بلدي|baladi(?: bread)?|flatbreads?|pit(?:t)?as?/, 'flatbread'], [/كرواسون|croissants?/, 'plain_croissant'],
   [/باتيه|savou?ry pastr(?:y|ies)/, 'plain_pate'], [/كحك|بسكوت|بسكويت|biscuits?|cookies/, 'biscuit'], [/bagels?|بيجل/, 'bagel'], [/scones?/, 'scone'],
   [/sourdough(?: loaves| loaf)?|loaves|loaf|توست/, 'loaf'], [/(?:bread |dinner )?rolls?|buns?/, 'bread_roll'],

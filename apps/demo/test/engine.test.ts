@@ -13,7 +13,7 @@ for (const place of Object.keys(PLACES) as PlaceKey[]) test(`${place}: the first
   assert.ok(r.handover(r.code!, { l1: 12 }, [], false).ok); assert.ok(r.act({ type: 'receive', result: 'received' }, 'charity').ok); assert.equal(r.offer!.status, 'RECEIVED');
 });
 const want: [PlaceKey, string, string][] = [
-  ['EG', 'conflict', 'ON_HOLD'], ['EG', 'expired', 'BLOCKED'], ['EG', 'mixed', 'IN_REVIEW'], ['EG', 'note', 'BLOCKED'], ['EG', 'mould', 'ON_HOLD'],
+  ['EG', 'conflict', 'ON_HOLD'], ['EG', 'expired', 'BLOCKED'], ['EG', 'mixed', 'ON_HOLD'], ['EG', 'note', 'ON_HOLD'], ['EG', 'mould', 'ON_HOLD'],
   ['GB', 'best_before', 'ON_HOLD'], ['GB', 'fridge', 'BLOCKED'], ['GB', 'conflict', 'ON_HOLD'], ['GB', 'note', 'BLOCKED'],
   ['DE', 'best_before', 'ON_HOLD'], ['DE', 'expired', 'BLOCKED'], ['DE', 'conflict', 'ON_HOLD'],
   ['US', 'mixed', 'IN_REVIEW'], ['US', 'expired', 'BLOCKED'], ['US', 'note', 'BLOCKED'], ['US', 'correction', 'IN_REVIEW'], ['US', 'unreadable', 'ON_HOLD'],

@@ -9,7 +9,7 @@ struct FactsForm: View {
     let title: String?
     let isLabelUnread: Bool
 
-    static let items = ["fino_roll", "flatbread", "loaf", "bread_roll", "bagel", "plain_croissant", "biscuit", "plain_pate", "scone", "cream_cake", "filled_pastry", "cooked_meal", "other"]
+    static let items = ["fino_roll", "flatbread", "loaf", "bread_roll", "bagel", "plain_croissant", "biscuit", "plain_pate", "scone", "cream_cake", "filled_pastry", "cooked_meal", "sandwich", "cut_produce", "fruit", "vegetables", "milk", "dairy", "eggs", "raw_meat", "raw_poultry", "minced_meat", "raw_fish", "packaged_food", "drinks", "frozen_food", "other"]
     static let units = ["piece", "box", "bag", "tray", "kg"]
     static let fillings = ["cream", "custard", "meat", "cheese", "egg", "other"]
     static let allergens = ["gluten_wheat", "milk", "egg", "sesame", "nuts", "peanut", "soy", "fish", "crustaceans", "molluscs", "celery", "mustard", "lupin", "sulphites"]

@@ -1,6 +1,6 @@
 import type { ExtractionInput, Prompt } from './types.ts';
 
-export const PROMPT_VERSION = 'offer-extract-1';
+export const PROMPT_VERSION = 'offer-extract-2';
 const SYSTEM = `You read messy food donation offers in Egyptian Arabic, English or a mix, and report what they say as JSON.
 
 You only observe. People confirm the facts, and separate code decides whether food may move. You have no part in that decision.

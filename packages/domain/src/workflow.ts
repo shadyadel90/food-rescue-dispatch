@@ -1,5 +1,5 @@
 import { packForCountry } from './packs/index.ts';
-import { evaluateRules, type RuleReport } from './rules.ts';
+import { evaluateRules, kindOf, type RuleReport } from './rules.ts';
 import type { Actor, LineFacts, Role, Spoilage, Warning, WarningCode } from './types.ts';
 
 export const STATUSES = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'BLOCKED', 'IN_REVIEW', 'OFFERED', 'DECLINED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'] as const;
@@ -292,7 +292,7 @@ function runRules(o: Offer, ctx: CommandContext): void {
   o.factsVersion = Math.max(o.factsVersion, ctx.savedVersion ?? 0) + 1; // a version that has a stored result is never used for other facts
   o.approval = null;
   o.ruleReport = evaluateRules(o.lines, packForCountry(o.countryCode), {
-    now: ctx.now, timeZone: o.timeZone, pickupAt: ctx.plan.pickupAt, dropoffAt: ctx.plan.dropoffAt, receiverClosesAt: ctx.plan.receiverClosesAt,
+    now: ctx.now, capturedAt: o.capturedAt, timeZone: o.timeZone, pickupAt: ctx.plan.pickupAt, dropoffAt: ctx.plan.dropoffAt, receiverClosesAt: ctx.plan.receiverClosesAt,
     pickupWindowEnd: o.pickupWindowEnd, openWarnings: o.warnings.filter((w) => w.resolvedBy === null), receiver: ctx.receiver, confirmedByHuman: o.confirmedBy !== null,
   });
   o.status = o.ruleReport.decision === 'ALLOW' ? 'IN_REVIEW' : o.ruleReport.decision === 'HOLD' ? 'ON_HOLD' : 'BLOCKED';
@@ -325,8 +325,10 @@ function softened(draft: LineFacts | undefined, l: LineFacts | null, country: st
   if (!draft) return null;
   const pack = packForCountry(country);
   if (draft.printedDate?.date && (l?.printedDate?.date !== draft.printedDate.date || l.printedDate.kind !== draft.printedDate.kind)) return 'printedDate';
-  if ((draft.fillings ?? []).some((f) => pack.blockedFillings.includes(f) && !(l?.fillings ?? []).includes(f))) return 'fillings';
-  if (draft.itemCode !== null && !pack.allowedItems.includes(draft.itemCode) && l?.itemCode !== draft.itemCode) return 'itemCode';
+  if ((draft.fillings ?? []).some((f) => pack.riskyFillings.includes(f) && !(l?.fillings ?? []).includes(f))) return 'fillings';
+  if (draft.needsChilling === true && l?.needsChilling !== true && l?.keptAs !== 'chilled' && l?.keptAs !== 'frozen') return 'needsChilling';
+  const was = kindOf(draft, pack);
+  if (was !== null && was !== 'dry_bakery' && l?.itemCode !== draft.itemCode) return 'itemCode';
   return null;
 }
 /** One label was read and another was not. A date after the one that was read has to be looked at by a dispatcher. */

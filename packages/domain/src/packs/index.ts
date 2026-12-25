@@ -13,4 +13,4 @@ export function packForCountry(country: string): PolicyPack {
   if (!pack) throw new Error(`No policy pack for country "${country}"`);
   return pack;
 }
-export type { PolicyPack, PackSource } from './types.ts';
+export type { FoodRule, PolicyPack, PackSource, ReviewReason } from './types.ts';

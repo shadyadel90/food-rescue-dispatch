@@ -1,6 +1,6 @@
 # Business requirements — Stillwarm
 
-Stillwarm moves surplus plain baked goods from a bakery to a charity. A baker writes in everyday Arabic or English. A reader drafts facts. A person confirms them. Fixed rules answer Allow, Hold or Block. A dispatcher approves, a charity accepts, and a volunteer carries the food against a four-digit code.
+Stillwarm moves surplus food from a bakery, shop or kitchen to a charity. A baker writes in everyday Arabic or English. A reader drafts facts. A person confirms them. Fixed rules answer Allow, Hold or Block. A dispatcher approves, a charity accepts, and a volunteer carries the food against a four-digit code.
 
 This file is the AKF business view. The running product notes stay in [README.md](../README.md) and [docs/architecture.md](../docs/architecture.md). **This is a demo on invented data. No food moves. Packs are not legal or food-safety advice.**
 
@@ -35,7 +35,7 @@ Bakeries close with unsold bread. Charities need food that is still safe to hand
 
 ## Out of scope
 
-Payments, a public listing of offers, food that needs chilling, filled goods, and any override of a rule. Live speech, live photos, live message providers, and a live model run.
+Payments, a public listing of offers, a second temperature reading at the pickup, and any override of a rule. Live speech, live photos, live message providers, and a live model run.
 
 ## Regulatory stance
 

@@ -7,9 +7,23 @@ export type Actor =
 
 export const ITEM_CODES = [
   'fino_roll', 'flatbread', 'loaf', 'bread_roll', 'bagel', 'plain_croissant', 'biscuit', 'plain_pate', 'scone',
-  'cream_cake', 'filled_pastry', 'cooked_meal', 'other',
+  'cream_cake', 'filled_pastry', 'cooked_meal', 'sandwich', 'cut_produce', 'fruit', 'vegetables', 'milk', 'dairy', 'eggs',
+  'raw_meat', 'raw_poultry', 'minced_meat', 'raw_fish', 'packaged_food', 'drinks', 'frozen_food', 'other',
 ] as const;
 export type ItemCode = (typeof ITEM_CODES)[number];
+
+export const FOOD_KINDS = ['dry_bakery', 'prepared', 'produce', 'dairy_eggs', 'meat_fish', 'packaged', 'drinks', 'frozen', 'other'] as const;
+export type FoodKind = (typeof FOOD_KINDS)[number];
+export const KIND_OF: Readonly<Record<ItemCode, FoodKind>> = {
+  fino_roll: 'dry_bakery', flatbread: 'dry_bakery', loaf: 'dry_bakery', bread_roll: 'dry_bakery', bagel: 'dry_bakery', plain_croissant: 'dry_bakery', biscuit: 'dry_bakery', plain_pate: 'dry_bakery', scone: 'dry_bakery',
+  cream_cake: 'prepared', filled_pastry: 'prepared', cooked_meal: 'prepared', sandwich: 'prepared', cut_produce: 'prepared',
+  fruit: 'produce', vegetables: 'produce', milk: 'dairy_eggs', dairy: 'dairy_eggs', eggs: 'dairy_eggs',
+  raw_meat: 'meat_fish', raw_poultry: 'meat_fish', minced_meat: 'meat_fish', raw_fish: 'meat_fish',
+  packaged_food: 'packaged', drinks: 'drinks', frozen_food: 'frozen', other: 'other',
+};
+/** How the donor has kept the food until now. */
+export const KEPT_AS = ['room', 'chilled', 'frozen', 'hot'] as const;
+export type KeptAs = (typeof KEPT_AS)[number];
 
 export const UNITS = ['piece', 'box', 'bag', 'tray', 'kg'] as const;
 export type Unit = (typeof UNITS)[number];
@@ -37,7 +51,17 @@ export interface LineFacts {
   /** An empty list means a person said it is plain. */
   fillings: Filling[] | null;
   needsChilling: boolean | null;
+  /** When it was baked, cooked or made. */
   bakedAt: string | null;
+  /** The next four are only asked for food that has to stay cold, frozen or hot. A person measures them. No reader ever fills in a temperature. */
+  keptAs?: KeptAs | null;
+  /** Of the food, in degrees Celsius. */
+  tempC?: number | null;
+  tempAt?: string | null;
+  /** Minutes out of the fridge, the freezer or the hot cupboard so far. Zero means never. */
+  minutesOut?: number | null;
+  /** A dispatcher's look at food that no official rule clears. It settles that question only, never a limit or a missing fact. */
+  review?: { by: string; at: string; ok: boolean } | null;
   /** `null` means there is no printed date on the item. */
   printedDate: PrintedDate | null;
   allergens: Allergen[] | null;
