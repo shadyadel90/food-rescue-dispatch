@@ -185,12 +185,12 @@ test('each request leaves one line with its trace id, and nothing a person typed
   lines.length = 0; const trace = 'c'.repeat(32), t = await as('EG', 'donor');
   const r = await fetch(`${base}/v1/offers`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${t}`, traceparent: `00-${trace}-${'d'.repeat(16)}-01` }, body: JSON.stringify({ clientKey: randomUUID(), message: `${T1} call 01001234567`, photos: [] }) });
   assert.equal(r.headers.get('x-trace-id'), trace); const { offer: o } = await r.json() as { offer: { id: string } };
-  await call('GET', `/v1/offers/${o.id}`, t); await call('GET', '/mona@example.com?token=abc', t); await call('GET', '/v1/offers/01001234567', null);
+  await call('GET', `/v1/offers/${o.id}`, t); await call('GET', '/mona@example.com?token=letmein', t); await call('GET', '/v1/offers/01001234567', null);
   await new Promise((ok) => setTimeout(ok, 20)); // the line is written after the answer has left
   const seen = lines.map((l) => JSON.parse(l)).filter((l) => l.msg === 'request');
   assert.deepEqual(seen.map((l) => [l.method, l.route, l.status]), [['POST', 'POST /v1/offers', 201], ['GET', 'GET /v1/offers/:id', 200], ['GET', 'unmatched', 404], ['GET', 'unmatched', 401]]);
   assert.equal(seen[0].trace_id, trace); assert.equal(seen[1].offer_id, o.id); assert.equal(seen[1].tenant_id, demo.EG.tenantId); assert.equal(seen[1].role, 'donor');
-  assert.doesNotMatch(lines.join('\n'), /رغيف|0100123|mona|abc|donor-eg|password/);
+  assert.doesNotMatch(lines.join('\n'), /رغيف|0100123|mona|letmein|donor-eg|password/);
 });
 test('people sign in with the short name of their branch, and a wrong branch reads like a wrong password', async () => {
   const inn = (branch: string, login: string, password = 'demo-password') => call('POST', '/v1/sessions', null, { branch, login, password });
