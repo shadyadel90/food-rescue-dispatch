@@ -17,6 +17,7 @@ The short version is in the [README](../README.md).
 | Audit trail | Real. The database writes it, and a changed or missing entry is found |
 | Admin panel | Real: people, branches, roles and every change made to them |
 | iPhone app for five roles | Written in Swift, **not compiled and not run**. It needs a Mac |
+| Android app for five roles | Real. Built on every change, and run on an emulator with the sample and with the API. Not on a real phone, and in no store |
 | Food-safety and legal review | **Not done.** Needed in each country before a pilot |
 
 ## Test and eval results

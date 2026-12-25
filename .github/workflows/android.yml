@@ -1,0 +1,66 @@
+name: Android
+
+# Builds and tests the Android app on Linux. The debug APK and the pictures of the screens are kept with the run.
+on:
+  pull_request:
+    paths: ["android/**", "packages/domain/**", "packages/ai/**", "packages/ui/src/strings.ts", "apps/web/src/words.ts", "apps/web/src/admin-words.ts", "apps/api/src/validate.ts", "apps/demo/src/engine.ts", "ios/words.ts", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, unit tests and APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci --ignore-scripts && npm rebuild esbuild
+      - run: node --test "android/node/*.test.ts"
+      - name: Rules, queue and forms
+        working-directory: android
+        run: ./gradlew --no-daemon :core:test :app:assembleDebug :app:lintDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk stillwarm-debug.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: stillwarm-debug-apk, path: stillwarm-debug.apk, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: reports, path: "android/*/build/reports" }
+
+  phone:
+    name: Whole runs on an emulator, with the real API
+    runs-on: ubuntu-24.04 # has the Postgres 16 server programs
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci --ignore-scripts && npm rebuild esbuild
+      - name: Build the app for the API on this machine
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest -Pstillwarm.server=http://10.0.2.2:8787
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: sh android/run-on-phone.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: shots, if-no-files-found: warn }
