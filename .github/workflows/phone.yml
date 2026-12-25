@@ -27,15 +27,16 @@ concurrency:
 jobs:
   core:
     name: What the app knows and does
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - run: swift test --package-path ios/FoodRescueKit
 
   screens:
     name: "On a simulated iPhone: ${{ matrix.name }}"
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -57,7 +58,7 @@ jobs:
           grep -q 'Password for everyone' api.log || { cat api.log; exit 1; }
       - name: Choose a simulated iPhone
         run: |
-          xcodebuild -version
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
           id="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone 1[67] Pro$|^iPhone 17$"))] | last | .udid')"
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
           xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3

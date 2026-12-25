@@ -387,7 +387,20 @@ final class StillwarmUITests: XCTestCase {
         type(login, "\(role)-\(c.cc)")
         type(secret, password + "\n") // return closes the keyboard, which can cover the button at the largest text
         tap(app, "signIn")
+        closePasswordSheet(app)
         loaded(app, "\(role)-\(c.cc) did not get to the list")
+    }
+    /// iOS offers to save a password after each sign-in, in a sheet that belongs to the system and covers the app.
+    private func closePasswordSheet(_ app: XCUIApplication) {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard"), names = NSPredicate(format: "label IN %@", ["Not Now", "ليس الآن"])
+        let until = Date(timeIntervalSinceNow: 8)
+        while Date() < until {
+            for owner in [app, system] {
+                let no = owner.buttons.matching(names).firstMatch
+                if no.exists, no.isHittable { no.tap(); _ = no.waitForNonExistence(timeout: 5); return }
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
     }
     private func switchTo(_ c: City, _ role: String) -> XCUIApplication {
         let app = launch(c)
