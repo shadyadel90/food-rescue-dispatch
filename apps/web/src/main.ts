@@ -1,9 +1,9 @@
 import { COUNTRY_PROFILES, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
-import { docket, edit, Fmt, readBackText, STRINGS, western } from '@frd/ui';
+import { answer, asking, docket, edit, Fmt, readBackText, STRINGS, western } from '@frd/ui';
 import type { Tab } from './admin-words.ts';
 import { ADMIN_ACTS, desk, load, submitted, TABS } from './admin.ts';
 import { api, ApiError, session, type Me } from './api.ts';
-import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
+import { confirmPart, EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T | null;
@@ -11,7 +11,7 @@ const params = new URLSearchParams(location.search), asked = { branch: params.ge
 const savedLang = localStorage.getItem('frd.lang');
 const st: State = {
   lang: savedLang === 'ar' || savedLang === 'en' ? savedLang : navigator.language.startsWith('ar') ? 'ar' : 'en', me: null, now: new Date().toISOString(), load: 'loading', trace: null, offline: !navigator.onLine, seenAt: '',
-  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, typed: {}, busy: false, note: null, error: null, queue: [], draft: '',
+  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, skipped: [], dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, typed: {}, busy: false, note: null, error: null, queue: [], draft: '',
 };
 let turn = 0; // goes up with each sign-in and sign-out, so an answer to the last person never reaches the next one
 let seen = 0; // the version of the facts that is drawn, which can be older than the one in st.offer
@@ -19,19 +19,25 @@ let skew = 0; // the server's clock is the one that counts
 const queueKey = (me: Me) => `frd.outbox.${me.id}`;
 const words = () => WORDS[st.lang];
 
+/** Folds that someone has opened stay open when the page is drawn again. */
+const folds = new Set<string>();
+const reopen = () => { for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-fold]')) if (folds.has(d.dataset['fold']!)) d.open = true; };
+document.addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement, id = d.dataset?.['fold']; if (id) folds[d.open ? 'add' : 'delete'](id); }, true);
+
 function render(focus?: string): void {
+  for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-fold][open]')) folds.add(d.dataset['fold']!); // the event for a fold that was just opened may not have come yet
   const root = document.documentElement; root.lang = st.lang; root.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
   st.now = new Date(Date.now() + skew).toISOString();
   $('top')!.innerHTML = top(st);
   $('main')!.innerHTML = st.me ? (st.me.mustChange || st.ownPassword ? passwordForm(st) : home(st)) : session.get() ? '' : signIn(st, asked);
-  $('foot')!.innerHTML = foot(st);
+  $('foot')!.innerHTML = foot(st); reopen();
   document.body.dataset['picked'] = String(desk.tab === 'offers' ? st.offer !== null : desk.at !== null);
   for (const el of document.querySelectorAll<HTMLElement>('[data-w]')) el.style.width = `${el.dataset['w']}%`;
   const net = $('net')!, w = words(); net.hidden = !st.offline || !st.me;
   if (!net.hidden) net.textContent = `${w.offline(st.seenAt ? new Fmt(view(st, st.open[0] ?? st.closed[0] ?? BLANK())).time(st.seenAt) : '')}${st.me?.role === 'donor' ? ` ${w.offlineNew}` : ''}`;
   if (st.offline) for (const b of document.querySelectorAll<HTMLButtonElement>('#picked button')) b.disabled = true;
   $('live')!.textContent = (desk.tab === 'offers' ? st.error ?? st.note : desk.error ?? desk.note) ?? '';
-  document.title = [(document.querySelector('#work-h') ?? document.querySelector('#main h1'))?.textContent, STRINGS[st.lang].name].filter(Boolean).join(', '); // what a screen reader and the tab say first
+  document.title = [(document.querySelector('#work-h') ?? document.querySelector('#main h1'))?.textContent, STRINGS[st.lang].name].filter(Boolean).join(st.lang === 'ar' ? '، ' : ', '); // what a screen reader and the tab say first
   seen = st.offer?.factsVersion ?? 0;
   if (focus) $(focus)?.focus({ preventScroll: focus !== 'work-h' });
 }
@@ -52,7 +58,7 @@ function leave(note: string | null): void {
 }
 /** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
 function show(o: Offer | null): void {
-  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null }, typed: {} });
+  Object.assign(st, { offer: o, id: o?.id ?? null, skipped: [], dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null }, typed: {} });
   const from = o ? (o.confirmedBy ? o.lines : o.draftLines) : [];
   st.form = structuredClone(from.length > 0 ? from : [EMPTY_LINE]) as LineFacts[];
   st.editing = !!o && st.me!.role === 'donor' && ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'].includes(o.status);
@@ -142,7 +148,8 @@ const ACTS: Record<string, (arg: string) => unknown> = {
     } catch (e) { if (!st.queue.includes(mine)) st.queue.push(mine); if (e instanceof ApiError && e.code !== 'offline' && e.status < 500) { st.queue = st.queue.filter((x) => x !== mine); st.draft = message; } keep(); say(e); if (st.offline) st.error = null; }
     st.busy = false;
   },
-  edit: () => { st.editing = true; st.error = st.note = null; }, stop: () => { show(st.offer); st.editing = false; },
+  answer: (a) => { answer(view(st, st.offer!), a); if (a.endsWith('|some')) folds.add('correct'); st.dirty = true; st.error = null; },
+  edit: () => { st.editing = true; folds.add('correct'); st.error = st.note = null; }, stop: () => { show(st.offer); st.editing = false; },
   // A quality check belongs to the facts it was made on, so changed facts need a new one.
   confirm: async () => { st.dirty = false; const by = st.form.map((l) => ({ ...l, qualityInspection: null })); const no = await send({ type: 'confirmFacts', lines: by }); if (no && no !== 'facts_changed' && st.offer) { st.form = by; st.editing = true; } },
   resolve: (a) => { const [id, finding] = a.split(':'); return send({ type: 'resolveWarning', warningId: id!, finding: finding as 'confirmed' }); },
@@ -162,8 +169,8 @@ document.addEventListener('click', async (e) => {
   await ACTS[name]!(arg);
   if (name === 'back') return;
   const still = name === 'handover' && before === 'CLAIMED' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked;
-  render(still ? (st.error ? undefined : 'code') : ['lang', 'csv', 'older'].includes(name) ? undefined : st.me ? (st.offer ? 'work-h' : 'g-mine') : 'branch');
-  if (['lang', 'csv', 'older'].includes(name)) document.querySelector<HTMLElement>(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true });
+  render(name === 'answer' ? 'ask' : still ? (st.error ? undefined : 'code') : ['lang', 'csv', 'older'].includes(name) ? undefined : st.me ? (st.offer ? 'work-h' : 'g-mine') : 'branch');
+  if (['lang', 'csv', 'older'].includes(name)) document.querySelector<HTMLElement>(`[data-act="${name}"]${arg && name !== 'lang' ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true });
 });
 document.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement | HTMLSelectElement, key = el.dataset['f'] ?? (/^l\d+\./.test(el.name) ? el.name : null);
@@ -175,7 +182,8 @@ document.addEventListener('input', (e) => {
     const line = key.split('.')[0]!;
     if (key.endsWith('.exhausted') && (el as HTMLInputElement).checked) document.querySelectorAll<HTMLInputElement>(`[data-f="${line}.allergen"]`).forEach((x) => { x.checked = false; });
     if (key.endsWith('.allergen')) $(`${line}-a-none`)!.checked = false;
-    $('said')!.innerHTML = readBackText(page); $('docket')!.innerHTML = docket(page);
+    // The question that is being answered stays as it is. A fact put right further down can settle it.
+    $('said')!.innerHTML = readBackText(page); $('docket')!.innerHTML = docket(page); if (el.closest('.correct')) $('ask')!.innerHTML = asking(page, confirmPart(st)); reopen();
   }
 });
 document.addEventListener('submit', async (e) => {

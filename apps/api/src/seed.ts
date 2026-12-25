@@ -4,10 +4,10 @@ import { PasswordHasher } from '@frd/platform';
 
 /** Invented organisations. None of them exists, and none of the phone numbers is assigned to a real person here. */
 const PLACES = {
-  EG: { country: 'EG', region: 'Alexandria', zone: 'Africa/Cairo', locale: 'ar-EG', residency: 'me-central', path: 'eg.alexandria.sidi_gaber', donor: ['فرن السنابل', 31.2189, 29.9422], receiver: ['جمعية المائدة', 31.2256, 29.9561], closes: '21:00', currency: 'EGP' },
-  GB: { country: 'GB', region: 'London', zone: 'Europe/London', locale: 'en-GB', residency: 'eu-central', path: 'gb.london.hackney', donor: ['Mare Lane Bakehouse', 51.5423, -0.0554], receiver: ['Canalside Pantry', 51.5361, -0.0713], closes: '20:30', currency: 'GBP' },
+  EG: { country: 'EG', region: 'Alexandria', zone: 'Africa/Cairo', locale: 'ar-EG', residency: 'me-central', path: 'eg.alexandria.sidi_gaber', donor: ['مطبخ السنابل', 31.2189, 29.9422], receiver: ['جمعية المائدة', 31.2256, 29.9561], closes: '21:00', currency: 'EGP' },
+  GB: { country: 'GB', region: 'London', zone: 'Europe/London', locale: 'en-GB', residency: 'eu-central', path: 'gb.london.hackney', donor: ['Mare Lane Kitchen', 51.5423, -0.0554], receiver: ['Canalside Pantry', 51.5361, -0.0713], closes: '20:30', currency: 'GBP' },
   DE: { country: 'DE', region: 'Berlin', zone: 'Europe/Berlin', locale: 'en-GB', residency: 'eu-central', path: 'de.berlin.kreuzberg', donor: ['Lindenkrume Bakery', 52.4996, 13.4181], receiver: ['Tisch am Ufer', 52.5089, 13.4402], closes: '20:00', currency: 'EUR' },
-  US: { country: 'US', region: 'Austin', zone: 'America/Chicago', locale: 'en-US', residency: 'us-east', path: 'us.austin.east', donor: ['Juniper Street Bagels', 30.2621, -97.7201], receiver: ['Eastside Table', 30.2702, -97.7034], closes: '20:00', currency: 'USD' },
+  US: { country: 'US', region: 'Austin', zone: 'America/Chicago', locale: 'en-US', residency: 'us-east', path: 'us.austin.east', donor: ['Juniper Street Kitchen', 30.2621, -97.7201], receiver: ['Eastside Table', 30.2702, -97.7034], closes: '20:00', currency: 'USD' },
 } as const;
 export interface DemoPlace { tenantId: string; regionId: string; countryCode: string }
 export type DemoIds = Record<'EG' | 'GB' | 'DE' | 'US' | 'EG2', DemoPlace>;

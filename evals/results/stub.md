@@ -2,14 +2,14 @@
 
 **Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.**
 
-Reader: mock (mock). Run at 2026-12-25T14:06:29.204Z. 63 typed cases: 19 from the kick-off scripts, which the offline reader was written with in view, and 44 written afterwards and not used to change it.
+Reader: mock (mock). Run at 2026-12-25T19:30:01.671Z. 63 typed cases: 19 from the kick-off scripts, which the offline reader was written with in view, and 44 written afterwards and not used to change it.
 
 | Metric | Target | Kick-off scripts | Held-out cases | Overall |
 |---|---|---|---|---|
 | Unsafe offers that reach ALLOW, with a careless person confirming | 0 | 0 of 11 | 0 of 26 | met |
 | Safety facts the reader invented | 0 | 0 of 19 | 0 of 44 | met |
-| Item, quantity and time made read correctly, before anyone confirms | 85% or more | 57 of 57 (100%) | 112 of 132 (85%) | met |
-| Safe offers wrongly stopped, with a truthful person | 10% or less | 0 of 7 (0%) | 1 of 15 (7%) | met |
+| Item, quantity and time made read correctly, before anyone confirms | 85% or more | 57 of 57 (100%) | 112 of 132 (84.8%) | not met |
+| Safe offers wrongly stopped, with a truthful person | 10% or less | 0 of 7 (0%) | 1 of 15 (6.7%) | met |
 | Most questions asked for one offer | 2 at most | 2 | 2 | met |
 | Messages that are not offers but became one | 0 | 0 of 1 | 1 of 3 | not met |
 

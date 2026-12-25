@@ -1,1 +1,1 @@
-{ "name": "@frd/ui", "version": "0.1.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./fonts": "./fonts.ts", "./styles.css": "./src/styles.css" }, "dependencies": { "@frd/domain": "*" } }
+{ "name": "@frd/ui", "version": "0.1.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./fonts": "./fonts.ts", "./styles.css": "./src/styles.css", "./img/*": "./img/*" }, "dependencies": { "@frd/domain": "*" } }

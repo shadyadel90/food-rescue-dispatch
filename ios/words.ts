@@ -3,7 +3,7 @@ import { CATALOG, UNITS, type Lang } from '@frd/domain';
 import { ADMIN } from '../apps/web/src/admin-words.ts';
 import { WORDS } from '../apps/web/src/words.ts';
 import { SITE } from '../packages/ui/src/site-strings.ts';
-import { STRINGS } from '../packages/ui/src/strings.ts';
+import { NAME, STRINGS } from '../packages/ui/src/strings.ts';
 
 /** npm run ios:words   Writes the words of the iPhone app from the words of the web app. With --check it only compares. */
 type Tree = string | ((...x: string[]) => string) | { [k: string]: Tree } | readonly unknown[];
@@ -11,8 +11,8 @@ const FILE = new URL('./FoodRescueKit/Sources/FoodRescueCore/Resources/words.jso
 const FEW: Record<Lang, Record<string, string>> = { en: {}, ar: { piece: 'قطع', box: 'علب', bag: 'أكياس', tray: 'صواني', kg: 'كجم' } };
 /** Only the phone has these. */
 const PHONE: Record<Lang, Record<string, string>> = {
-  en: { done: 'Done', cancel: 'Cancel', settings: 'Settings', language: 'Language', server: 'Server address', serverHint: 'The address of your Stillwarm server', docketTab: 'Docket', refused: 'The server refused this. Open it, correct it and send it again.', remove: 'Remove', newOffer: 'New offer', saveFailed: 'The offer could not be saved on this iPhone. Your text is still here.', noStore: 'This iPhone cannot store offers safely, so writing without a connection is off.', baked: 'Baked', cancelled: 'Cancelled', noAnswer: 'Not answered', chooseCount: 'How many', items: 'Items' },
-  ar: { done: 'تم', cancel: 'إلغاء', settings: 'الإعدادات', language: 'اللغة', server: 'عنوان الخادم', serverHint: 'عنوان خادم Stillwarm الخاص بكم', docketTab: 'البطاقة', refused: 'رفض الخادم هذا العرض. افتحه وصحّحه ثم أرسله من جديد.', remove: 'احذف', newOffer: 'عرض جديد', saveFailed: 'لم يُحفظ العرض على هذا الآيفون. ما كتبته ما زال هنا.', noStore: 'لا يستطيع هذا الآيفون حفظ العروض بأمان، لذلك لا يمكن الكتابة دون اتصال.', baked: 'مخبوز', cancelled: 'أُلغي', noAnswer: 'لم تتم الإجابة', chooseCount: 'العدد', items: 'الأصناف' },
+  en: { done: 'Done', cancel: 'Cancel', settings: 'Settings', language: 'Language', server: 'Server address', serverHint: `The address of your ${NAME.en} server`, docketTab: 'Docket', refused: 'The server refused this. Open it, correct it and send it again.', remove: 'Remove', newOffer: 'New offer', saveFailed: 'The offer could not be saved on this iPhone. Your text is still here.', noStore: 'This iPhone cannot store offers safely, so writing without a connection is off.', baked: 'Baked', cancelled: 'Cancelled', noAnswer: 'Not answered', chooseCount: 'How many', items: 'Items' },
+  ar: { done: 'تم', cancel: 'إلغاء', settings: 'الإعدادات', language: 'اللغة', server: 'عنوان الخادم', serverHint: 'عنوان خادم بالهنا الخاص بكم', docketTab: 'البطاقة', refused: 'رفض الخادم هذا العرض. افتحه وصحّحه ثم أرسله من جديد.', remove: 'احذف', newOffer: 'عرض جديد', saveFailed: 'لم يُحفظ العرض على هذا الآيفون. ما كتبته ما زال هنا.', noStore: 'لا يستطيع هذا الآيفون حفظ العروض بأمان، لذلك لا يمكن الكتابة دون اتصال.', baked: 'مخبوز', cancelled: 'أُلغي', noAnswer: 'لم تتم الإجابة', chooseCount: 'العدد', items: 'الأصناف' },
 };
 export function table(lang: Lang): Record<string, string> {
   const s = STRINGS[lang], w = WORDS[lang], c = CATALOG[lang], a = ADMIN[lang], out: Record<string, string> = {};

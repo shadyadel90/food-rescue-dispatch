@@ -34,9 +34,9 @@ Taken from the running web app and website by `npm run screenshots`, on invented
 
 ![The dispatcher’s list on a phone, in Arabic](dashboard-phone-ar.webp)
 
-## A baker checks what was understood
+## A donor checks what was understood, one question at a time
 
-![A baker checks what was understood](flow-1-facts-en.webp)
+![A donor checks what was understood, one question at a time](flow-1-facts-en.webp)
 
 ## The same step in Arabic
 
@@ -50,13 +50,13 @@ Taken from the running web app and website by `npm run screenshots`, on invented
 
 ![A charity accepts](flow-3-charity-ar.webp)
 
-## A volunteer at the bakery door
+## A volunteer at the donor’s door
 
-![A volunteer at the bakery door](flow-4-handover-en.webp)
+![A volunteer at the donor’s door](flow-4-handover-en.webp)
 
-## The baker reads out the code
+## The donor reads out the code
 
-![The baker reads out the code](flow-5-code-ar.webp)
+![The donor reads out the code](flow-5-code-ar.webp)
 
 ## An admin manages people
 

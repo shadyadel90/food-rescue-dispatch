@@ -34,7 +34,7 @@ const BEFORE_FOOD = /^ ?(?:kg|kilos?|litres?|liters?|box(?:es)?|crates?|trays?|b
 const ROOM = /room temperature|on the counter|out of the fridge|not in the fridge|بره التلاجه|برا التلاجه|مش في التلاجه|في حراره الاوضه|علي الترابيزه/;
 const FRIDGE = /تلاجه|fridge|refrigerated|chilled/;
 const HOT = /(?:kept|held|still|staying) (?:piping )?hot|hot (?:box|cupboard|hold\w*)|سخان\S*|لسه سخن\S*|سخنين|محفوظ\S* سخن\S*/;
-const DEGREES = /(-?\d+(?:\.\d+)?) ?(?:°|º|degrees?|درجات|درجه|(?=[cf]\b)) ?(c|f)?\b/;
+const DEGREES = /(-?\d+(?:\.\d+)?) ?(?:°|º|degrees?|درجات|درجه|(?=[cf]\b)) ?(?:([cf])\b)?/;
 const RAW = /unpasteuri[sz]ed|not pasteuri[sz]ed|raw milk|غير مبستر\S*|مش مبستر\S*|لبن خام/;
 const PASTEURISED = /pasteuri[sz]ed|مبستر\S*/;
 const PLAIN = /ساده|plain/;

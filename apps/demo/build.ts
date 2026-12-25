@@ -9,7 +9,7 @@ const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export async function page(): Promise<string> {
   const { outputFiles } = await build({
-    entryPoints: [at('src/main.ts')], bundle: true, write: false, format: 'esm', target: 'es2022', charset: 'utf8', loader: { '.svg': 'text' }, legalComments: 'none', minify: true,
+    entryPoints: [at('src/main.ts')], bundle: true, write: false, format: 'esm', target: 'es2022', charset: 'utf8', loader: { '.svg': 'text', '.webp': 'dataurl' }, legalComments: 'none', minify: true,
     plugins: [{ name: 'no-links', setup: (b) => { b.onLoad({ filter: /domain[\\/]src[\\/]packs[\\/][a-z]+\.ts$/ }, (a) => ({ loader: 'ts', contents: readFileSync(a.path, 'utf8').replace(/url: '[^']*'/g, "url: ''") })); } }],
   });
   const css = `${FONTS}\n${readFileSync(fileURLToPath(import.meta.resolve('@frd/ui/styles.css')), 'utf8')}`;

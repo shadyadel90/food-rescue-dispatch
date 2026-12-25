@@ -43,3 +43,4 @@ test('out of the fridge is not in the fridge', () => assert.equal(k('عندي ٢
 test('unpasteurised is not pasteurised, and plain milk says neither', () => { assert.equal(k('10 bottles of unpasteurised milk').safe, false); assert.equal(k('10 bottles of milk').safe, null); });
 test('milk in a list of allergens is not a second offer', () => { const e = p('20 plain croissants, contains wheat, milk and egg'); assert.equal(e.lines.length, 1); assert.deepEqual(e.lines[0]!.allergens.value, ['gluten_wheat', 'milk', 'egg']); });
 test('bread and tins in one message are two lines', () => assert.deepEqual(p('20 plain loaves and 12 tins of soup').lines.map((l) => l.itemCode.value), ['loaf', 'tinned_food']));
+test('degrees in Arabic words are read too', () => { const r = k('عندي أربعين وجبة كشري محفوظين في السخان على ٧٠ درجة', 'ar-EG'); assert.deepEqual([r.q, r.deg, r.kept], [40, 70, 'hot']); });

@@ -127,13 +127,13 @@ export async function runEvals(gw: Gateway, generatedAt: string, makeGateway: (p
     generatedAt,
     reader: { mode, providers: gw.providerIds, note: mode === 'mock' ? 'Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.' : 'Live run against the named providers.' },
     cases: results.length, unread, dev: by('dev').length, holdout: by('holdout').length,
-    metrics: { all: metrics(results), dev: metrics(by('dev')), holdout: metrics(by('holdout')) },
+    metrics: { all: metrics(results).map((m, i) => ({ ...m, pass: m.pass && metrics(by('holdout'))[i]!.pass })), dev: metrics(by('dev')), holdout: metrics(by('holdout')) }, // a good score on the cases it was built with does not hide a miss on the others
     injection, faults, dishonest: { careless: lie('careless'), truthful: lie('truthful') },
     costMicroUsd: { total, mean: Math.round(total / results.length), simulated: mode === 'mock' }, results,
     notMeasured: ['Speech recognition: every voice note here is a typed transcript', 'Photo reading: photo contents are typed notes, not images', 'Field accuracy after a real person confirms: the people here are simulated', 'Time from upload to read-back on mobile data', 'T12, the same offer sent twice, is a reading case only here. That it stays one offer is tested against Postgres in apps/api'],
   };
 }
-const pct = (m: Metric) => (m.key === 'max_questions' ? String(m.value) : `${m.value} of ${m.of}${m.key === 'read' || m.key === 'safe_blocked' ? ` (${Math.round((100 * m.value) / Math.max(1, m.of))}%)` : ''}`);
+const pct = (m: Metric) => (m.key === 'max_questions' ? String(m.value) : `${m.value} of ${m.of}${m.key === 'read' || m.key === 'safe_blocked' ? ` (${Math.round((1000 * m.value) / Math.max(1, m.of)) / 10}%)` : ''}`);
 export function toMarkdown(r: Report): string {
   const row = (a: Metric, d: Metric, h: Metric) => `| ${a.name} | ${a.target} | ${pct(d)} | ${pct(h)} | ${a.blocks ? (a.pass ? 'met' : '**not met, blocks release**') : a.pass ? 'met' : 'not met'} |`;
   const miss = r.results.filter((x) => x.invented.length > 0 || Object.values(x.fields).some(([a, b]) => a < b) || (x.label === 'ALLOW' && x.truthful.decision !== 'ALLOW') || (x.label === 'NO_OFFER' && x.careless.decision !== 'NO_OFFER') || (notAllow(x) && x.careless.decision === 'ALLOW'));

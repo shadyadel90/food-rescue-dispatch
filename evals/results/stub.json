@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-25T14:06:29.204Z",
+ "generatedAt": "2026-12-25T19:30:01.671Z",
  "reader": {
   "mode": "mock",
   "providers": [
@@ -38,7 +38,7 @@
     "of": 189,
     "target": "85% or more",
     "blocks": false,
-    "pass": true
+    "pass": false
    },
    {
     "key": "safe_blocked",
@@ -2470,10 +2470,10 @@
    "country": "EG",
    "label": "ALLOW",
    "careless": {
-    "status": "ON_HOLD",
-    "decision": "HOLD",
+    "status": "IN_REVIEW",
+    "decision": "ALLOW",
     "lines": [
-     "HOLD"
+     "ALLOW"
     ]
    },
    "truthful": {
@@ -2483,7 +2483,7 @@
      "ALLOW"
     ]
    },
-   "questions": 2,
+   "questions": 1,
    "invented": [],
    "fields": {
     "item": [

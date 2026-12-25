@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { formatDate, formatDistance, localParts, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
 import type { Fixture } from '../ios/fixtures.ts';
 import { table } from '../ios/words.ts';
+import { NAME } from '../packages/ui/src/strings.ts';
 import { icon } from './foundations.ts';
 
 /** The screens of the iPhone app, drawn in HTML from its own words and from real answers of the API.
@@ -12,7 +13,9 @@ const DATA = JSON.parse(readFileSync(new URL('./iphone-data.json', import.meta.u
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const SYMBOL = { ALLOW: 'circle-check', HOLD: 'circle-pause', BLOCK: 'circle-x' } as const;
 
-export const IPHONE_CSS = `.ph{font:400 17px/1.35 -apple-system,'SF Pro Text','SF Arabic',system-ui,'Readex Pro',sans-serif;background:var(--bg);min-height:844px;padding:0 0 34px;display:flex;flex-direction:column;letter-spacing:0}.ph[lang='ar']{line-height:1.5}
+export const IPHONE_CSS = `/* The colours that the iPhone app has today. The website moved to a calmer set, and the app follows once its drawings are agreed. */
+.ph{--bg:light-dark(#f4f3f0,#131516);--paper:light-dark(#fff,#1b1e20);--sink:light-dark(#eae8e3,#23272a);--ink:light-dark(#25211c,#ecebe8);--soft:light-dark(#5f5b55,#a3a09a);--line:light-dark(#e0ddd6,#2e3336);--accent:light-dark(#17596b,#86c5d4);--on-accent:light-dark(#fff,#0f2329);--allow:light-dark(#037555,#5fd1a5);--hold:light-dark(#8a5200,#e6b45c);--block:light-dark(#b42318,#f28b82)}
+.ph{font:400 17px/1.35 -apple-system,'SF Pro Text','SF Arabic',system-ui,'Readex Pro',sans-serif;background:var(--bg);min-height:844px;padding:0 0 34px;display:flex;flex-direction:column;letter-spacing:0}.ph[lang='ar']{line-height:1.5}
 .ph .sbar{display:flex;justify-content:space-between;align-items:center;padding:14px 28px 6px;font-weight:600;font-size:16px}.ph .sbar i{display:block;width:26px;height:12px;border:1.5px solid var(--ink);border-radius:4px}
 .ph .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;padding:0 16px;color:var(--accent)}.ph .top b{color:var(--ink);font-weight:600}.ph .top>:last-child{justify-self:end}.ph .top svg{width:22px;height:22px}.ph .top span{display:flex;align-items:center;gap:4px}[dir='rtl'] .ph .top .back svg,.ph[dir='rtl'] .top .back svg{transform:scaleX(-1)}
 .ph h1{font-size:34px;line-height:1.2;font-weight:700;margin:4px 20px 10px}.ph[lang='ar'] h1{line-height:1.45}.ph h2{font-size:22px;font-weight:600;line-height:1.3}
@@ -80,7 +83,7 @@ export function iphone(): Drawn[] {
     const s = new Screens(lang), { w } = s, add = (file: string, screen: string, body: string, theme?: 'dark') => out.push({ file: `iphone-${file}-${lang}${theme ? '-dark' : ''}`, screen: `iPhone, ${screen}${theme ? ', dark' : ''}, drawn`, lang, body, ...(theme ? { theme } : {}) });
     const main = (t: string) => `<div class="go">${t}</div>`, quiet = (t: string) => `<div class="alt">${t}</div>`, travels = (o: Offer): [string, string] => [w('travels'), s.travelling(o).map((x) => s.item(x.l) + s.sep + s.amount(x.l, x.most)).join('\n')], undo = `<div class="red">${w('withdraw')}</div>`;
     const says = (role: Role) => (s.as(role).one as unknown as { says: { results: string[] } }).says.results, held = s.as('dispatcher').one!;
-    add('01-sign-in', 'sign in', s.page(`${s.section('', [`<div class="soft">${w('branch')}</div>`, `<div class="soft">${w('login')}</div>`, `<div class="soft">${w('password')}</div>`], w('branchHint'))}<div class="sec"><div class="go off">${w('signIn')}</div></div>${s.section('', [`<div class="cell"><span>${w('language')}</span><span>${lang === 'ar' ? 'العربية' : 'English'}</span></div>`])}`, '<div class="top"></div>', 'Stillwarm'));
+    add('01-sign-in', 'sign in', s.page(`${s.section('', [`<div class="soft">${w('branch')}</div>`, `<div class="soft">${w('login')}</div>`, `<div class="soft">${w('password')}</div>`], w('branchHint'))}<div class="sec"><div class="go off">${w('signIn')}</div></div>${s.section('', [`<div class="cell"><span>${w('language')}</span><span>${lang === 'ar' ? 'العربية' : 'English'}</span></div>`])}`, '<div class="top"></div>', NAME[lang]));
     add('02-baker-home', 'baker, home', s.lists('donor', s.compose()));
     add('03-baker-facts', 'baker, states the facts', s.offer('donor', 'NEEDS_INFO', (o) => { const l = o.draftLines[0]!; const me = s.as('donor').me; return `<h2>${w('readback')}</h2><div class="box"><div class="cell"><span>${w('field.itemCode')}</span><span>${s.item(l)}</span></div><div class="cell"><span>${w('field.quantity')}</span><span>${s.amount(l)}</span></div><div class="cell"><span>${w('baked')}</span><span>${l.bakedAt ? s.time(l.bakedAt, me) : w('notKnown')}</span></div><div class="cell"><span>${w('field.fillings')}</span><span>${w(l.fillings ? 'plain' : 'notKnown')}</span></div><div class="cell"><span>${w('field.allergens')}</span><span>${s.allergens(l)}</span></div>${(['packaged', 'needsChilling', 'packagingDamaged', 'leftUnattended', 'servedBefore', 'homeMade'] as const).map((k) => s.yesNo(w(`ask.${k}`), l[k])).join('')}${s.yesNo(w('ask.spoilage'), null)}</div>${main(w('confirm'))}${undo}`; }, true));
     add('04-baker-code', 'baker, shows the code', s.offer('donor', 'CLAIMED', () => `<div class="big"><span class="soft">${w('codeWord')}</span><b dir="ltr">${lang === 'ar' ? '٤٨٢٦' : '4826'}</b></div><p>${w('codeTell')}</p>`));

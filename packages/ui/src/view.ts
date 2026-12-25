@@ -1,36 +1,32 @@
-import { CATALOG, COUNTRY_PROFILES, formatDate, formatNumber, localParts, addDays, type Lang, type Extraction, type LineFacts, type Offer, type Question, type RuleReport, type Unit } from '@frd/domain';
+import { CATALOG, COUNTRY_PROFILES, foodType, fromCelsius, packForCountry, formatDate, formatNumber, localParts, addDays, type Lang, type Extraction, type LineFacts, type Offer, type Question, type RuleReport, type Unit } from '@frd/domain';
+import ban from 'lucide-static/icons/x.svg';
+import pause from 'lucide-static/icons/pause.svg';
 import bike from 'lucide-static/icons/bike.svg';
 import check from 'lucide-static/icons/check.svg';
 import chevron from 'lucide-static/icons/chevron-down.svg';
-import circleCheck from 'lucide-static/icons/circle-check.svg';
-import circlePause from 'lucide-static/icons/circle-pause.svg';
 import circleX from 'lucide-static/icons/circle-x.svg';
-import clipboard from 'lucide-static/icons/clipboard-check.svg';
 import clock from 'lucide-static/icons/clock.svg';
 import hand from 'lucide-static/icons/heart-handshake.svg';
 import headset from 'lucide-static/icons/headset.svg';
 import message from 'lucide-static/icons/message-square.svg';
 import phone from 'lucide-static/icons/phone.svg';
 import play from 'lucide-static/icons/play.svg';
-import restart from 'lucide-static/icons/rotate-ccw.svg';
-import scan from 'lucide-static/icons/scan-text.svg';
-import shield from 'lucide-static/icons/shield-check.svg';
 import store from 'lucide-static/icons/store.svg';
 import warn from 'lucide-static/icons/triangle-alert.svg';
 import { STRINGS, type Strings } from './strings.ts';
 
-const ICONS = { bike, check, chevron, circleCheck, circlePause, circleX, clipboard, clock, hand, headset, message, phone, play, restart, scan, shield, store, warn };
+const ICONS = { ban, pause, bike, check, chevron, circleX, clock, hand, headset, message, phone, play, store, warn };
 export type IconName = keyof typeof ICONS;
 /** Decorative: the words beside an icon always carry the meaning. */
 export const icon = (n: IconName, cls = ''): string => ICONS[n].replace(/<!--.*?-->/s, '').replace(/class="[^"]*"/, `class="icon ${cls}" aria-hidden="true"`).replace(/\s(?:width|height)="24"/g, '').trim();
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const DECISION_ICON = { ALLOW: 'circleCheck', HOLD: 'circlePause', BLOCK: 'circleX' } as const;
 
 export type PlaceKey = 'EG' | 'GB' | 'DE' | 'US';
 /** What the shared parts need to know about an offer. The demo fills it from memory, and the app from the API. */
 export interface RunView {
   readonly place: { key: PlaceKey; timeZone: string; donor: Record<Lang, string>; receiver: Record<Lang, string> };
   readonly no: number | string; now: string; form: LineFacts[]; questions: Question[]; extraction: Extraction | null; offer: Offer | null; editing: boolean;
+  /** What the person said they do not know, so it is not asked again. */ skipped: string[];
 }
 export interface Page { lang: Lang; run: RunView }
 
@@ -64,13 +60,24 @@ export class Fmt {
   unit(u: Unit, n: number | null): string { return n === 1 && this.lang === 'en' ? u : this.lang === 'ar' && n !== null && n >= 3 && n <= 10 ? FEW_AR[u] : this.c.unit[u]; }
   amount(l: Pick<LineFacts, 'quantity' | 'unit'>): string { return l.quantity === null ? this.s.noCount : `${this.n(l.quantity)}${l.unit === null ? '' : ` ${this.unit(l.unit, l.quantity)}`}`; }
   fillings(l: LineFacts): string { return l.fillings === null ? this.s.notKnown : l.fillings.length === 0 ? this.s.plain : this.list(l.fillings.map((f) => this.c.filling[f])); }
-  allergens(l: LineFacts): string { return l.allergens === null ? this.s.notKnown : l.allergens.length === 0 ? this.s.no : this.list(l.allergens.map((a) => this.c.allergen[a])); }
+  allergens(l: LineFacts): string { return l.allergens === null ? this.s.notKnown : l.allergens.length === 0 ? this.s.quiz.noAllergens : this.list(l.allergens.map((a) => this.c.allergen[a])); }
+  /** The place where the food was kept, with its temperature. */
+  kept(l: LineFacts): string { return !l.storage ? this.s.notKnown : [this.s.quiz.storages[l.storage], ...(l.storage !== 'room' && typeof l.temperatureC === 'number' ? [this.degrees(l.temperatureC)] : [])].join(this.sep); }
+  get scale(): 'C' | 'F' { return packForCountry(this.place).temperature.scale; }
+  degrees(c: number): string { return this.lang === 'ar' ? `${this.n(fromCelsius(c, this.scale))} درجة` : `${this.n(fromCelsius(c, this.scale))}°${this.scale}`; }
+  /** "Baked" for bread, "Cooked" for a meal, and nothing for food where no rule looks at an hour. */
+  made(l: LineFacts): 'baked' | 'cooked' | null { const t = foodType(l.itemCode); return t === 'cooked' ? 'cooked' : t === 'bakery' || t === null ? 'baked' : null; }
+  title(l: LineFacts): string { return `${this.item(l)}${this.sep}${this.amount(l)}`; }
   printed(l: LineFacts): string { return !l.printedDate ? this.s.noLabel : l.printedDate.kind === 'unreadable' ? this.s.unreadable : `${this.s.rules.dates[l.printedDate.kind]} ${formatDate(l.printedDate.date!, this.lang)}`; }
 }
 
-export const stamp = (d: RuleReport['decision'], f: Fmt): string => `<div class="stamp ${d.toLowerCase()}">${icon(DECISION_ICON[d])}<span>${f.s.decision[d]}</span></div>`;
-export const verdict = (d: RuleReport['decision'], f: Fmt): string => `<span class="verdict ${d.toLowerCase()}">${icon(DECISION_ICON[d])}${f.s.decision[d]}</span>`;
-export const button = (act: string, text: string, kind: 'main' | 'quiet' = 'quiet', ic?: IconName, arg = ''): string => `<button type="button" class="${kind}" data-act="${act}"${arg ? ` data-arg="${esc(arg)}"` : ''}>${ic ? icon(ic) : ''}${esc(text)}</button>`;
+/** A coloured dot and a word. The word always carries the meaning. */
+export const dot = (kind: string, text: string): string => `<span class="verdict ${kind.toLowerCase()}">${text}</span>`;
+export const verdict = (d: RuleReport['decision'], f: Fmt): string => dot(d, f.s.decision[d]);
+/** Only the other language is offered. The one in use is on the page already. */
+export const langButton = (lang: Lang): string => `<div class="lang"><button type="button" data-act="lang" data-arg="${lang === 'ar' ? 'en' : 'ar'}" lang="${lang === 'ar' ? 'en' : 'ar'}">${lang === 'ar' ? 'English' : 'العربية'}</button></div>`;
+export const RING_ICON = { ALLOW: 'check', HOLD: 'pause', BLOCK: 'ban' } as const;
+export const button = (act: string, text: string, kind: 'main' | 'quiet' | 'plain' = 'quiet', ic?: IconName, arg = ''): string => `<button type="button" class="${kind}" data-act="${act}"${arg ? ` data-arg="${esc(arg)}"` : ''}>${ic ? icon(ic) : ''}${esc(text)}</button>`;
 export const yesNo = (name: string, q: string, value: boolean | null, f: Fmt): string => `<fieldset class="yn"><legend>${esc(q)}</legend><div>${([[true, f.s.yes], [false, f.s.no]] as const).map(([v, t]) => `<label><input type="radio" id="${name}-${v}" name="${name}" value="${v}" ${value === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
 /** A number box that shows the digits of the page's language. */
 export const numberBox = (id: string, value: number | null, f: Fmt, more = ''): string => `<input id="${id}" class="num" type="text" inputmode="numeric" maxlength="4" autocomplete="off" value="${value === null ? '' : f.digits(String(value))}" ${more}>`;

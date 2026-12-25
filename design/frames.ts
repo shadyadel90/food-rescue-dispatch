@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright-core';
 import { page as build } from '../apps/demo/build.ts';
+import { NAME } from '../packages/ui/src/strings.ts';
 import { foundations, FOUNDATIONS_CSS } from './foundations.ts';
 import { iphone, IPHONE_CSS } from './iphone.ts';
 
@@ -16,10 +17,14 @@ const DESK = 1280, PHONE = 390;
 const act = (p: Page, name: string, arg?: string) => p.click(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`);
 const view = (v: string) => async (p: Page) => { await p.evaluate((h) => { location.hash = h; }, v); await p.waitForFunction((h) => document.body.dataset['view'] === h, v); };
 
+/** What nobody can know gets "Not sure". */
+const settle = async (p: Page) => { while (await p.locator('.quiz').count()) await p.locator('.quiz [data-arg$="|unsure"]').click(); };
+const place = async (p: Page, city: string) => { await p.click('.another > summary'); await act(p, 'place', city); };
+
 /** Each step continues from the one before it. */
 const STEPS: [string, string, (p: Page) => Promise<void>][] = [
   ['1-offer', 'Walkthrough 1, offer arrives', async () => {}],
-  ['2-read-back', 'Walkthrough 2, read back', async (p) => { await act(p, 'read'); await act(p, 'fill'); }],
+  ['2-read-back', 'Walkthrough 2, read back', async (p) => { await act(p, 'read'); await act(p, 'fill'); await settle(p); }],
   ['3-check-allow', 'Walkthrough 3, safety check, Allow', (p) => act(p, 'confirm')],
   ['4-dispatcher', 'Walkthrough 4, dispatcher', (p) => act(p, 'send')],
   ['5-charity', 'Walkthrough 5, charity', (p) => act(p, 'approve')],
@@ -28,8 +33,8 @@ const STEPS: [string, string, (p: Page) => Promise<void>][] = [
   ['8-receipt', 'Walkthrough 8, receipt', async (p) => { const code = (await p.textContent('.phone output'))!.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))); await p.fill('#code', code); await p.check('input[name="door.torn"][value="false"]'); await p.check('input[name="door.spoil"][value="false"]'); await act(p, 'handover'); }],
   ['9-done', 'Walkthrough, finished', (p) => act(p, 'receive', 'received')],
 ];
-const upTo = (n: number, city: string) => async (p: Page) => { await view('run')(p); await act(p, 'place', city); for (const [, , f] of STEPS.slice(0, n + 1)) await f(p); };
-const checked = (city: string, sample: string) => async (p: Page) => { await view('run')(p); await act(p, 'place', city); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); };
+const upTo = (n: number, city: string) => async (p: Page) => { await view('run')(p); await place(p, city); for (const [, , f] of STEPS.slice(0, n + 1)) await f(p); };
+const checked = (city: string, sample: string) => async (p: Page) => { await view('run')(p); await place(p, city); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await settle(p); await act(p, 'confirm'); };
 const both = (file: string, screen: string, group: Group, go: Frame['go']): Frame[] => [[DESK, 'desktop'], [PHONE, 'phone']].flatMap(([w, size]) => (['en', 'ar'] as const).map((lang) => ({ file: `${file}-${size}-${lang}`, screen: `${screen}, ${size}`, group, lang, w: w as number, go })));
 const FRAMES: Frame[] = [
   ...both('website', 'Website', 'website', view('home')), { file: 'website-desktop-ar-dark', screen: 'Website, desktop, dark', group: 'website', lang: 'ar', w: DESK, theme: 'dark', go: view('home') },
@@ -66,7 +71,7 @@ const capture = (p: Page): Promise<string> => p.evaluate(() => {
 
 const html = await build();
 const style = html.match(/<style>([\s\S]*?)<\/style>/)![1]!.replace(/\bbody \{/g, '.app {');
-const fonts = style.match(/@font-face\{[^}]*\}/g)!.join(''), css = `${style.replace(/@font-face\{[^}]*\}/g, '')}\n${FOUNDATIONS_CSS}${IPHONE_CSS}.stamp{animation:none}`; // a frame may be read the moment it loads
+const fonts = style.match(/@font-face\{[^}]*\}/g)!.join(''), css = `${style.replace(/@font-face\{[^}]*\}/g, '')}\n${FOUNDATIONS_CSS}${IPHONE_CSS}`; // a frame may be read the moment it loads
 const wrap = (body: string, f: Pick<Frame, 'lang'>, v: string) => `<div class="app" lang="${f.lang}" dir="${f.lang === 'ar' ? 'rtl' : 'ltr'}" data-view="${v}">${body}</div>`;
 const scheme = (f: Pick<Frame, 'theme'>) => `:root{color-scheme:${f.theme ?? 'light'}}body{margin:0}`;
 
@@ -113,7 +118,7 @@ for (const [g, name] of PAGES) {
     y += Math.max(...row.map((r) => r.h)) + 480;
   }
 }
-writeFileSync(`${canvas}canvas.json`, JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString().replace(/\.\d+Z/, 'Z') }, title: 'Stillwarm', launch: { view: 'canvas', page: 'website' }, pages: PAGES.map(([id, name]) => ({ id, name })), boards, order, notes, designSystems: [] }));
+writeFileSync(`${canvas}canvas.json`, JSON.stringify({ v: 3, createdOnFiles: { v: 1, at: new Date().toISOString().replace(/\.\d+Z/, 'Z') }, title: NAME.en, launch: { view: 'canvas', page: 'website' }, pages: PAGES.map(([id, name]) => ({ id, name })), boards, order, notes, designSystems: [] }));
 writeFileSync(`${plain}index.md`, `# Design frames\n\nDrawn from the built page by \`npm run design:frames\`. Each file stands alone: styles and fonts are inside, and no script is needed. Every frame of the website, dashboard and walkthrough shows something that is built. The iPhone frames are drawn from the app\'s own words and real answers of the API, because nobody has run the app yet.\n\n| File | Screen | Language | Width | Height |\n|---|---|---|---|---|\n${done.map(({ f, h }) => `| ${f.file}.html | ${f.screen} | ${f.lang === 'ar' ? 'Arabic' : 'English'} | ${f.w} | ${h} |`).join('\n')}\n`);
 console.log(`Wrote ${done.length} frames to design/dist`);
 /** The same list for a script. `lang` is the page's own language code. */
