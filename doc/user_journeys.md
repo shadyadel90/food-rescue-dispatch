@@ -40,7 +40,7 @@ Every signed-in call sends `Authorization: Bearer`. Lists show loading, empty, e
 
 ## Charity receive
 
-`receive` with received or rejected. Record cannot close without a named receiver.
+`receive` with received or rejected. Record cannot close without a named receiver. If nobody signs within 120 minutes, the dispatcher sees it and can send `closeUnconfirmed` with a reason.
 
 ## Admin
 

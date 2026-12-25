@@ -1,5 +1,5 @@
 import { validate, type JsonSchema } from '@frd/ai';
-import { ALLERGENS, FILLINGS, ITEM_CODES, SPOILAGE, UNITS, type Command, type LineFacts, type PhotoObservation, type Role } from '@frd/domain';
+import { ALLERGENS, CLOSE_REASONS, FILLINGS, ITEM_CODES, SPOILAGE, UNITS, type Command, type LineFacts, type PhotoObservation, type Role } from '@frd/domain';
 
 const obj = (properties: Record<string, JsonSchema>, optional: string[] = []): JsonSchema => ({ type: 'object', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
 const nul = (s: JsonSchema): JsonSchema => ({ anyOf: [s, { type: 'null' }] });
@@ -22,6 +22,7 @@ const COMMANDS: Partial<Record<Command['type'], JsonSchema>> = {
   charityRespond: obj({ type: text(20), answer: pick(['accept_all', 'accept_part', 'decline']), quantities: { type: 'object' } }, ['quantities']),
   handover: obj({ type: text(20), code: text(8), counts: { type: 'object' }, spoilage: list(SPOILAGE), packagingDamaged: bool }),
   receive: obj({ type: text(20), result: pick(['received', 'rejected']) }),
+  closeUnconfirmed: obj({ type: text(20), reason: pick(CLOSE_REASONS) }),
 };
 /** The refusal log keeps the name of a command, so only a name from this list goes in, and the one people try most. */
 export const isCommand = (t: unknown): t is string => typeof t === 'string' && (t === 'override' || Object.hasOwn(COMMANDS, t));

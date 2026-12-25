@@ -12,6 +12,8 @@ Whoever stated the facts, or settled a warning about them, cannot approve them. 
 
 The API moves what is due every half minute. An offer expires when its pickup window ends, or after a day if it has none. A run goes back to the list after 90 minutes. The timer has its own login, which sees where an offer is and when it is due, and nothing else about it.
 
+**Added 25 December 2026.** After a pickup the charity has 120 minutes to sign. Then the timer marks the offer once, and it waits for the dispatcher too. The charity can still sign. A dispatcher can end it with one of three reasons: no answer, not delivered, other. It ends as cancelled with an empty receipt, never as received. The 120 minutes are about paperwork and say nothing about how long food stays safe.
+
 ## Rejected
 
 - **Let one person do both, and only note it.** A note is read after the food has left.
@@ -20,4 +22,4 @@ The API moves what is due every half minute. An offer expires when its pickup wi
 
 ## What it costs
 
-A branch with one dispatcher cannot release bread after its best before date, or after a doubt about mould. It needs a colleague. The 90 minutes are a demo choice, and nobody has tested them with volunteers.
+A branch with one dispatcher cannot release bread after its best before date, or after a doubt about mould. It needs a colleague. The 90 and the 120 minutes are demo choices, and nobody has tested them with volunteers.

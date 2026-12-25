@@ -6,6 +6,9 @@ export const STATUSES = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'BLOC
 export type Status = (typeof STATUSES)[number];
 export const FINAL: readonly Status[] = ['BLOCKED', 'DECLINED', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'];
 export const MAX_CODE_ATTEMPTS = 5;
+/** Why a run ended with no receipt. Codes only, because the history keeps no free text. */
+export const CLOSE_REASONS = ['no_answer', 'not_delivered', 'other'] as const;
+export type CloseReason = (typeof CLOSE_REASONS)[number];
 
 export interface OfferEvent { seq: number; at: string; actor: Actor; type: string; from: Status; to: Status; attribution: 'HUMAN' | 'SYSTEM' | 'AI_AGENT' | 'AI_AGENT_ASSISTED'; detail: Record<string, unknown> }
 export interface Offer {
@@ -31,6 +34,10 @@ export interface Offer {
   notOffer?: true;
   handover: { codeHash: string; attempts: number; locked: boolean; counts: Record<string, number> | null; at: string | null } | null;
   receipt: { userId: string; at: string; result: 'received' | 'rejected' } | null;
+  /** The timer saw that nobody has signed for the food. From then on it waits for the dispatcher too. */
+  receiptOverdue?: true;
+  /** A dispatcher ended a run that nobody signed for. The receipt stays empty, because nobody confirmed one. */
+  closure?: { userId: string; at: string; reason: CloseReason };
   events: OfferEvent[];
 }
 
@@ -47,6 +54,8 @@ export type Command =
   | { type: 'reissueCode'; codeHash: string }
   | { type: 'handover'; code: string; counts: Record<string, number>; spoilage: Spoilage[]; packagingDamaged: boolean }
   | { type: 'receive'; result: 'received' | 'rejected' }
+  | { type: 'flagReceipt' }
+  | { type: 'closeUnconfirmed'; reason: CloseReason }
   | { type: 'expire'; notOffer?: true }
   | { type: 'cancel' };
 
@@ -56,6 +65,8 @@ export interface CommandContext {
   receiver: { id: string; nonprofit: boolean | null } | null;
   /** Compares against the stored hash. The code itself never enters the offer. */
   verifyCode: (code: string, hash: string) => boolean;
+  /** The highest version that already has a stored rule result. It can be ahead of the offer when a save broke after the result was stored. */
+  savedVersion?: number;
   /** The version of the facts on the person's screen. A judgement about older facts is refused. */
   seen?: number;
 }
@@ -79,6 +90,8 @@ const PERMIT: Record<Command['type'], { who: readonly Kind[]; when: readonly Sta
   reissueCode: { who: ['dispatcher'], when: ['CLAIMED'] },
   handover: { who: ['volunteer'], when: ['CLAIMED'] },
   receive: { who: ['charity'], when: ['PICKED_UP'] },
+  flagReceipt: { who: ['system'], when: ['PICKED_UP'] },
+  closeUnconfirmed: { who: ['dispatcher'], when: ['PICKED_UP'] },
   expire: { who: ['system', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
   cancel: { who: ['donor', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
 };
@@ -234,6 +247,14 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       o.status = cmd.result === 'received' ? 'RECEIVED' : 'REJECTED';
       return done(cmd.result === 'received' ? 'receipt_confirmed' : 'receipt_rejected');
     }
+    case 'flagReceipt': o.receiptOverdue = true; return done('receipt_overdue');
+    case 'closeUnconfirmed': {
+      if (Date.parse(ctx.now) < Date.parse(receiptDue(o))) return refuse('not_due'); // the charity gets its time first
+      if (!CLOSE_REASONS.includes(cmd.reason)) return refuse('finding_required');
+      o.closure = { userId, at: ctx.now, reason: cmd.reason };
+      o.status = 'CANCELLED'; // never RECEIVED: nobody confirmed that
+      return done('closed_without_receipt', { reason: cmd.reason, failure: cmd.reason });
+    }
     case 'expire': o.status = 'EXPIRED'; if (cmd.notOffer) o.notOffer = true; return done('expired');
     case 'cancel': o.status = 'CANCELLED'; return done('cancelled');
   }
@@ -241,9 +262,13 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
 
 /** How long a volunteer may hold a run before it goes back to the list. A demo choice. */
 export const CLAIM_MINUTES = 90;
+/** How long the charity has to sign before the dispatcher is asked to look. A demo choice about paperwork. It says nothing about how long food stays safe. */
+export const RECEIPT_MINUTES = 120;
+const receiptDue = (o: Offer): string => new Date(Date.parse(o.handover!.at!) + RECEIPT_MINUTES * 60_000).toISOString();
 /** What the timer should do next, and when. With no pickup window an offer lasts a day. */
-export function dueNext(o: Offer): { at: string; command: 'expire' | 'releaseClaim' } | null {
-  if (FINAL.includes(o.status) || o.status === 'PICKED_UP') return null;
+export function dueNext(o: Offer): { at: string; command: 'expire' | 'releaseClaim' | 'flagReceipt' } | null {
+  if (FINAL.includes(o.status)) return null;
+  if (o.status === 'PICKED_UP') return o.receiptOverdue ? null : { at: receiptDue(o), command: 'flagReceipt' };
   const end = o.pickupWindowEnd ?? new Date(Date.parse(o.capturedAt) + 86_400_000).toISOString();
   const back = o.status === 'CLAIMED' && o.claim ? new Date(Date.parse(o.claim.at) + CLAIM_MINUTES * 60_000).toISOString() : null;
   return back && Date.parse(back) < Date.parse(end) ? { at: back, command: 'releaseClaim' } : { at: end, command: 'expire' };
@@ -264,7 +289,7 @@ export function factsDelta(before: readonly LineFacts[], after: readonly LineFac
 export const allowedLineIds = (o: Offer): string[] => (o.ruleReport?.lines ?? []).filter((l) => l.decision === 'ALLOW').map((l) => l.lineId);
 
 function runRules(o: Offer, ctx: CommandContext): void {
-  o.factsVersion += 1;
+  o.factsVersion = Math.max(o.factsVersion, ctx.savedVersion ?? 0) + 1; // a version that has a stored result is never used for other facts
   o.approval = null;
   o.ruleReport = evaluateRules(o.lines, packForCountry(o.countryCode), {
     now: ctx.now, timeZone: o.timeZone, pickupAt: ctx.plan.pickupAt, dropoffAt: ctx.plan.dropoffAt, receiverClosesAt: ctx.plan.receiverClosesAt,
@@ -284,7 +309,7 @@ export function canSee(o: Pick<Offer, 'status' | 'approval' | 'claim'>, role: Ro
 export function isMine(o: Offer, role: Role, me: string): boolean {
   switch (role) {
     case 'donor': return ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'CLAIMED'].includes(o.status);
-    case 'dispatcher': return ['IN_REVIEW', 'ON_HOLD'].includes(o.status) || (o.status === 'CLAIMED' && !!o.handover?.locked);
+    case 'dispatcher': return ['IN_REVIEW', 'ON_HOLD'].includes(o.status) || (o.status === 'CLAIMED' && !!o.handover?.locked) || (o.status === 'PICKED_UP' && !!o.receiptOverdue);
     case 'charity': return o.status === 'OFFERED' || o.status === 'PICKED_UP';
     case 'volunteer': return o.claim?.volunteerId === me && (o.status === 'CLAIMED' || o.status === 'PICKED_UP'); // their run until the charity signs
     default: return false;
