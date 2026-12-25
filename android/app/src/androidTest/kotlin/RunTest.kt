@@ -41,7 +41,12 @@ class RunTest {
     }
     private fun see(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag), 30_000)
     private fun wait(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), 30_000)
-    private fun SemanticsNodeInteraction.tap() { runCatching { performScrollTo() }; performClick() }
+    /** Taps a thing that has come to rest, as a person does. The keyboard slides in after typing and moves the page, and a tap in that moment lands beside it. */
+    private fun SemanticsNodeInteraction.tap() {
+        runCatching { performScrollTo() }; var was: Any? = null
+        app.waitUntil(30_000) { val now = runCatching { fetchSemanticsNode().boundsInWindow }.getOrNull(); val rests = now != null && now == was; was = now; if (!rests) Thread.sleep(150); rests }
+        performClick()
+    }
     private fun tap(tag: String) { wait(tag); app.onAllNodesWithTag(tag).onFirst().tap() }
     private fun tapText(text: String) { val m = hasText(text, substring = true); app.waitUntilAtLeastOneExists(m, 30_000); app.onAllNodes(m).onFirst().tap() }
     private fun type(tag: String, text: String) { wait(tag); app.onNodeWithTag(tag).performTextInput(text) }
