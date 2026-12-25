@@ -114,8 +114,10 @@ final class StillwarmUITests: XCTestCase {
 
     /// Writes an offer on the "Give food" screen and sends it.
     private func give(_ app: XCUIApplication, _ c: City, _ message: String, picture: String? = nil) {
-        app.tabBars.buttons[c.give].tap()
         let field = el(app, "message")
+        app.tabBars.buttons[c.give].tap()
+        // On a slow Mac the system's password sheet comes late and takes the first tap.
+        if !field.waitForExistence(timeout: 5) { closePasswordSheet(app); app.tabBars.buttons[c.give].tap() }
         XCTAssertTrue(field.waitForExistence(timeout: 10), "No place to write an offer")
         type(field, message)
         if let picture { shot(picture) }
@@ -247,15 +249,23 @@ final class StillwarmUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ place: String) {
         settle() // a screen still sliding or fading in reads as faint text that is not on the screen
-        // Text that is half under the clock, the bar or the button at the bottom cannot be measured. Each such screen is moved and audited again, which reads it in full.
-        let bar = app.tabBars.firstMatch, bottom = bar.exists ? bar.frame.minY : app.frame.maxY
-        do {
-            try app.performAccessibilityAudit { issue in
-                if issue.auditType == .contrast, let element = issue.element, element.frame.maxY > bottom || element.frame.minY < 64 || !element.isHittable { return true }
-                XCTFail("\(place): \(issue.compactDescription). \(issue.detailedDescription) (\(issue.element?.debugDescription.prefix(160) ?? "no element"))")
-                return true // recorded above, with the place it was found
+        settle()
+        // Text that is half under the clock, the bar or the buttons at the bottom cannot be measured. Such a screen is moved and audited again.
+        let edges = [app.tabBars.firstMatch, el(app, "foot")].filter { $0.exists }.map { $0.frame.minY }, bottom = (edges.min() ?? app.frame.maxY) - 20
+        // One kind at a time: all at once takes a slow Mac longer than the audit may take.
+        for kind in [XCUIAccessibilityAuditType.contrast, .dynamicType, .textClipped, .all.subtracting([.contrast, .dynamicType, .textClipped])] {
+            func run() throws {
+                try app.performAccessibilityAudit(for: kind) { issue in
+                    if issue.auditType == .contrast, let element = issue.element, element.frame.maxY > bottom || element.frame.minY < 64 || !element.isHittable { return true }
+                    XCTFail("\(place): \(issue.compactDescription). \(issue.detailedDescription) (\(issue.element?.debugDescription.prefix(160) ?? "no element"))")
+                    return true // recorded above, with the place it was found
+                }
             }
-        } catch { XCTFail("\(place): the audit did not run: \(error)") }
+            do { try run() } catch {
+                settle()
+                do { try run() } catch { XCTFail("\(place): the audit did not run: \(error)") }
+            }
+        }
     }
 
     // MARK: Dark mode, and what VoiceOver would read
@@ -424,17 +434,17 @@ final class StillwarmUITests: XCTestCase {
     private func signIn(_ app: XCUIApplication, _ c: City, _ role: String) {
         let branch = app.textFields["branch"], login = app.textFields["login"], secret = app.secureTextFields["password"]
         XCTAssertTrue(branch.waitForExistence(timeout: 10))
-        type(branch, c.branch)
-        type(login, "\(role)-\(c.cc)")
-        type(secret, password + "\n") // return closes the keyboard, which can cover the button at the largest text
-        tap(app, "signIn")
+        // Return goes to the next field, and from the last one it signs in. With the keyboard open the next field can be under the button.
+        type(branch, c.branch + "\n")
+        type(login, "\(role)-\(c.cc)\n")
+        type(secret, password + "\n")
         closePasswordSheet(app)
         loaded(app, "\(role)-\(c.cc) did not get to the list")
     }
     /// iOS offers to save a password after each sign-in, in a sheet that belongs to the system and covers the app.
     private func closePasswordSheet(_ app: XCUIApplication) {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard"), names = NSPredicate(format: "label IN %@", ["Not Now", "ليس الآن"])
-        let until = Date(timeIntervalSinceNow: 8)
+        let until = Date(timeIntervalSinceNow: 20) // on a slow Mac it takes its time
         while Date() < until {
             for owner in [app, system] {
                 let no = owner.buttons.matching(names).firstMatch
@@ -475,10 +485,11 @@ final class StillwarmUITests: XCTestCase {
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)
     }
     private func type(_ field: XCUIElement, _ text: String) {
-        field.tap()
-        if (field.value(forKey: "hasKeyboardFocus") as? Bool) != true { field.tap() }
+        for _ in 0..<4 where !hasFocus(field) { Thread.sleep(forTimeInterval: 0.5) }
+        for _ in 0..<3 where !hasFocus(field) { field.tap(); Thread.sleep(forTimeInterval: 0.5) }
         field.typeText(text)
     }
+    private func hasFocus(_ field: XCUIElement) -> Bool { (field.value(forKey: "hasKeyboardFocus") as? Bool) == true }
     private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }

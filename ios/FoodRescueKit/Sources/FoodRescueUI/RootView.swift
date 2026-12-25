@@ -87,6 +87,8 @@ struct SignInView: View {
     @State private var branch = ""
     @State private var login = ""
     @State private var password = ""
+    @FocusState private var typing: Field?
+    private enum Field { case branch, login, password }
 
     var body: some View {
         let w = model.words
@@ -94,20 +96,26 @@ struct SignInView: View {
             Middle(sign: .crate, title: w("name"))
             Notice(model: model)
             Named(w("branch")) {
-                TextField(w("branch"), text: $branch).textContentType(.organizationName).fieldSide(model.lang).accessibilityIdentifier("branch").box()
+                TextField(w("branch"), text: $branch, prompt: hint(w("branch"))).textContentType(.organizationName).fieldSide(model.lang).accessibilityIdentifier("branch").focused($typing, equals: .branch).submitLabel(.next).onSubmit { typing = .login }.box()
                 Text(w("branchHint")).font(.note).foregroundStyle(Theme.soft)
             }
-            Named(w("login")) { TextField(w("login"), text: $login).textContentType(.username).fieldSide(model.lang).accessibilityIdentifier("login").box() }
-            Named(w("password")) { SecureField(w("password"), text: $password).textContentType(.password).fieldSide(model.lang).accessibilityIdentifier("password").box() }
+            Named(w("login")) { TextField(w("login"), text: $login, prompt: hint(w("login"))).textContentType(.username).fieldSide(model.lang).accessibilityIdentifier("login").focused($typing, equals: .login).submitLabel(.next).onSubmit { typing = .password }.box() }
+            Named(w("password")) { SecureField(w("password"), text: $password, prompt: hint(w("password"))).textContentType(.password).fieldSide(model.lang).accessibilityIdentifier("password").focused($typing, equals: .password).submitLabel(.go).onSubmit { signIn() }.box() }
             Languages(model: model)
         } foot: {
-            Button(w("signIn")) { Task { await model.signIn(branch: branch, login: login, password: password); password = "" } }
+            Button(w("signIn")) { signIn() }
                 .buttonStyle(MainButton())
                 .accessibilityIdentifier("signIn")
-                .disabled(model.isBusy || branch.isEmpty || login.isEmpty || password.isEmpty)
+                .disabled(!isReady)
         }
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+    }
+    private var isReady: Bool { !(model.isBusy || branch.isEmpty || login.isEmpty || password.isEmpty) }
+    private func signIn() {
+        guard isReady else { return }
+        typing = nil
+        Task { await model.signIn(branch: branch, login: login, password: password); password = "" }
     }
 }
 
@@ -129,9 +137,9 @@ struct PasswordView: View {
         Screen {
             Text(w("choose")).title()
             Notice(model: model)
-            Named(w("old")) { SecureField(w("old"), text: $old).textContentType(.password).fieldSide(model.lang).box() }
+            Named(w("old")) { SecureField(w("old"), text: $old, prompt: hint(w("old"))).textContentType(.password).fieldSide(model.lang).box() }
             Named(w("fresh")) {
-                SecureField(w("fresh"), text: $fresh).textContentType(.newPassword).fieldSide(model.lang).box()
+                SecureField(w("fresh"), text: $fresh, prompt: hint(w("fresh"))).textContentType(.newPassword).fieldSide(model.lang).box()
                 Text(w("chooseHint")).font(.note).foregroundStyle(Theme.soft)
             }
         } foot: {

@@ -140,11 +140,7 @@ struct OfferRow: View {
                 ForEach(offer.shown) { line in
                     Text(f.item(line) + (line.quantity == nil ? "" : f.separator + f.amount(line, offer.handover?.counts?[line.lineId] ?? offer.charity?.quantities[line.lineId]))).font(.row).multilineTextAlignment(.leading)
                 }
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { state(w); Spacer(minLength: 8); time(f) }
-                    VStack(alignment: .leading, spacing: 2) { state(w); time(f) }
-                }
-                .font(.note)
+                Beside { state(w); time(f) }.font(.note)
             }
             Chevron()
         }
