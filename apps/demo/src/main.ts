@@ -1,4 +1,4 @@
-import { COUNTRY_PROFILES, FOOD_KINDS, type FoodKind, type Lang } from '@frd/domain';
+import { FOOD_KINDS, type FoodKind, type Lang } from '@frd/domain';
 import { Gateway, MemoryQuotaStore, MockProvider, type MockFault, type Provider } from '@frd/ai';
 import saved from '../../../evals/results/stub.json' with { type: 'json' };
 import { runEvals, type Report } from '../../../evals/suite.ts';
@@ -28,7 +28,12 @@ const example = (await staged()).find((r) => r.scenario!.id === 'prepared' && r.
 const fresh = (place: PlaceKey, sample = 'good'): DemoRun => { const r = new DemoRun(place, 0, Math.max(...board.map((x) => x.no)) + 1); r.load(scenario(place, sample)); return r; };
 const viewFromHash = (): ViewId => VIEWS.find((v) => v === location.hash.slice(1)) ?? 'home';
 
-let ui: Ui = { view: viewFromHash(), lang: navigator.language.startsWith('ar') ? 'ar' : 'en', run: fresh('EG'), sample: 'good', busy: false, error: null, tried: [], bread: { date: 'best_before', hours: 9, filling: 'plain', nonprofit: 'yes' }, kind: 'dry_bakery', ask: freshAsk() };
+/** The city a visitor starts in, so that the first message is in the language they read. */
+const HOME: Record<Lang, PlaceKey> = { ar: 'EG', en: 'GB' };
+const firstLang: Lang = navigator.language.startsWith('ar') ? 'ar' : 'en';
+/** True once somebody picked a city. From then on the city is theirs, whatever language they read. */
+let picked = false;
+let ui: Ui = { view: viewFromHash(), lang: firstLang, run: fresh(HOME[firstLang]), sample: 'good', busy: false, error: null, tried: [], bread: { date: 'best_before', hours: 9, filling: 'plain', nonprofit: 'yes' }, kind: 'dry_bakery', ask: freshAsk() };
 /** The run open in the walkthrough, kept apart while the dashboard has another one selected. */
 let walking = ui.run;
 let report = saved as unknown as Report, ran: number | null = null;
@@ -85,12 +90,15 @@ function runPage(f: Fmt): string {
 const act = (r: { ok: boolean; error?: { code: string } }, special?: string) => { const { s } = new Fmt(ui); ui.error = r.ok ? null : (r.error!.code === 'wrong_code' || r.error!.code === 'handover_locked') ? null : r.error!.code === 'rules_not_allow' && special ? special : s.errors[r.error!.code] ?? r.error!.code; };
 const counts = (prefix: string) => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>(`[id^="${prefix}-"]`)].map((e) => [e.id.slice(prefix.length + 1), e.value.trim() === '' ? NaN : Number(western(e.value))]));
 const restart = (place = ui.run.place.key, sample = ui.sample) => { ui = { ...ui, run: fresh(place, sample), sample: scenario(place, sample).id, error: null, ask: freshAsk() }; walking = ui.run; };
+const sampleOf = () => (ui.kind === 'dry_bakery' ? 'good' : ui.kind);
+/** An example that nobody has touched follows the language of the page. */
+const followLang = () => { const r = ui.run; if (!picked && ui.view !== 'dashboard' && !r.offer && r.place.key !== HOME[ui.lang] && r.message === r.scenario?.message) restart(HOME[ui.lang], sampleOf()); };
 /** Leaves the dashboard with its selected offer open in the walkthrough. */
 const toWalk = () => { walking = ui.run; location.hash = 'run'; };
 
 const ACTIONS: Record<string, (arg: string) => void | Promise<void>> = {
-  lang: (a) => { ui.lang = a as Lang; ui.error = null; },
-  place: (a) => { ui.lang = COUNTRY_PROFILES[a]!.dir === 'rtl' ? 'ar' : 'en'; restart(a as PlaceKey, ui.kind === 'dry_bakery' ? 'good' : ui.kind); },
+  lang: (a) => { ui.lang = a as Lang; ui.error = null; followLang(); },
+  place: (a) => { picked = true; restart(a as PlaceKey, sampleOf()); },
   view: (a) => { location.hash = a; },
   city: (a) => { city = a as typeof city; },
   pick: (a) => { ui = { ...ui, run: board.find((r) => r.no === Number(a))!, error: null }; },
@@ -169,7 +177,7 @@ function enter(view: ViewId): void {
   else walking = ui.run;
   if (view === 'dashboard') { if (!ui.run.offer) ui.run = board.find((r) => r.offer!.status === 'IN_REVIEW') ?? board[0]!; ui.run.editing = false; }
   if (view === 'run') { ui.sample = ui.run.scenario?.id ?? 'good'; ui.kind = FOOD_KINDS.find((k) => k === ui.sample) ?? 'dry_bakery'; ui.ask = freshAsk(); }
-  ui.view = view; ui.error = null;
+  ui.view = view; ui.error = null; followLang();
 }
 addEventListener('hashchange', () => { enter(viewFromHash()); render(); scrollTo(0, 0); const h = document.querySelector<HTMLElement>('main h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
 

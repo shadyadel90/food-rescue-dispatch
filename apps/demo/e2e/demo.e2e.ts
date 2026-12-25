@@ -34,13 +34,23 @@ const heading = (p: Page) => p.textContent('#work-h');
 const upToCheck = async (p: Page, city: string, sample: string) => { if (!(await p.locator('[data-act="place"]').count())) await act(p, 'new'); await act(p, 'place', city); if (!(await p.isVisible('#sample-good + span'))) await p.click('#more > summary'); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); };
 
 for (const city of ['EG', 'GB', 'DE', 'US']) for (const [size, viewport] of [['phone', PHONE], ['desktop', DESK]] as const) test(`${city} on a ${size}: message to receipt, with a wrong code refused`, async () => {
-  const { p, faults } = await open('#run', { viewport });
+  const { p, faults } = await open('#run', { viewport, locale: city === 'EG' ? 'ar-EG' : 'en-GB' });
   await upToCheck(p, city, 'good'); assert.equal(await p.getAttribute('html', 'dir'), city === 'EG' ? 'rtl' : 'ltr'); await fits(p, 'check');
   await act(p, 'send'); await act(p, 'approve'); await p.fill('#take-l1', '12'); await act(p, 'accept-part'); await act(p, 'claim'); await fits(p, 'handover'); await answerDoor(p); await p.fill('#got-l1', '10');
   const code = western((await p.textContent('.phone output'))!);
   await p.fill('#code', code === '1111' ? '2222' : '1111'); await act(p, 'handover'); assert.match(western((await p.textContent('#left'))!), /4/);
   await p.fill('#code', code); await act(p, 'handover'); await act(p, 'receive', 'received'); await fits(p, 'receipt');
   assert.equal(await p.locator('.signs .ink').count(), 6); assert.match(western((await p.textContent('.docket .goods'))!), /10/, 'the docket shows what was carried'); assert.deepEqual(faults, []);
+});
+
+test('the first message is in the language of the page, and a city never changes that language', async () => {
+  const arabic = async (p: Page) => /[\u0621-\u064a]/.test(await p.inputValue('#message'));
+  const { p } = await open('#run'); assert.equal(await arabic(p), false, 'an English page opens with an English message');
+  await act(p, 'lang', 'ar'); assert.equal(await arabic(p), true, 'an example nobody touched follows the language');
+  await act(p, 'place', 'GB'); assert.equal(await p.getAttribute('html', 'lang'), 'ar', 'picking a city leaves the language alone'); assert.equal(await arabic(p), false);
+  await act(p, 'lang', 'en'); await act(p, 'lang', 'ar'); assert.equal(await p.getAttribute('[data-act="place"][data-arg="GB"]', 'aria-pressed'), 'true', 'and the city that was picked stays');
+  const typed = await open('#run'); await typed.p.fill('#message', '12 plain loaves'); await act(typed.p, 'lang', 'ar'); assert.equal(await typed.p.inputValue('#message'), '12 plain loaves', 'nothing that was typed is lost');
+  const visitor = await open('#dashboard'); await act(visitor.p, 'lang', 'ar'); await visitor.p.click('#top a[href="#run"]'); await visitor.p.waitForSelector('#message'); assert.equal(await arabic(visitor.p), true);
 });
 
 test('a blocked offer shows no way to approve it', async () => {
