@@ -1,4 +1,4 @@
-# System architecture — Stillwarm
+# System architecture, Bilhana
 
 Canonical AKF architecture view. Detail and diagrams stay in [docs/architecture.md](../docs/architecture.md). Decisions stay in [docs/adr/](../docs/adr/README.md). This file links them; it does not replace them.
 
@@ -6,7 +6,7 @@ Canonical AKF architecture view. Detail and diagrams stay in [docs/architecture.
 
 ```mermaid
 flowchart LR
-  Baker[Baker message] --> Reader[Reader draft]
+  Baker[Donor message] --> Reader[Reader draft]
   Reader --> Person[Person confirms]
   Person --> Rules[Rules and pack]
   Rules --> Dispatch[Dispatcher]
@@ -28,8 +28,8 @@ One codebase. Domain package imports nothing outside itself. The gateway never c
 | API | `apps/api` | HTTP `/v1`, sessions, admin |
 | Web | `apps/web` | Five roles, offline outbox |
 | Demo | `apps/demo` | Static page, real packages, memory instead of Postgres |
-| iPhone | `ios/` | Same API; not compiled |
-| Evals | `evals/` | 48 typed cases |
+| iPhone | `ios/` | Same API; run on a simulator |
+| Evals | `evals/` | 63 typed cases |
 
 ## Safety layers
 
@@ -117,11 +117,14 @@ New countries need a profile, a pack, strings, and possibly a new residency chec
 | [0014](../docs/adr/0014-running-it.md) | Running outside a laptop |
 | [0015](../docs/adr/0015-the-web-app.md) | One web app |
 | [0016](../docs/adr/0016-admin-panel.md) | Admin panel |
-| [0017](../docs/adr/0017-stillwarm.md) | Name Stillwarm |
+| [0017](../docs/adr/0017-stillwarm.md) | Name Stillwarm, replaced by 0022 |
+| [0021](../docs/adr/0021-all-food.md) | All kinds of food |
+| [0022](../docs/adr/0022-bilhana.md) | Name Bilhana |
+| [0023](../docs/adr/0023-calm-look.md) | Calm look |
 | [0018](../docs/adr/0018-one-iphone-app.md) | One iPhone app |
 | [0019](../docs/adr/0019-a-release-for-each-merge.md) | Release, no deployment |
 | [0020](../docs/adr/0020-seen-facts.md) | Seen facts |
 
 ## Not built
 
-Deployment, message provider, live traffic routing, payment, live model, compiled iPhone app, expert-approved packs.
+Deployment, message provider, live traffic routing, payment, live model, iPhone app on a real phone, expert-approved packs.

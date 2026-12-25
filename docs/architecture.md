@@ -4,7 +4,7 @@ One codebase, one database and one workflow function. Parts are separated by wha
 
 ```mermaid
 flowchart LR
-  B[Baker's message] --> G[AI gateway]
+  B[Donor's message] --> G[AI gateway]
   G -->|draft and warnings| W[Workflow]
   P[A person confirms] -->|facts| W
   W --> R[Rules and policy pack]

@@ -1,29 +1,27 @@
-# Design system — Stillwarm
+# Design system, Bilhana
 
 The built page is the source of truth. If a canvas and the page differ, the page is right. Designer notes: [docs/handoffs/design.md](../docs/handoffs/design.md). Process: [docs/design/README.md](../docs/design/README.md).
 
-This file does not restyle the product. Open pull request [#39](https://github.com/shadyadel90/food-rescue-dispatch/pull/39) holds the paper-and-ink operational polish. Tokens on `main` still live at the top of `packages/ui/src/styles.css`.
+Tokens live at the top of `packages/ui/src/styles.css`. The choice behind them is [ADR 0023](../docs/adr/0023-calm-look.md).
 
 ## Idea
 
-Pencil is what the reader proposed. Ink is what a person confirmed. The stamp is the rules. Never show a proposed value in ink, and never let a person place the stamp.
+One quiet ground, one green, one thing to do on each screen. What is known is a row with a tick. What is not known is one question. The rules answer in one sentence, and no person can change it.
 
-## Tokens on main
+## Tokens
 
-- Canvas, paper, ink, one petrol accent.
-- Green, amber and red mean Allow, Hold and Block only.
-- Status is an icon and a word as well as a colour.
+- Ground, one soft light, ink, second ink, one green accent.
+- An ochre dot for Hold and a clay dot for Block. The word beside the dot carries the meaning.
+- Glass on one card, and on a phone on the bar with the action.
 - Readex Pro for Arabic and English. No letter spacing in Arabic.
-- Controls at least 44 pixels tall.
+- Controls at least 44 pixels tall, buttons 50 to 54.
 - Light and dark via `light-dark()` and `prefers-color-scheme`.
-
-PR #39 proposes a paper-white canvas, warm stone bands, warm ink actions, monospace operational figures, and crisp evidence frames. Those CSS files are owned by that PR.
 
 ## RTL and `<bdi>`
 
 Arabic is not a translation layer. Layout uses logical properties. Numbers use Arabic digits. Times follow the city.
 
-Isolate Latin codes, times, pack ids, logins and trace ids with `<bdi>` (and `dir="ltr"` where a code must stay left-to-right). PR #39 extends that wrapping on the docket and demo pages. Existing `<bdi>` use on `main` includes handover codes, source labels, and trace fragments.
+Isolate Latin codes, times, pack ids, logins and trace ids with `<bdi>` (and `dir="ltr"` where a code must stay left-to-right). `<bdi>` is in use for handover codes, source labels, and trace fragments.
 
 Do not flip logos, search, checkmarks or clocks in RTL. Directional chevrons may mirror.
 
@@ -33,7 +31,7 @@ Do not flip logos, search, checkmarks or clocks in RTL. Directional chevrons may
 |---|---|
 | Public demo | `apps/demo` |
 | Signed-in web app | `apps/web` |
-| iPhone drawings | `docs/design/screenshots/iphone/` — the app has not been run |
+| iPhone drawings | `docs/design/screenshots/iphone/` — the app on a simulator, in its earlier look |
 
 ## States to keep
 
@@ -41,4 +39,4 @@ Empty, reading, reader failed, warnings, Hold, Block, late approval, wrong code,
 
 ## Open
 
-No baker, dispatcher or volunteer has been tested. No screen-reader session. Native editors still needed for both languages, especially Egyptian Arabic.
+No donor, dispatcher or volunteer has been tested. No screen-reader session. Native editors still needed for both languages, especially Egyptian Arabic.

@@ -1,8 +1,10 @@
 # iPhone app
 
-One SwiftUI app for bakers, dispatchers, charities, volunteers and admins, in Arabic and English, on the same API as the web app.
+One SwiftUI app for donors, dispatchers, charities, volunteers and admins, in Arabic and English, on the same API as the web app.
 
-**Nobody has compiled or run it yet.** It was written on a machine with no Swift compiler. The files were checked with a syntax parser, and Node tests check that every word exists in both languages and that the API still sends what the app reads. Expect to fix some compile errors first.
+**It builds, and one offer has gone through all five roles on a simulator**, in English and Arabic, with 32 Swift tests ([#37](https://github.com/shadyadel90/food-rescue-dispatch/pull/37), 24 December 2026). No real iPhone has run it, and CI has no Mac. Node tests check that every word exists in both languages and that the API still sends what the app reads.
+
+**Behind the web.** The app has its earlier look, and its name on the home screen is still Stillwarm. Its form does not ask for a temperature or whether milk is pasteurised, so an offer of cooked food or dairy waits until someone answers on the web.
 
 ## First build, on a Mac with Xcode 16 or later
 

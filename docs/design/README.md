@@ -1,6 +1,6 @@
 # Design
 
-- **Canvas:** [Stillwarm design](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj). Private to its owner. It can fall behind the app.
+- **Canvas:** [The first design](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj). Private to its owner. It shows the look before 25 December 2026.
 - **Screenshots:** [20 pictures](screenshots/README.md) of the running app and website. `npm run screenshots` takes them again, and `npm run screenshots flow` only those with that word in their name.
 - **Frames as files:** `npm run design:frames` draws 75 frames into `design/dist/design-frames`, with an index: 37 of the demo page and 38 of the iPhone app. Each file stands alone.
 - **Colours, type and spacing:** the top of [`packages/ui/src/styles.css`](../../packages/ui/src/styles.css).
@@ -8,13 +8,15 @@
 - **Prompts for Google Stitch:** [stitch-prompts.md](stitch-prompts.md).
 - **For a designer taking over:** [the design handoff](../handoffs/design.md).
 
-Every frame of the pages shows something that is built. The iPhone frames are drawn from its words and its data, because nobody has run that app yet. If a later frame shows an idea, its title must say "Proposal".
+Every frame of the pages shows something that is built. The iPhone frames are drawn from its words and its data, and still have the app's earlier look. If a later frame shows an idea, its title must say "Proposal".
 
 ## The idea
 
-Pencil, ink, stamp. The reader proposes in pencil, a person confirms in ink, and fixed rules stamp the docket. The docket is the only decorated thing on a screen. Everything around it stays quiet: neutral greys, one petrol accent, hairlines, no cards inside cards.
+One quiet ground, one green, one thing to do. What is known is a row with a tick, what is not known is one question, and the answer of the rules is one sentence. Glass is kept for a single card, and on a phone for the bar with the action. Hairlines and space do the rest, with no cards inside cards. [Why](../adr/0023-calm-look.md).
 
 ## How it was made and checked
+
+The first six rows are about the look before 25 December 2026. The accessibility scan runs on today's.
 
 | Step | Used | Result |
 |---|---|---|
@@ -24,6 +26,7 @@ Pencil, ink, stamp. The reader proposes in pencil, a person confirms in ink, and
 | Critique of the web app | Anthropic's Design plugin, `design-critique`, on 20 screenshots | The phone header went from two rows to one line and a name. No count beside an empty group. The number of a rule now reads "Rule R2:", since it looked like a pass under "Contains cream" |
 | Wording, in both languages | The same plugin, `ux-copy` | Buttons name what they do ("Refuse the food", not "Refuse it"). Empty lists say when something will appear. A message that is not an offer says how to fix it. No "current clock" |
 | Accessibility review | The same plugin, `accessibility-review`, WCAG 2.1 AA | The tab names the screen. A failed sign-in is tied to its fields. Nothing is cut off at 320 pixels or with wider text spacing. The whole approval works from the keyboard. Each has a browser test |
+| The calm look | Drafts of six screens on two sizes, agreed with the owner, then the built pages compared with them | The same layout, with every detail one press away |
 | Accessibility scan | axe-core on every view, every step, Hold and Block, in two languages, two sizes and dark | No finding left. It cannot replace a person with a screen reader |
 
 Mobbin's server did not start and Subframe needs an account, so neither was used. unslop and Impeccable were used in sprint 1 only.

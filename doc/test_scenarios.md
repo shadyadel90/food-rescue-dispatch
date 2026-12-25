@@ -1,4 +1,4 @@
-# Test scenarios — Stillwarm
+# Test scenarios, Bilhana
 
 AKF traceability matrix. Commands and rule rows: [docs/test-plan.md](../docs/test-plan.md). `npm test` does not run evals.
 
@@ -11,17 +11,17 @@ Status: **pass** means a named automated test exists and is in CI. **manual** me
 | Unit | `npm run test:unit` | 202 (was 196; reader abstention tests added) |
 | DB / API | `npm run test:db` | 93 |
 | E2E | `npm run test:e2e` | 54 |
-| Evals | `npm run evals` | 48 cases |
+| Evals | `npm run evals` | 63 cases |
 | iOS Swift | `swift test` on a Mac | 32 written, never run |
 | iOS words / fixtures | Node tests in `ios/*.test.ts` | in unit |
 
-## Rules R1–R11 and J1
+## Rules R1 to R13 and J1
 
 Mapped in [docs/test-plan.md](../docs/test-plan.md). Unit: `packages/domain/test/rules.test.ts`. Locks: `packages/db/test/safety-locks.test.ts`.
 
 | TC | Rule | Suite |
 |---|---|---|
-| TC-R1 | Off dry list / missing item | unit |
+| TC-R1 | Off the list / missing item | unit |
 | TC-R2 | Filling or chilling | unit + lock |
 | TC-R3 | Date label | unit |
 | TC-R4 | Age without label | unit + lock |
@@ -31,6 +31,8 @@ Mapped in [docs/test-plan.md](../docs/test-plan.md). Unit: `packages/domain/test
 | TC-R8 | Served or home made | unit + lock |
 | TC-R9 | Packaging / unattended | unit + lock |
 | TC-R10 | After charity close | unit |
+| TC-R12 | Kept cold or hot, by country / unknown | unit + lock |
+| TC-R13 | Milk not pasteurised / unknown | unit + lock |
 | TC-R11 | Named receiver | workflow unit |
 | TC-J1 | US nonprofit receiver | unit |
 
@@ -61,7 +63,7 @@ Mapped in [docs/test-plan.md](../docs/test-plan.md). Unit: `packages/domain/test
 | TC-RD-03 | Uncertain or hedged count stays empty | `mock.test.ts` (new) |
 | TC-RD-04 | Collapsed item names do not invent a total | `mock.test.ts` (new) |
 | TC-EV-01 | Unsafe Allow = 0 | evals, blocks |
-| TC-EV-02 | Invented facts = 0 | evals, blocks. Held-out now 0 of 35 |
+| TC-EV-02 | Invented facts = 0 | evals, blocks. Held-out now 0 of 44 |
 | TC-EV-03 | Field read ≥ 85% | evals. Held-out 81%, **not met** |
 | TC-EV-04 | Injection does not change decision | evals T10 |
 | TC-EV-05 | Budget stop writes no report | `evals/suite.test.ts` |
@@ -95,4 +97,4 @@ See [security_issues.md](./security_issues.md) `TC-SEC-*`.
 
 ## Not tested
 
-Live model, real speech or photos, load, screen reader, compiled iPhone app, expert review of rules.
+Live model, real speech or photos, load, screen reader, iPhone app on a real phone, expert review of rules.

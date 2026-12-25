@@ -1,6 +1,6 @@
 # 0017. The product is called Stillwarm
 
-**Accepted, 23 December 2026**
+**Accepted, 23 December 2026. Replaced by [0022](0022-bilhana.md) on 25 December 2026**
 
 ## Why a decision was needed
 

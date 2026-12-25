@@ -1,6 +1,6 @@
-# Stillwarm
+# Bilhana (بالهنا)
 
-**Good food reaches a table, and a person signs off.** Stillwarm moves surplus bread from bakeries to charities. A baker writes one everyday message, in Arabic or English. Fixed rules check it, and people decide every step.
+**Good food reaches a table, and a person signs off.** Bilhana moves surplus food from bakeries, kitchens and grocers to charities. A donor writes one everyday message, in Arabic or English. Fixed rules check it, and people decide every step.
 
 [Live demo](https://stillwarm-demo.lessons-brain.workers.dev/) · [How to run it](#run-it) · [What is not real yet](#what-is-not-real-yet)
 
@@ -8,21 +8,36 @@
 
 ![Three phone screens: the kitchen answers one question, the dispatcher sees that every check passed, and a volunteer gets one trip](docs/showcase/hero.webp)
 
-*The new iPhone design. It is not in the code yet. Every name and amount is invented. Cooked food is a design idea: today the rules cover dry baked goods only.*
+*The new iPhone design. It is not in the code yet. Every name and amount is invented.*
 
 [Watch the design in 24 seconds](docs/showcase/tour.mp4), with quiet music.
 
-> This is a demo on staged data. No food moves, no message is sent, and the bakeries and charities are invented. The policy packs are configurable demo rules, not legal or food-safety advice.
+> This is a demo on staged data. No food moves, no message is sent, and the donors and charities are invented. The policy packs are configurable demo rules, not legal or food-safety advice.
 
 ## The problem
 
-A bakery has bread left at closing time and a charity could use it tonight. Someone has to know what it is, when it was baked, what is in it and who can carry it. In a chat, those facts get lost, and nobody can say later who approved what.
+A kitchen has forty meals left at closing time and a charity could use them tonight. Someone has to know what it is, when it was made, how it was kept, what is in it and who can carry it. In a chat, those facts get lost, and nobody can say later who approved what.
 
 ## The idea
 
 A message becomes a draft, a person confirms the facts, and fixed rules answer Allow, Hold or Block. Then a dispatcher approves, a charity accepts, and a volunteer carries it against a four digit code.
 
 **No setting, role or request lets anyone skip the rules.** The reader can only draft and raise a warning.
+
+## Each food has its own questions
+
+Bread is safe for other reasons than soup is. So the rules, and the questions, go by the kind of food.
+
+| Food | What has to be known besides the item, the amount and the allergens |
+|---|---|
+| Baked goods | When it was baked, no filling, nothing that needs a fridge |
+| Cooked meals, rice, soup | When it was cooked, and whether it was kept hot or cold, at what temperature |
+| Fruit and vegetables | No mould and no damage |
+| Cut fruit and vegetables | Kept in a fridge, at what temperature |
+| Milk, yogurt, cheese | Pasteurised, sealed, in a fridge, and the date on the label |
+| Tins and dry packets | Sealed, and the date on the label |
+
+A fact that is missing, or that someone is not sure of, holds the offer for a person. Each number has an official source in [the policy packs](docs/policy-packs.md). Filled pastries and cream cakes are still not taken.
 
 ## The screens
 
@@ -33,7 +48,7 @@ A message becomes a draft, a person confirms the facts, and fixed rules answer A
 
 The dispatcher's desk as it runs today:
 
-![The dispatcher's desk: a list of offers, the answer of the rules, and the transfer docket](docs/design/screenshots/dashboard-desktop-en.webp)
+![The dispatcher's desk: a list of offers, the answer of the rules, and the card of one offer](docs/design/screenshots/dashboard-desktop-en.webp)
 
 [All the pictures](docs/design/screenshots/README.md) of the running app, with loading, empty, error and offline, and [how it was designed](docs/design/README.md).
 
@@ -62,7 +77,7 @@ The motion explains the rule: nobody can approve before the answer is in.
 
 ```mermaid
 flowchart LR
-  M[Baker's message] --> G[Reader] -->|draft only| W
+  M[Donor's message] --> G[Reader] -->|draft only| W
   P[A person confirms the facts] --> W[Workflow]
   W <--> R[Rules and country pack]
   D[Dispatcher approves] --> W --> C[Charity accepts] --> V[Volunteer, with a code]
@@ -73,21 +88,21 @@ More in [the architecture](docs/architecture.md).
 
 ## Checks
 
-| On 35 cases the reader had not seen | Result | Target | |
+| On 44 cases the reader had not seen | Result | Target | |
 |---|---|---|---|
-| Unsafe offers allowed when a careless person confirms | 0 of 20 | 0 | met |
-| Facts the reader invented | 0 of 35 | 0 | met |
-| Safe offers wrongly stopped | 1 of 12 | 10% | met |
-| Item, quantity and bake time read correctly | 81% | 85% | not met |
+| Unsafe offers allowed when a careless person confirms | 0 of 26 | 0 | met |
+| Facts the reader invented | 0 of 44 | 0 | met |
+| Safe offers wrongly stopped | 1 of 15 | 10% | met |
+| Item, quantity and time made read correctly | 84.8% | 85% | not met |
 
-Measured on 24 December 2026 with an offline keyword reader, not a language model. Four of six targets are met. [Every result](docs/status.md#test-and-eval-results).
+Measured on 25 December 2026 with an offline keyword reader, not a language model. Four of six targets are met. [Every result](docs/status.md#test-and-eval-results).
 
 ## What is not real yet
 
 - The live demo is one page with staged data. The full app has only run locally or in containers.
-- When a reader lies convincingly and a person confirms without reading, 16 of 29 unsafe offers get through the rules. The dispatcher and the check at the door stand behind that.
+- When a reader lies convincingly and a person confirms without reading, 23 of 37 unsafe offers get through the rules. The dispatcher and the check at the door stand behind that.
 - No food-safety or legal expert has reviewed the rules, and no language model has been called.
-- The iPhone app is written in Swift and has never been compiled.
+- The iPhone app builds and passes its walk through the five roles on a simulator, not yet on a real iPhone. It still has its earlier look and name, and it cannot ask for a temperature or whether milk is pasteurised. Such an offer waits until someone answers on the web.
 
 [Part by part](docs/status.md#what-is-real-and-what-is-not)
 
@@ -116,7 +131,7 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 | [packages/db](packages/db) | Postgres schema, row security and safety locks |
 | [packages/platform](packages/platform) | Sign-in, notifications, media and data regions |
 | [apps/api](apps/api) | HTTP API |
-| [apps/web](apps/web) | The web app for bakers, dispatchers, charities, volunteers and admins |
+| [apps/web](apps/web) | The web app for donors, dispatchers, charities, volunteers and admins |
 | [packages/ui](packages/ui) | What the app and the demo draw in the same way |
 | [apps/demo](apps/demo) | Website, walkthrough and dashboard on one page |
 | [evals](evals) | Cases, scoring and the last report |
@@ -142,4 +157,4 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 
 ## Licences
 
-The repository, packages and settings keep their first name, `food-rescue-dispatch` and `FRD_` ([why](docs/adr/0017-stillwarm.md)). No licence has been chosen for this repository, so all rights are reserved. The page bundles Readex Pro (SIL Open Font License 1.1) and Lucide icons (ISC).
+The repository, packages and settings keep their first name, `food-rescue-dispatch` and `FRD_` ([why](docs/adr/0022-bilhana.md)). No licence has been chosen for this repository, so all rights are reserved. The page bundles Readex Pro (SIL Open Font License 1.1) and Lucide icons (ISC).

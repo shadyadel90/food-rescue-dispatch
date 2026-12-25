@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
-  title: Stillwarm HTTP API
+  title: Bilhana HTTP API
   version: 0.2.0
-  summary: Local demo API for surplus-bread dispatch. Not deployed.
+  summary: Local demo API for surplus-food dispatch. Not deployed.
   description: |
     Matches `apps/api/src/app.ts`. Paths are `/v1/...`, not `/api/v1/...`.
     Every JSON answer sends `cache-control: no-store` and `x-trace-id`.
@@ -116,7 +116,7 @@ paths:
         '400': { $ref: '#/components/responses/NotValid' }
     post:
       tags: [offers]
-      summary: Submit a baker message
+      summary: Submit a donor's message
       description: Donor or dispatcher only. Same `clientKey` is one offer and one model call.
       requestBody:
         required: true

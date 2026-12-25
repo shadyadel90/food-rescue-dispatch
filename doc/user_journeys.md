@@ -1,4 +1,4 @@
-# User journeys — Stillwarm
+# User journeys, Bilhana
 
 Screen-to-API map for the signed-in web app and the same commands on iPhone. Demo walkthrough uses the same domain packages in memory.
 

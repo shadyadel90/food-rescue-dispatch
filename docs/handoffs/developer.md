@@ -4,7 +4,7 @@ State on 23 December 2026. Start with the [README](../../README.md), then the [a
 
 ## First hour
 
-1. `npm install`, then `npm run app`. Sign in as the baker in one window and the dispatcher in another, and move one offer. Then `npm run demo` and try the attacks on the Rules view.
+1. `npm install`, then `npm run app`. Sign in as the donor in one window and the dispatcher in another, and move one offer. Then `npm run demo` and try the attacks on the Rules view.
 2. Read `packages/domain/src/rules.ts` and `workflow.ts`. Everything else serves these two.
 3. `npm test`. It needs the Postgres 16 server programs, and Chromium for the last part. See the README for a Mac.
 
@@ -42,7 +42,7 @@ Write the failing test first. Change `rules.ts`, add the reason to `reasons.ts` 
 
 1. A careless person can confirm a wrong draft. See the evals.
 2. No live model has been tried.
-3. The iPhone app has not been compiled. Expect errors on the first build.
+3. The iPhone app was built and tested on a simulator in #37. Its form cannot ask for a temperature or about milk yet.
 4. Limits, queues and dead addresses in `packages/platform` live in memory.
 5. There is no session refresh, so a person signs in again when the session ends.
 6. The API does not accept a warning raised by a person.

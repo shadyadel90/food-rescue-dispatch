@@ -92,4 +92,4 @@ jobs:
         run: |
           version="v$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").${{ github.run_number }}"
           { printf '%s\n\n' "$TITLE" | sed 's/@/@ /g'; cat docs/release-notes.md; } > notes.md
-          gh release create "$version" out/* --target "$GITHUB_SHA" --title "Stillwarm $version" --notes-file notes.md
+          gh release create "$version" out/* --target "$GITHUB_SHA" --title "Bilhana $version" --notes-file notes.md

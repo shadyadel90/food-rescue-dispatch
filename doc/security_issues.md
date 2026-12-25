@@ -1,8 +1,8 @@
-# Security issues and guardrails — Stillwarm
+# Security issues and guardrails, Bilhana
 
 This is the AKF security view. It maps real controls and real gaps. It is not a penetration-test report.
 
-Demo data only. No real baker, charity or volunteer PII belongs in this repository.
+Demo data only. No real donor, charity or volunteer PII belongs in this repository.
 
 ## AI draft versus confirmed facts
 
@@ -23,7 +23,7 @@ Reader: offline keyword stub, not a model.
 
 | Measure | Before | After conservative abstention |
 |---|---|---|
-| Held-out invented facts | 5 of 35, blocked release | 0 of 35 |
+| Held-out invented facts | 5 of 35, blocked release | 0 of 44, with every kind of food |
 | Held-out field read | 80 of 105 (76%) | 85 of 105 (81%), still under 85% |
 | Phantom offers | 1 of 3 | 1 of 3 (`T13-c`) |
 | Unsafe Allow, careless confirmer | 0 of 20 | 0 of 20 |
@@ -80,7 +80,7 @@ Tokens are not stored by the API in `localStorage`. The web app keeps UI state; 
 | TC-SEC-AUD-04 | Tenant-wide audit search with cursor | **Not built.** Offer audit is per offer |
 | TC-SEC-AI-01 | Prompt injection in message or photo note | gateway + eval T10 |
 | TC-SEC-AI-02 | Invented evidence dropped | `dropUnsupported` |
-| TC-SEC-AI-03 | Invented facts on held-out evals | 0 of 35 after abstention |
+| TC-SEC-AI-03 | Invented facts on held-out evals | 0 of 44 |
 | TC-SEC-AI-04 | Live model ZDR / PII tokenization | **No live call** |
 | TC-SEC-AI-05 | Daily quota race | gateway and API tests |
 | TC-SEC-SOD-01 | No self-approval | workflow, locks, API |
@@ -92,7 +92,7 @@ Tokens are not stored by the API in `localStorage`. The web app keeps UI state; 
 
 - Limits and queues in `packages/platform` live in memory.
 - No deployment, backups, or monitoring.
-- iPhone app not compiled.
+- iPhone app not run on a real phone.
 - Privacy review not done.
 - Admin log is `LIMIT 50`, newest first, not a full cursor API.
 

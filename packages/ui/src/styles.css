@@ -134,6 +134,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .line > legend { padding-inline-end: 12px; color: var(--soft); }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
 .pair [data-set] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 8px; }
+.pair [data-set] > span { justify-self: start; }
 .facts .lab + strong { display: flex; align-items: center; min-height: 50px; }
 .heard { display: block; font-size: var(--small); color: var(--soft); margin-block-start: 6px; }
 .allergens { margin-block: 20px 8px; } .allergens legend { font-size: var(--small); color: var(--soft); }
@@ -203,7 +204,8 @@ mark { background: color-mix(in srgb, var(--hold) 35%, transparent); color: inhe
 pre { background: var(--white); padding: 18px; max-height: 320px; overflow: auto; font: 0.8125rem/1.6 var(--mono); text-align: left; margin: 0; border-radius: 16px; }
 .history li { display: grid; grid-template-columns: 90px minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 16px; padding-block: 9px; font-size: var(--small); }
 
-/* the front page */
+/* the front page: its picture is a light one, so the page keeps its light colours in the dark too */
+[data-view='home'] { color-scheme: light; }
 .home img { position: absolute; z-index: 0; inset: 0; width: 100%; height: max(100svh, 680px); object-fit: cover; mask-image: linear-gradient(#000 78%, transparent); filter: brightness(1.04); }
 [dir='rtl'] .home img { scale: -1 1; }
 .hero { position: relative; min-height: calc(max(100svh, 680px) - 84px); padding-block-start: clamp(48px, 13vh, 126px); max-width: 600px; }
@@ -276,7 +278,7 @@ thead th { color: var(--soft); font-size: var(--small); } tbody th, .sum :is(th,
   .work > p:not([class]) { font-size: 1.0625rem; }
   textarea { font-size: 1.4375rem; padding-block: 20px; } #message { margin-block-start: 20px; }
   .known dt { width: 104px; } .known > div { min-height: 58px; }
-  .quiz { gap: 12px; } .quiz h2 { font-size: 1.1875rem; } .quiz .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .quiz .choices:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; } .quiz .choices:not(:has(> :nth-child(3))) { grid-template-columns: 1fr 1fr; } .quiz .choices button { min-width: 0; padding-inline: 10px; min-height: 54px; border-radius: 18px; } .fields { max-width: none; }
+  .quiz { gap: 12px; } .quiz h2 { font-size: 1.1875rem; } .quiz .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .quiz .choices:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; } :is(.quiz .choices:not(:has(> :nth-child(3))), .quiz .chips + .choices) { grid-template-columns: 1fr 1fr; } .quiz .choices button { min-width: 0; padding-inline: 10px; min-height: 54px; border-radius: 18px; } .fields { max-width: none; }
   .troubles, .passed ul { columns: 1; } .facts, .door, .law, .tests, .truth, .steps, .trace > ol > li { grid-template-columns: minmax(0, 1fr); }
   .home img { object-position: top; } .hero { min-height: calc(max(100svh, 640px) - 62px); padding-block: 0 14px; display: flex; flex-direction: column; max-width: none; } .hero h1 { margin-block-start: clamp(250px, 44svh, 380px); font-size: 2.5rem; } .hero p { margin-block-start: 14px; font-size: 1.0625rem; } .hero .bar { margin-block-start: auto; }
   .deskpage, .page { padding-block: 28px 14px; } .queue { gap: 0; }

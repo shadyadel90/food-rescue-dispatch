@@ -6,10 +6,10 @@
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 202 |
-| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 93 |
-| `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 54 |
-| `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 233 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 94 |
+| `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 56 |
+| `npm run evals` | How well messages are read, and whether unsafe offers get through | 63 cases |
 
 ## Rule by rule
 
@@ -17,16 +17,18 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 
 | Rule | It stops | Unit tests | Lock in Postgres |
 |---|---|---|---|
-| R1 | Food off the plain dry list | `R1 item off the dry list`, `R1 item missing` | None |
-| R2 | Risky fillings and chilled food | `R2 cheese filling`, `R2 needs chilling`, `R2 filling missing` | No fillings, no chilling |
+| R1 | Food that is not on the list | `R1 item off the dry list`, `R1 item missing` | None |
+| R2 | Baked goods with a risky filling, or that need a fridge | `R2 cheese filling`, `R2 needs chilling`, `R2 filling missing` | No fillings, no chilling |
 | R3 | A passed or unreadable date label | `R3 printed date passed`, `R3 label present but unreadable`, `date labels: use by blocks everywhere`, `a recorded quality check settles…`, `the printed date is compared in the local day…` | None |
-| R4 | Bread with no date label after 24 hours | `R4 loose item over 24 hours`, `R4 wrapped with no date over 24 hours`, `R4 bake time in the future` | A bake time exists |
+| R4 | Bread with no date label after 24 hours, and cooked food kept too long | `R4 loose item over 24 hours`, `R4 wrapped with no date over 24 hours`, `R4 bake time in the future` | A bake time exists |
 | R5 | Missing facts, open warnings, facts nobody confirmed | `R5 …` (five tests), `every pack returns HOLD or BLOCK when any single safety fact is missing`, `facts no person confirmed can never be ALLOW` | Quantity above zero |
 | R6 | Mould, damp and other spoilage | `R6 mould reported`, `R6 spoilage not checked` | No spoilage |
 | R7 | Unknown or implausible allergens | `R7 allergens unknown`, `R7 allergens still unknown after asking`, `R7 bread said to have no gluten` | An allergen list exists |
 | R8 | Food served before or made at home | `R8 already served`, `R8 home made`, `R8 serving history missing` | Both are false |
 | R9 | Torn packaging, food left unattended | `R9 torn packaging`, `R9 left unattended`, `R9 unattended state missing` | Both are false |
 | R10 | Arriving after the charity closes | `R10 …` (three tests) | None |
+| R12 | Food that has to be cold or hot, and was not, or nobody knows | `the fridge and the hot limit are the ones of each country`, `cooked food at room temperature is fine for two hours and no longer` | Kept somewhere, 8°C or less, or 60°C or more |
+| R13 | Milk that is not known to be pasteurised | `every kind of food is held when any fact it needs is missing, in every pack` | Pasteurised, sealed and dated |
 | R11 | Closing a record with no named receiver | [workflow.test.ts](../packages/domain/test/workflow.test.ts): `the record cannot close without a named receiver` | None |
 | J1 | In the US pack, a receiver not known to be a nonprofit | `US pack holds until the receiver is known to be a nonprofit` | None |
 
@@ -37,13 +39,15 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Promise | Test |
 |---|---|
 | A model cannot confirm, approve or dispatch | `workflow.test.ts`: `the model can only record an extraction or raise a warning`. `safety-locks.test.ts`: `the model role can add a reading and a cost…` |
+| Every kind of food needs its own facts | `rules.test.ts`: `every kind of food can be allowed, in every pack`, `every kind of food is held when any fact it needs is missing, in every pack`. In the browser: `one question is asked at a time, and what the food is decides which` |
+| A limit for food has an official source and a day it was read | `rules.test.ts`: `every number that is not baked goods has a source read on a real day` |
 | Nobody can skip a rule | `rules.test.ts`: `there is no override input`. `api.test.ts`: `no request can override a BLOCK or a HOLD`. In the browser: `every attempt to get past the rules is refused on screen` |
 | Approval uses the rules as they stand now | `workflow.test.ts`: `approval runs the rules again`. `api.test.ts`: `an approval too late in the day is refused by the clock` |
 | Damage at the door stops the pickup | `workflow.test.ts`: `damage at the door stops the pickup even when another line…`. `api.test.ts`: `damage found at the door is recorded…` |
 | Calls at the same moment stay inside the daily limit | `gateway.test.ts` and `api.test.ts`: `… cannot pass the daily limit together` |
 | Nobody approves or overwrites facts they have not seen | `workflow.test.ts`: `a judgement about facts that have changed since is refused`. `api.test.ts`: `nobody approves or overwrites facts…`. `web.e2e.ts`: `a dispatcher who is looking at old facts is told…` |
 | Five tries at the code, whoever holds the run | `workflow.test.ts`: `giving a run back buys no new tries at the code` |
-| The rules run with the offer's own bakery and charity | `api.test.ts`: `someone who works above the branches…` |
+| The rules run with the offer's own donor and charity | `api.test.ts`: `someone who works above the branches…` |
 | Changed facts need a new approval | `safety-locks.test.ts`: `facts changed after the approval need a new approval, at every later step` |
 | A spent budget never looks like a pass | `evals/suite.test.ts`: `a run that reaches its budget stops with no report…` |
 | One group never sees another's offers | `isolation.test.ts`, eleven of its 13 tests |
@@ -80,7 +84,7 @@ Faults were put into a copy of the code on purpose. Broken database locks, times
 ## Not tested
 
 - A live model call. The adapters have only seen hand-written answers.
-- The iPhone app. It has not been compiled, and its 32 Swift tests have not run. Node tests check its words, its lists of codes and the shape of the answers it reads.
+- The iPhone app with the new kinds of food. Its 32 Swift tests and five roles passed on a simulator on 24 December 2026, before them, and CI has no Mac. Node tests check its words, its lists of codes and the shape of the answers it reads.
 - Real speech, photos, messages, storage and data regions.
 - Load, and many people changing one offer at once.
 - A person using a screen reader. axe finds only part of what they would.

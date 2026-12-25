@@ -12,15 +12,15 @@
 | `GET, POST /v1/admin/people` | Admin | Lists people, adds one and shows their first password once |
 | `PATCH /v1/admin/people/:id` | Admin | Changes name, role or branch. Closes or opens the account |
 | `POST /v1/admin/people/:id/password` | Admin | Makes a new password and shows it once |
-| `GET, POST /v1/admin/branches` | Admin | Lists branches, adds one with its bakery and charity |
-| `PATCH /v1/admin/branches/:path` | Admin | Changes the bakery and the charity |
+| `GET, POST /v1/admin/branches` | Admin | Lists branches, adds one with its donor and charity |
+| `PATCH /v1/admin/branches/:path` | Admin | Changes the donor and the charity |
 | `GET /v1/admin/log` | Admin | The last 50 changes by admins |
 | `GET /v1/offers` | Signed in | What this role needs to see, 50 at a time. `state=closed` for the rest |
 | `GET /v1/totals` | Dispatcher, admin | Offers of each day, by how they ended |
 | `GET /v1/offers.csv` | Dispatcher, admin | One row for each item, for a spreadsheet |
-| `POST /v1/offers` | Baker, dispatcher | Reads a message into a draft. The same key twice is one offer |
+| `POST /v1/offers` | Donor, dispatcher | Reads a message into a draft. The same key twice is one offer |
 | `GET /v1/offers/:id` | People in the same scope | Shows an offer. With `lang=ar` or `lang=en`, the rule results also come as sentences |
-| `GET /v1/offers/:id/handover-code` | Baker | Shows the code for the volunteer |
+| `GET /v1/offers/:id/handover-code` | Donor | Shows the code for the volunteer |
 | `POST /v1/offers/:id/commands` | By role | Moves the offer, through `applyCommand` |
 | `GET /v1/offers/:id/audit` | Dispatcher, admin | Every decision and refused attempt on an offer |
 | `GET /v1/quota` | Dispatcher, admin | Today's reader calls and cost |

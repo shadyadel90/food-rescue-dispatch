@@ -41,7 +41,7 @@ Every answer has an `x-trace-id` header. Search the log for it. A person who rep
 | `/readyz` says `database` | Postgres does not answer, or the login is wrong | Look for `not ready` in the log |
 | `handover_locked` | Five wrong codes, also when the run changed hands in between | A dispatcher sends a new code, after checking who is at the door |
 | `facts_changed` | Someone changed the facts after this screen was drawn | Read the new facts, then decide |
-| `no_branch` | Someone who works above the branches tried to make an offer | The baker of that branch makes it |
+| `no_branch` | Someone who works above the branches tried to make an offer | The donor of that branch makes it |
 | `same_person` on approval | This dispatcher stated the facts, or settled a warning or a check | A colleague approves |
 | `already_claimed` | Another volunteer took the run first | Pick another. It comes back after 90 minutes if nobody picks it up |
 | `rules_not_allow` on approval | The answer changed since the check, often because of the time | Read the new reason. There is no way round it |

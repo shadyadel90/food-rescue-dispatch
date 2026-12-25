@@ -1,4 +1,4 @@
-# Implementation plan — Stillwarm
+# Implementation plan, Bilhana
 
 Phased path from demo packs to a verified multi-region rollout. No calendar estimates. Nothing here is deployed.
 
@@ -7,7 +7,6 @@ Phased path from demo packs to a verified multi-region rollout. No calendar esti
 1. Read [Handoff.md](./Handoff.md), [SAD.md](./SAD.md), [security_issues.md](./security_issues.md), [test_scenarios.md](./test_scenarios.md), and the ADR named by the change.
 2. Pre-flight: tables, routes, screens, guardrails, TC ids.
 3. Done means the named tests pass and evals are re-run if the reader, prompt or schema changed.
-4. Do not edit files owned by open UI PR #39 unless that PR has landed: `packages/ui/src/styles.css`, `packages/ui/src/docket.ts`, `packages/ui/src/facts.ts`, `apps/demo/index.html`, `apps/demo/src/{desk,home,pages,trace,workspace}.ts`, `apps/web/src/web.css`.
 
 ## Phase 0 — Demo that tells the truth (current)
 
@@ -43,7 +42,7 @@ Do not tune on held-out cases. If a hold-out miss is used to change the reader, 
 ## Phase 3 — One country pilot
 
 - Expert signs one pack. Status leaves `CONFIGURABLE_DEMO_POLICY` only then.
-- Test with five people, including a baker and a screen-reader user.
+- Test with five people, including a donor and a screen-reader user.
 - Privacy review and delete dates.
 - Named on-call. Backups and monitoring.
 - Germany notice and check owner, if the pilot is Berlin.
