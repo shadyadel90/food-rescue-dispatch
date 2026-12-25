@@ -145,7 +145,7 @@ import Testing
         let ar = Words.of(.ar), en = Words.of(.en)
         #expect(en.keys.count > 300)
         #expect(ar.keys == en.keys)
-        #expect(en("wrong", "3") == "That code is wrong. Tries left: 3.")
+        #expect(en("wrong", "3") == "That code didn’t match. Tries left: 3.")
     }
 
     @Test func numbersFollowTheLanguage() {

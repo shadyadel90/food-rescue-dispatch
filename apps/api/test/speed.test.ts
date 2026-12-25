@@ -25,7 +25,9 @@ const look = async <T>(run: () => Promise<T>): Promise<{ out: T; at: Seen }> => 
 const good = (at: Seen, index: string, most: number) => { assert.equal(at.scans.length, 1); assert.match(at.scans[0]!, new RegExp(`^Index (Only )?Scan ${index}$`)); assert.ok(at.read <= most, `${at.read} rows read, and ${most} is the most it should need`); };
 
 test('the open list reads only open offers, for every role', async () => {
-  for (const role of ['donor', 'dispatcher', 'charity', 'volunteer', 'admin'] as const) { const who = await as(role), { at } = await look(() => service.list(who, true, null)); good(at, 'offers_open', 60); }
+  // How many samples are open depends on the hour and on chance, so the most it may read is counted and not written down. All of it is under 1% of the offers.
+  const n = Number((await db.owner.query<{ n: string }>('SELECT count(*) AS n FROM offers WHERE status <> ALL ($1)', [CLOSED])).rows[0]!.n); assert.ok(n < 200, `${n} offers are open`);
+  for (const role of ['donor', 'dispatcher', 'charity', 'volunteer', 'admin'] as const) { const who = await as(role), { at } = await look(() => service.list(who, true, null)); good(at, 'offers_open', n); }
 });
 test('the closed list walks the newest and stops at the page, also for the pages after it', async () => {
   const who = await as('dispatcher'), first = await look(() => service.list(who, false, null)); assert.equal(first.out.offers.length, 50); good(first.at, 'offers_newest', 1200);
