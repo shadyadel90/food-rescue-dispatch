@@ -9,7 +9,7 @@ export function readBackText(ui: Page): string {
   const said = run.form.filter((l) => l.itemCode !== null).map((l) => [f.item(l), l.quantity === null && l.unit === null ? '' : f.amount(l), l.bakedAt ? f.low(`${f.s.docket.baked} ${f.low(f.dayTime(l.bakedAt, run.now))}`) : '', l.fillings && KIND_OF[l.itemCode!] === 'dry_bakery' ? f.low(f.fillings(l)) : '', l.keptAs ? f.low(f.kept(l)) : ''].filter(Boolean).join(f.sep));
   const need = run.questions.filter((q) => { const l = run.form.find((x) => x.lineId === q.lineId); return l && (q.field === 'labelPhoto' ? l.printedDate?.kind === 'unreadable' : (l[q.field] ?? null) === null); });
   const names = [...new Set(need.map((q) => f.c.field[q.field]!.toLowerCase()))];
-  return `${said.map((x) => `<p class="said">${esc(x)}.</p>`).join('')}${names.length > 0 ? `<p class="need">${esc(f.s.stillNeed(f.list(names)))}</p>` : said.length > 0 ? `<p>${f.s.right}</p>` : ''}`;
+  return `${said.map((x) => `<p class="said">${esc(x)}.</p>`).join('')}${names.length > 0 ? `<p class="need">${esc(f.s.stillNeed(f.list(names)))}</p>` : said.length > 0 ? `<p class="right">${f.s.right}</p>` : ''}`;
 }
 /** Lines whose donor was asked about a date label and said there is none. The facts hold no such answer: there, no date is simply no date. */
 const unlabelled = new WeakSet<LineFacts>();

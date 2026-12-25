@@ -68,6 +68,7 @@ function oneQuestion(): void {
   if (asking && parts[now]!.matches('.allergens')) (parts[now] as HTMLDetailsElement).open = true;
   box.querySelectorAll<HTMLElement>('.line').forEach((l) => { l.hidden = [...l.querySelectorAll<HTMLElement>(PARTS)].every((x) => x.hidden); });
   $('ask-no')!.textContent = asking ? SITE[ui.lang].askNo(f.n(a.at + 1), f.n(a.open.length)) : '';
+  document.querySelector<HTMLElement>('.rail .now')?.style.setProperty('--part', String(asking ? (a.at + 1) / (a.open.length + 1) : 1));
   const show = (act: string, on: boolean) => { document.querySelector<HTMLElement>(`#work [data-act="${act}"]`)!.hidden = !on; };
   show('next', asking); show('confirm', !asking); show('previous', !a.all && a.at > 0); show('all', !a.all);
 }

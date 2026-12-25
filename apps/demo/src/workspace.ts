@@ -73,7 +73,7 @@ function readBack(ui: Ui, f: Fmt): string {
   const warnings = run.offer!.warnings.filter((w) => w.resolvedBy === null);
   return `${title(failed ? s.failed : s.readback)}${failed ? `<p>${s.failedHint}</p>` : ''}<div id="said" aria-live="polite">${readBackText(ui)}</div>
     ${warnings.length > 0 ? `<ul class="warnings">${warnings.map((w) => `<li>${icon('warn')}${esc(cap(describeWarning(w, f.lang)))}</li>`).join('')}</ul>` : ''}
-    <div id="ask"><p id="ask-no" class="note"></p>${run.form.map((l, i) => lineForm(ui, f, l, i)).join('')}</div>
+    <div id="ask"><p id="ask-no" class="sr"></p>${run.form.map((l, i) => lineForm(ui, f, l, i)).join('')}</div>
     ${actions(button('next', h.next, 'main'), button('confirm', s.confirm, 'main', 'check'), button('previous', h.previous), button('all', h.all))}
     <div class="fill">${button('fill', s.fill, 'quiet', 'clipboard')}<p class="note">${s.fillHint}</p></div>`;
 }
