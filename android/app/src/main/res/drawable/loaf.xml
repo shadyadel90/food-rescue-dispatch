@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The loaf of the iPhone app, with its cuts left open. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F7F6F3" android:fillType="evenOdd" android:pathData="M54 38.4C69.8 38.4 79 47.7 79 58.4V67a4 4 0 0 1-4 4H33a4 4 0 0 1-4-4V58.4C29 47.7 38.2 38.4 54 38.4ZM42.7 45.5a1.6 1.6 0 0 1 2.9-1.4l4.6 9.3a1.6 1.6 0 0 1-2.9 1.4ZM52.6 43.9a1.6 1.6 0 0 1 2.9-1.4l4.6 9.3a1.6 1.6 0 0 1-2.9 1.4ZM62.5 45.5a1.6 1.6 0 0 1 2.9-1.4l4.6 9.3a1.6 1.6 0 0 1-2.9 1.4Z" />
+</vector>

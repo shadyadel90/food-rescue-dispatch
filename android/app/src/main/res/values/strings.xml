@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every other word comes from words.json, which is made from the words of the web app. -->
+<resources><string name="app_name" translatable="false">Stillwarm</string></resources>
