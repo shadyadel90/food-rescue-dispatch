@@ -1,5 +1,6 @@
 # Design
 
+- **Figma:** [the designs, open to anyone to look at](https://www.figma.com/design/i3RFX3El1bfqC0KGsasA02). Colours and sizes are on page 1, Stillwarm on page 2. Drawings, with invented data.
 - **Canvas:** [Stillwarm design](https://claude.ai/artifact/PR2MQYRUv21jietbCfCCUj). Private to its owner. It can fall behind the app.
 - **Screenshots:** [20 pictures](screenshots/README.md) of the running app and website. `npm run screenshots` takes them again, and `npm run screenshots flow` only those with that word in their name.
 - **Frames as files:** `npm run design:frames` draws 75 frames into `design/dist/design-frames`, with an index: 37 of the demo page and 38 of the iPhone app. Each file stands alone.
