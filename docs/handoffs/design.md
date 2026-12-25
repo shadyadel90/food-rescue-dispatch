@@ -13,7 +13,7 @@ Pencil is what the reader proposed. Ink is what a person confirmed. The stamp is
 
 Tokens are at the top of `packages/ui/src/styles.css`, each with a light and a dark value. The Foundations frame shows them with their contrast.
 
-- One accent, petrol. Green, amber and red mean Allow, Hold and Block and nothing else.
+- One accent, green, which also means Allow. Hold and Block share one warm tint and are told apart by their icon and words. Red is not used.
 - Status is always an icon and a word as well as a colour.
 - Readex Pro for both languages. No letter spacing in Arabic.
 - Controls are at least 44 pixels tall.

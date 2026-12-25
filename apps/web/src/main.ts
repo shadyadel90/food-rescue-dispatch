@@ -1,11 +1,13 @@
 import { COUNTRY_PROFILES, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
-import { docket, edit, Fmt, readBackText, STRINGS, western } from '@frd/ui';
+import { docket, edit, Fmt, listenToSteps, readBackText, STRINGS, western } from '@frd/ui';
 import type { Tab } from './admin-words.ts';
 import { ADMIN_ACTS, desk, load, submitted, TABS } from './admin.ts';
 import { api, ApiError, session, type Me } from './api.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
 
+// Android asks for slightly taller buttons than iPhone. The styles hold both sizes.
+if (/Android/.test(navigator.userAgent)) document.documentElement.dataset['system'] = 'android';
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T | null;
 const params = new URLSearchParams(location.search), asked = { branch: params.get('branch') ?? '', login: params.get('login') ?? '' };
 const savedLang = localStorage.getItem('frd.lang');
@@ -178,6 +180,7 @@ document.addEventListener('input', (e) => {
     $('said')!.innerHTML = readBackText(page); $('docket')!.innerHTML = docket(page);
   }
 });
+listenToSteps(() => (s) => new Fmt({ lang: st.lang, run: { place: { key: 'GB', timeZone: 'UTC' } } }).digits(s));
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const form = (e.target as Element).id; if (st.busy) return;
   if (form === 'own') return void own();

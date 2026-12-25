@@ -74,6 +74,28 @@ export const button = (act: string, text: string, kind: 'main' | 'quiet' = 'quie
 export const yesNo = (name: string, q: string, value: boolean | null, f: Fmt): string => `<fieldset class="yn"><legend>${esc(q)}</legend><div>${([[true, f.s.yes], [false, f.s.no]] as const).map(([v, t]) => `<label><input type="radio" id="${name}-${v}" name="${name}" value="${v}" ${value === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
 /** A number box that shows the digits of the page's language. */
 export const numberBox = (id: string, value: number | null, f: Fmt, more = ''): string => `<input id="${id}" class="num" type="text" inputmode="numeric" maxlength="4" autocomplete="off" value="${value === null ? '' : f.digits(String(value))}" ${more}>`;
+/** How many, with a button on each side. The box itself can still be typed in. */
+export const stepper = (id: string, value: number | null, max: number, f: Fmt, more = ''): string => { const b = (by: number, sign: string, t: string) => `<button type="button" class="step" data-step="${by}" data-for="${id}" aria-label="${esc(t)}">${sign}</button>`; return `<span class="stepper">${b(-1, '\u2212', f.s.less)}${numberBox(id, value, f, `data-max="${max}" ${more}`)}${b(1, '+', f.s.more)}</span>`; };
+/** The charity's one answer. It takes all of it until a number is made smaller. */
+export const takeButton = (all: boolean, f: Fmt): string => `<button type="button" class="main" data-act="${all ? 'accept' : 'accept-part'}" data-all="${esc(f.s.accept)}" data-part="${esc(f.s.acceptPart)}">${esc(all ? f.s.accept : f.s.acceptPart)}</button>`;
+/** Makes the step buttons work, and keeps the charity's button true to the numbers above it. */
+export function listenToSteps(digits: () => (s: string) => string): void {
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-step]'), box = b && (document.getElementById(b.dataset['for']!) as HTMLInputElement | null);
+    if (!b || !box) return;
+    const now = /^\d+$/.test(western(box.value)) ? Number(western(box.value)) : 0;
+    box.value = digits()(String(Math.max(1, Math.min(Number(box.dataset['max']), now + Number(b.dataset['step']))))); box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  document.addEventListener('input', (e) => {
+    if (!(e.target as Element).id.startsWith('take-')) return;
+    const all = [...document.querySelectorAll<HTMLInputElement>('[id^="take-"]')].every((x) => western(x.value) === x.dataset['max']), main = document.querySelector<HTMLElement>('[data-act="accept"], [data-act="accept-part"]');
+    if (main) { main.dataset['act'] = all ? 'accept' : 'accept-part'; main.textContent = main.dataset[all ? 'all' : 'part']!; }
+  });
+}
+/** A code, one digit to a square. It still reads as one number. */
+export const pin = (code: string, f: Fmt): string => [...f.digits(code)].map((d) => `<i>${esc(d)}</i>`).join('');
+/** A loaf, drawn. It is what this page has rules for. */
+export const loaf = (): string => '<svg class="loaf" viewBox="0 0 120 84" aria-hidden="true"><path class="air" d="M44 24c-4-6 4-9 0-16M60 22c-4-6 4-9 0-16M76 24c-4-6 4-9 0-16"/><path class="crust" d="M12 62c0-20 20-32 48-32s48 12 48 32c0 9-7 14-16 14H28c-9 0-16-5-16-14Z"/><path class="cut" d="M38 42c5 4 8 9 9 15M57 39c5 4 8 9 9 15M76 41c5 4 8 9 9 15"/></svg>';
 /** Reads Arabic or Western digits. Anything else is not a number. */
 export const western = (t: string): string => t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
 export const options = (xs: readonly (readonly [string, string])[], selected: string): string => xs.map(([v, t]) => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(t)}</option>`).join('');

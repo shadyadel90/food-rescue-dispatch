@@ -1,5 +1,5 @@
 import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
-import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, numberBox, readBackText, resolver, ruleRows, SITE, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, loaf, numberBox, pin, readBackText, resolver, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Me } from './api.ts';
 import { WORDS, type Words } from './words.ts';
@@ -24,7 +24,8 @@ export function view(st: State, o: Offer): Page {
   return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(st.me!.parties[o.donorId ?? ''] ?? p.donor), receiver: both(st.me!.parties[o.receiverId ?? ''] ?? p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };
 }
 const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
-const box = (st: State, id: string, max: number, f: Fmt): string => { const t = st.typed[id]; return numberBox(id, t === undefined ? max : /^\d+$/.test(western(t)) ? Number(western(t)) : null, f); };
+const typedCount = (st: State, id: string, max: number): number | null => { const t = st.typed[id]; return t === undefined ? max : /^\d+$/.test(western(t)) ? Number(western(t)) : null; };
+const box = (st: State, id: string, max: number, f: Fmt): string => numberBox(id, typedCount(st, id, max), f);
 const actions = (...xs: string[]) => `<div class="actions">${xs.join('')}</div>`;
 
 /** The server never says which field is wrong, so the message belongs to all of them. */
@@ -108,7 +109,7 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
       ${needsColleague(o, me) ? `<p class="hold">${w.colleague}</p>` : `<p>${s.approveHint}</p>${actions(button('approve', s.approve, 'main', 'check'), button('edit', s.changeFacts))}`}${withdraw}`;
   }
   if (o.status === 'OFFERED') return role !== 'charity' ? wait(w.waits.charity, withdraw) : `${title(s.accepting)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.docket.allergens, [...new Set(travelling(o, f).map((x) => esc(f.allergens(x.l))))].join('<br>')], [s.dropoff, f.at(placeOf(st, o).dropoffAt, st.now)]])}
-    <div class="counts">${travelling(o, f).map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${box(st, `take-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div>${actions(button('accept', s.accept, 'main', 'check'), button('accept-part', s.acceptPart), button('decline', s.decline))}`;
+    <div class="counts">${travelling(o, f).map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${stepper(`take-${x.l.lineId}`, typedCount(st, `take-${x.l.lineId}`, x.max), x.max, f)}</div>`).join('')}</div>${actions(takeButton(travelling(o, f).every((x) => typedCount(st, `take-${x.l.lineId}`, x.max) === x.max), f), button('decline', s.decline))}`;
   if (o.status === 'ACCEPTED') {
     const p = placeOf(st, o);
     return role !== 'volunteer' ? wait(w.waits.volunteer, withdraw) : `${title(s.claim)}<div class="route"><span>${icon('store')}<strong>${esc(p.donor)}</strong>${s.pickup} ${f.at(p.pickupAt, st.now)}</span><span class="way">${formatDistance(p.meters, st.me!.country, f.locale)}</span><span>${icon('hand')}<strong>${esc(p.receiver)}</strong>${s.dropoff} ${f.at(p.dropoffAt, st.now)}</span></div>
@@ -116,7 +117,7 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
   }
   if (o.status === 'CLAIMED') {
     const h = o.handover!;
-    if (role === 'donor') return h.locked ? wait(s.locked) : `${title(SITE[st.lang].codeWord)}<div class="phone"><output dir="ltr" aria-labelledby="work-h">${st.code ? esc(f.digits(st.code)) : ''}</output></div><p>${w.codeTell}</p>`;
+    if (role === 'donor') return h.locked ? wait(s.locked) : `${title(SITE[st.lang].codeWord)}<div class="phone"><output dir="ltr" aria-labelledby="work-h">${st.code ? pin(st.code, f) : ''}</output></div><p>${w.codeTell}</p>`;
     if (role === 'dispatcher') return wait(h.locked ? s.locked : w.settled, actions(button('reissue', s.reissue, h.locked ? 'main' : 'quiet', 'headset'), button('release', w.release)));
     if (role !== 'volunteer') return wait(w.settled);
     if (h.locked) return wait(s.locked);
@@ -138,7 +139,7 @@ function facts(st: State, page: Page, f: Fmt, w: Words): string {
 }
 function ruling(o: Offer, f: Fmt): string {
   const r = o.ruleReport!, nameOf = (id: string | null) => { const l = o.lines.length > 1 ? o.lines.find((x) => x.lineId === id) : undefined; return l ? `${f.sep}${f.item(l)}` : ''; };
-  return `<div class="ruling ${r.decision.toLowerCase()}">${icon(DECISION_ICON[r.decision])}${title(f.s.decided[r.decision])}</div>
+  return `<div class="ruling ${r.decision.toLowerCase()}">${r.decision === 'ALLOW' ? loaf() : icon(DECISION_ICON[r.decision])}${title(f.s.decided[r.decision])}</div>
     ${o.lines.length > 1 ? `<ul class="split">${r.lines.map((l) => `<li>${verdict(l.decision, f)} ${esc(f.item(o.lines.find((x) => x.lineId === l.lineId)!))}${f.sep}${f.s.lineOut[l.decision]}</li>`).join('')}</ul>` : ''}${ruleRows(r.results, f, nameOf, false)}`;
 }
 /** A table first. The bar only repeats, by length, what the numbers beside it say. */
