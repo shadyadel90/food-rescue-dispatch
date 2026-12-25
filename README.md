@@ -220,8 +220,7 @@ Measured on 24 December 2026 with an offline keyword reader, not a language mode
 
 ## The look
 
-One question on a screen, one button to answer it. [How it was designed](docs/design/README.md).
-<!-- design link: goes here -->
+One question on a screen, one button to answer it. [Open the designs in Figma](https://www.figma.com/design/i3RFX3El1bfqC0KGsasA02) (page 2), or read [how it was designed](docs/design/README.md).
 
 ## Who made it
 
