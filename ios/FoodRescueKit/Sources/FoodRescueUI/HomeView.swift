@@ -114,14 +114,19 @@ struct OffersView: View {
 struct OfferRows: View {
     let model: AppModel
     let offers: [Offer]
+    /// The closed list can hold hundreds. The open ones are few, and rows made all at once keep their place when the text size changes.
+    var isLong = false
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(offers) { offer in
-                if offer.id != offers.first?.id { Rule() }
-                NavigationLink(value: Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.buttonStyle(.plain).accessibilityIdentifier("offer.\(offer.id)")
-            }
+        Group {
+            if isLong { LazyVStack(alignment: .leading, spacing: 0) { rows } } else { VStack(alignment: .leading, spacing: 0) { rows } }
         }
         .background(Theme.paper, in: .rect(cornerRadius: Theme.corner))
+    }
+    private var rows: some View {
+        ForEach(offers) { offer in
+            if offer.id != offers.first?.id { Rule() }
+            NavigationLink(value: Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.buttonStyle(.plain).accessibilityIdentifier("offer.\(offer.id)")
+        }
     }
 }
 struct OfferRow: View {
@@ -246,7 +251,7 @@ struct ClosedView: View {
         let w = model.words
         Screen {
             Text(w("closed")).title()
-            if model.closedOffers.isEmpty { Text(w("emptyClosed")).font(.row) } else { OfferRows(model: model, offers: model.closedOffers) }
+            if model.closedOffers.isEmpty { Text(w("emptyClosed")).font(.row) } else { OfferRows(model: model, offers: model.closedOffers, isLong: true) }
             if model.hasOlder { Button(w("more")) { Task { await model.loadOlder() } }.buttonStyle(QuietButton()) }
         }
         .plainBar(w("closed"))

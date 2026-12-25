@@ -22,6 +22,7 @@ struct Screen<Content: View, Foot: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background)
+        .safeAreaInset(edge: .top, spacing: 0) { Theme.background.frame(height: 1).background(Theme.background).accessibilityHidden(true) } // what scrolls away does not show behind the clock
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !size.isAccessibilitySize {
                 actions.padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8).frame(maxWidth: .infinity).background(Theme.background)
