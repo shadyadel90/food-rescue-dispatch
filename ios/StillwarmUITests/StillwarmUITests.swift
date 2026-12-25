@@ -260,14 +260,22 @@ final class StillwarmUITests: XCTestCase {
 
     // MARK: Dark mode, and what VoiceOver would read
 
-    /// On the iPhone 17 Pro simulator with iOS 26.1 neither this nor `simctl ui appearance dark` turned the screens dark,
-    /// so its pictures showed light mode and were not kept. The VoiceOver checks here passed.
+    /// Some simulated iPhones stay light when they are told to turn dark. Apple's own Settings shows whether this one does.
+    /// If it does, the app has to follow it. If it does not, the app is asked for dark by itself, and only that is checked.
     func testDarkMode() throws {
         continueAfterFailure = true
         XCUIDevice.shared.appearance = .dark
         addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = .light }
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        settle()
+        let isPhoneDark = isDark()
+        settings.terminate()
+        print("Dark check: the simulated iPhone \(isPhoneDark ? "turned dark" : "stayed light")")
         for c in [Self.english, Self.arabic] {
-            let app = launch(c)
+            let app = launch(c, extra: isPhoneDark ? [] : ["-look", "dark"])
+            settle()
+            XCTAssertTrue(isDark(), "The app is not dark")
             signOutIfNeeded(app, c)
             settle()
             shot("\(c.lang)-40-dark-sign-in")
@@ -375,6 +383,24 @@ final class StillwarmUITests: XCTestCase {
 
     // MARK: Helpers
 
+    private var failures = 0
+    /// The first two failures of a test leave a picture of the screen they happened on.
+    nonisolated override func record(_ issue: XCTIssue) {
+        MainActor.assumeIsolated {
+            failures += 1
+            if failures <= 2 { shot("failed-\(name.split(separator: " ").last.map { String($0.dropLast()) } ?? "test")-\(failures)") }
+        }
+        super.record(issue)
+    }
+    /// The mean brightness of the whole screen.
+    private func isDark() -> Bool {
+        guard let picture = XCUIScreen.main.screenshot().image.cgImage,
+              let dot = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+        dot.interpolationQuality = .high
+        dot.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard let bytes = dot.data?.assumingMemoryBound(to: UInt8.self) else { return false }
+        return (Int(bytes[0]) + Int(bytes[1]) + Int(bytes[2])) / 3 < 110
+    }
     private func launch(_ c: City, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-lang", c.lang] + extra

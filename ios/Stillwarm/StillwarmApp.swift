@@ -7,7 +7,15 @@ import SwiftUI
 struct StillwarmApp: App {
     @State private var model = AppModel(services: .live, lang: .saved) { UserDefaults.standard.set($0.rawValue, forKey: "lang") }
     var body: some Scene {
-        WindowGroup { RootView(model: model) }
+        WindowGroup { RootView(model: model).preferredColorScheme(look) }
+    }
+    /// Light or dark follows the iPhone. A test can ask for dark, because a simulated iPhone does not always turn dark.
+    private var look: ColorScheme? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: "look") == "dark" ? .dark : nil
+        #else
+        return nil
+        #endif
     }
 }
 
