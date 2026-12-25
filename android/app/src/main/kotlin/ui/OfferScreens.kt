@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -81,10 +82,10 @@ private fun Ui.travels(o: Offer) = o.travelling.map { w("travels") to f.named(it
     Column(horizontalAlignment = Alignment.CenterHorizontally) { Quiet(label(x.line)); Gap(8); Stepper(now?.let(f::number) ?: "", { put((now ?: x.most) + it) }, w("less"), w("oneMore"), { t -> put(Formats.wholeNumber(t) ?: 0) }, "count.$id", label(x.line)) } } }
 
 @Composable private fun Ui.HandOver(o: Offer) {
-    val d = st.door; val tries = o.handover?.attempts ?: 0; val wrong = tries > 0 && d.code.isEmpty()
+    val d = st.door; val tries = o.handover?.attempts ?: 0; val wrong = tries > 0 && d.code.isEmpty(); val focus = LocalFocusManager.current
     Frame(o, actions = { MainButton(w("handover"), !st.busy && d.code.length == 4, "handover") { go { handOver() } }; QuietButton(w("release"), !st.busy) { go { run(Command.ReleaseClaim) } } }) {
         Title(w("code")); Gap(8); if (tries > 0) Txt(w("wrong", f.number(5 - tries)), Modifier.fillMaxWidth(), color = c.warn, align = TextAlign.Center); Gap(24)
-        BasicTextField(d.code, { t -> desk.door { it.copy(code = Formats.western(t).filter { x -> x in '0'..'9' }.take(4)) } }, Modifier.semantics { contentDescription = w("code") }.testTag("typed"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), cursorBrush = SolidColor(c.accent), decorationBox = { Code(d.code, wrong) })
+        BasicTextField(d.code, { t -> val typed = Formats.western(t).filter { x -> x in '0'..'9' }.take(4); desk.door { it.copy(code = typed) }; if (typed.length == 4) focus.clearFocus() /* the keyboard goes, and the questions under it can be seen */ }, Modifier.semantics { contentDescription = w("code") }.testTag("typed"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), cursorBrush = SolidColor(c.accent), decorationBox = { Code(d.code, wrong) })
         Gap(40); Counts(o) { w("count", f.item(it)) }; Gap(40)
         Txt(w("torn"), Modifier.fillMaxWidth(), align = TextAlign.Center); Gap(12); TwoWays(w("yes"), w("no"), d.torn, "torn") { x -> desk.door { it.copy(torn = x) } }; Gap(24)
         Txt(w("doorSpoil"), Modifier.fillMaxWidth(), align = TextAlign.Center); Gap(12); TwoWays(w("yes"), w("no"), d.spoiled, "spoiled") { x -> desk.door { it.copy(spoiled = x) } }

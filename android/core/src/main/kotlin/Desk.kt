@@ -162,9 +162,10 @@ class Desk(private val s: Services, lang: Lang) {
 
     // One offer
 
-    suspend fun load(id: String) {
+    /** `keep`: nobody asked for this offer again, so what the person typed while it was on its way is not drawn over. */
+    suspend fun load(id: String, keep: Boolean = false) {
         val mine = turn
-        try { val o = api!!.offer(id, st.lang); if (mine == turn) put(o) } catch (e: ApiError) { if (mine == turn && isOn(id)) say(e) }
+        try { val o = api!!.offer(id, st.lang); if (mine == turn) { if (keep && (st.form != null || st.dirty) && isOn(id)) set { it.copy(stale = true) } else put(o) } } catch (e: ApiError) { if (mine == turn && isOn(id)) say(e) }
     }
     private fun isOn(id: String) = (st.pages.lastOrNull() as? Page.One)?.id == id
     /** A slow answer about an offer that was left is dropped, so nobody acts on one offer while they think of another. */
@@ -177,7 +178,7 @@ class Desk(private val s: Services, lang: Lang) {
     /** A form that someone is filling in is never drawn over. It says that the offer has moved on. */
     private suspend fun news() {
         val o = st.offer ?: return; val now = (st.open + st.closed).find { it.id == o.id } ?: return
-        if (now.status != o.status || now.factsVersion != o.factsVersion || now.handover != o.handover || now.claim != o.claim) { if (st.form != null || st.dirty) set { it.copy(stale = true) } else load(o.id) } else readCode()
+        if (now.status != o.status || now.factsVersion != o.factsVersion || now.handover != o.handover || now.claim != o.claim) { if (st.form != null || st.dirty) set { it.copy(stale = true) } else load(o.id, keep = true) } else readCode()
     }
     suspend fun run(c: Command) = busy {
         val o = st.offer ?: return@busy; val mine = turn; val kept = st.form; val door = st.door

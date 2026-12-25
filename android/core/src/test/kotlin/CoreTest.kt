@@ -30,8 +30,9 @@ private fun offer(status: Status, lines: List<LineFacts> = listOf(loaves), by: S
 /** A server that answers from a list of offers and writes down what it was asked. */
 private class Fake(var role: Role = Role.donor, var offers: List<Offer> = emptyList()) : Server {
     val asked = mutableListOf<Triple<String, String, String?>>(); var offline = false; var answers = mutableMapOf<String, Answer>()
+    /** Something the person does while an answer is on its way. */ var meanwhile: (path: String) -> Unit = {}
     override suspend fun send(method: String, path: String, token: String?, body: String?): Answer {
-        if (offline) throw IOException("no signal"); asked += Triple(method, path, body)
+        meanwhile(path); if (offline) throw IOException("no signal"); asked += Triple(method, path, body)
         answers.entries.find { path.startsWith(it.key) }?.let { return it.value }
         fun list(closed: Boolean) = json.encodeToString(Api.Page.serializer(), Api.Page(offers.filter { it.status.isClosed == closed }, null, "2026-12-23T12:00:00.000Z"))
         return when { path == "v1/sessions" -> Answer(201, """{"token":"t"}"""); path == "v1/me" -> Answer(200, json.encodeToString(Me.serializer(), me(role))); path.startsWith("v1/totals") -> Answer(200, """{"totals":[]}""")
@@ -124,6 +125,10 @@ class DeskTest {
     @Test fun `a session that ended empties the screen`() = runBlocking { val f = Fake(Role.dispatcher, listOf(offer(Status.IN_REVIEW))); val d = desk(f); assertEquals(1, d.state.value.open.size); f.answers["v1/offers?"] = Answer(401, "{}"); d.tick(); d.state.value.let { assertEquals(Phase.SIGNED_OUT, it.phase); assertTrue(it.open.isEmpty()); assertNull(it.me); assertNotNull(it.note) } }
     @Test fun `news never draws over a form that somebody is filling in`() = runBlocking {
         val f = Fake(Role.donor, listOf(offer(Status.READ_BACK).copy(confirmedBy = null))); val d = desk(f); d.go(Page.One("o1")); val form = d.state.value.form!!; f.offers = listOf(offer(Status.IN_REVIEW)); d.tick(); assertEquals(form, d.state.value.form); assertTrue(d.state.value.stale)
+    }
+    @Test fun `what a volunteer types while the news is on its way stays`() = runBlocking {
+        val f = Fake(Role.volunteer, listOf(offer(Status.ACCEPTED))); val d = desk(f); d.go(Page.One("o1")); f.offers = listOf(offer(Status.CLAIMED).copy(claim = Offer.Claim("volunteer")))
+        f.meanwhile = { if (it.startsWith("v1/offers/o1")) d.door { copy -> copy.copy(code = "12", torn = false) } }; d.tick(); assertEquals("12", d.state.value.door.code); assertEquals(false, d.state.value.door.torn); assertTrue(d.state.value.stale)
     }
     @Test fun `a wrong code keeps the counts and clears the code`() = runBlocking {
         val o = offer(Status.CLAIMED).copy(charity = Offer.Taken(mapOf("l1" to 30)), claim = Offer.Claim("volunteer"), handover = Offer.Handover()); val f = Fake(Role.volunteer, listOf(o)); val d = desk(f); d.go(Page.One("o1"))
