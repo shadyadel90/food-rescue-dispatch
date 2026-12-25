@@ -11,13 +11,13 @@ import XCTest
 @MainActor
 final class StillwarmUITests: XCTestCase {
     struct City {
-        let lang: String, branch: String, cc: String, message: String, yes: String, no: String, signOut: String, others: String
+        let lang: String, branch: String, cc: String, message: String, meal: String, give: String, settings: String, others: String
         var rtl: Bool { lang == "ar" }
     }
     static let english = City(lang: "en", branch: "london", cc: "gb", message: "30 plain loaves, baked at 6 this morning, wrapped",
-                              yes: "Yes", no: "No", signOut: "Sign out", others: "With others now")
+                              meal: "12 boxes of cooked meal, cooked today at 11, sealed, in the fridge", give: "Give food", settings: "Settings", others: "With others now")
     static let arabic = City(lang: "ar", branch: "alexandria", cc: "eg", message: "عندي حوالي أربعين رغيف فينو سادة، طالعين من الفرن النهارده الساعة ستة الصبح ومتغلفين",
-                             yes: "نعم", no: "لا", signOut: "خروج", others: "عند غيرك الآن")
+                             meal: "١٢ علبة وجبات مطبوخة، اتعملت النهارده الساعة ١١، ومتغلفة وفي التلاجة", give: "قدّم طعامًا", settings: "الإعدادات", others: "عند غيرك الآن")
     static let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
     static let shots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("docs/design/screenshots/iphone")
@@ -39,13 +39,12 @@ final class StillwarmUITests: XCTestCase {
         shot("\(p)-01-sign-in")
         signIn(app, c, "donor")
         shot("\(p)-02-donor-home")
-        let field = el(app, "message")
-        reveal(app, field)
-        type(field, c.message)
-        tap(app, "send")
+        give(app, c, c.message, picture: "\(p)-02b-give")
         let id = try openedOffer(app)
         shot("\(p)-03-donor-facts")
-        answerSafetyQuestions(app, c)
+        let asked = answerQuestions(app, c)
+        XCTAssertFalse(asked.contains("temperature"), "Bread was asked for a temperature")
+        shot("\(p)-03b-donor-check")
         tap(app, "confirm")
         waitStatus(app, id, "IN_REVIEW")
         shot("\(p)-04-donor-in-review")
@@ -81,8 +80,8 @@ final class StillwarmUITests: XCTestCase {
         let box = el(app, "code")
         reveal(app, box)
         type(box, code)
-        choose(app, "torn", c.no)
-        choose(app, "doorSpoil", c.no)
+        choose(app, "torn", false)
+        choose(app, "doorSpoil", false)
         shot("\(p)-09-volunteer-handover")
         tap(app, "handover")
         waitStatus(app, id, "PICKED_UP")
@@ -113,16 +112,91 @@ final class StillwarmUITests: XCTestCase {
         shot("\(p)-13-admin-after-back-swipe")
     }
 
-    /// Answers the safety list the way an honest baker would, as the web app's end-to-end test does.
-    private func answerSafetyQuestions(_ app: XCUIApplication, _ c: City) {
-        let allergens = el(app, "allergens"), wheat = el(app, "allergen.gluten_wheat")
-        reveal(app, allergens)
-        if !wheat.exists { allergens.tap() }
-        reveal(app, wheat)
-        turnOn(wheat, c)
-        for (question, yes) in [("packaged", true), ("needsChilling", false), ("packagingDamaged", false), ("leftUnattended", false),
-                                ("servedBefore", false), ("homeMade", false), ("spoilage", false)] {
-            choose(app, "ask.\(question)", yes ? c.yes : c.no)
+    /// Writes an offer on the "Give food" screen and sends it.
+    private func give(_ app: XCUIApplication, _ c: City, _ message: String, picture: String? = nil) {
+        app.tabBars.buttons[c.give].tap()
+        let field = el(app, "message")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "No place to write an offer")
+        type(field, message)
+        if let picture { shot(picture) }
+        tap(app, "send")
+    }
+    /// Answers one question after the other, the way an honest donor would, until the app asks for the confirmation. Returns what it asked.
+    @discardableResult
+    private func answerQuestions(_ app: XCUIApplication, _ c: City, pictures: String? = nil) -> [String] {
+        var asked: [String] = []
+        for _ in 0..<20 {
+            if el(app, "confirm").exists { return asked }
+            let shown = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'question.'")).firstMatch
+            XCTAssertTrue(shown.waitForExistence(timeout: 10), "There is neither a question nor a confirmation")
+            let question = String(shown.identifier.dropFirst("question.".count))
+            asked.append(question)
+            switch question {
+            case "keptAs": tap(app, "choice.chilled")
+            case "temperature":
+                type(el(app, "tempC"), "4")
+                pick(app, "tempAt", "ago.15", c.rtl ? "قبل ١٥ دقيقة" : "15 minutes ago")
+            case "minutesOut": type(el(app, "minutesOut"), "0")
+            case "made":
+                tap(app, "choice.0")
+                pick(app, "bakedTime", "half.22", "11:00")
+            case "date": pick(app, "label", "label.none", c.rtl ? "لا يوجد ملصق تاريخ" : "No date label")
+            case "allergens":
+                tap(app, "allergen.gluten_wheat")
+                XCTAssertTrue(el(app, "allergen.gluten_wheat").isSelected, "Wheat was not ticked")
+            case "fillings": pick(app, "fillings", "", c.rtl ? "سادة، بدون حشو" : "Plain, no filling")
+            case "amount": type(el(app, "quantity"), "12"); pick(app, "unit", "unit.box", c.rtl ? "علبة" : "boxes")
+            case "item": tap(app, "choice.other")
+            default: choose(app, "ask.\(question)", question == "packaged")
+            }
+            if let pictures { shot("\(pictures)-\(question)") }
+            tap(app, "next")
+            wait(for: el(app, "question.\(question)"), "exists == false", "The question \(question) did not go away")
+        }
+        XCTFail("The questions never ended: \(asked)")
+        return asked
+    }
+    /// A choice from a menu, by its name in the code or, where the system drops that, by its words.
+    private func pick(_ app: XCUIApplication, _ menu: String, _ id: String, _ words: String) {
+        tap(app, menu)
+        let item = app.buttons.matching(identifier: id.isEmpty ? "-" : id).firstMatch
+        if item.waitForExistence(timeout: 2) { item.tap(); return }
+        let named = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        XCTAssertTrue(named.waitForExistence(timeout: 3), "The menu \(menu) has no \(words)")
+        named.tap()
+    }
+
+    // MARK: Food that is not bread
+
+    /// A cooked meal is asked for its temperature, and no rule clears it alone: a dispatcher looks first.
+    func testCookedMealIsMeasured() throws {
+        continueAfterFailure = false
+        for c in [Self.english, Self.arabic] {
+            var app = launch(c)
+            signOutIfNeeded(app, c)
+            signIn(app, c, "donor")
+            give(app, c, c.meal)
+            let id = try openedOffer(app)
+            let asked = answerQuestions(app, c, pictures: "\(c.lang)-50-meal")
+            for question in ["temperature", "minutesOut"] { XCTAssertTrue(asked.contains(question), "A cooked meal was not asked for \(question): \(asked)") }
+            shot("\(c.lang)-51-meal-check")
+            tap(app, "confirm")
+            waitStatus(app, id, "ON_HOLD")
+            shot("\(c.lang)-52-meal-on-hold")
+
+            app = switchTo(c, "dispatcher")
+            open(app, id)
+            let look = el(app, "look.ok")
+            reveal(app, look)
+            shot("\(c.lang)-53-meal-look")
+            look.tap()
+            waitStatus(app, id, "IN_REVIEW")
+            // Whoever looked at the food may not approve it as well.
+            XCTAssertFalse(el(app, "approve").waitForExistence(timeout: 2), "The dispatcher who looked at the food can also approve it")
+            app = switchTo(c, "dispatcher2")
+            open(app, id)
+            tap(app, "approve")
+            waitStatus(app, id, "OFFERED")
         }
     }
 
@@ -197,8 +271,8 @@ final class StillwarmUITests: XCTestCase {
             settle()
             shot("\(c.lang)-41-dark-donor-home")
             audit(app, "\(c.lang) dark donor home")
-            // VoiceOver reads names, not pictures: the menu says what it is, and an offer is read as one line.
-            XCTAssertEqual(el(app, "settings").label, c.rtl ? "الإعدادات" : "Settings")
+            // VoiceOver reads names, not pictures: the bar has three named places, and an offer is read as one line.
+            XCTAssertEqual(app.tabBars.buttons.count, 3)
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'offer.'")).firstMatch
             reveal(app, row)
             XCTAssertFalse(row.label.isEmpty, "An offer on the list has nothing for VoiceOver to read")
@@ -226,10 +300,7 @@ final class StillwarmUITests: XCTestCase {
         // Pausing the API, rather than stopping it, keeps its database. Its answers then never come, as on a train in a tunnel.
         XCTAssertEqual(kill(pid, SIGSTOP), 0, "Could not pause the API: errno \(errno)")
         addTeardownBlock { _ = kill(pid, SIGCONT) }
-        let field = el(app, "message")
-        reveal(app, field)
-        type(field, "12 plain rolls, baked at 6 this morning, wrapped")
-        tap(app, "send")
+        give(app, c, "12 plain rolls, baked at 6 this morning, wrapped")
         XCTAssertTrue(el(app, "queued").waitForExistence(timeout: 60), "The offer was not kept on the phone")
         shot("en-30-offline-kept")
 
@@ -303,11 +374,10 @@ final class StillwarmUITests: XCTestCase {
     private func signOutIfNeeded(_ app: XCUIApplication, _ c: City) {
         let branch = app.textFields["branch"]
         if branch.waitForExistence(timeout: 8) { return }
-        let settings = el(app, "settings")
-        XCTAssertTrue(settings.waitForExistence(timeout: 40), "Neither the sign-in form nor the menu appeared")
+        let settings = app.tabBars.buttons[c.settings]
+        XCTAssertTrue(settings.waitForExistence(timeout: 40), "Neither the sign-in form nor the bar appeared")
         settings.tap()
-        let item = app.buttons["signOut"]
-        (item.waitForExistence(timeout: 3) ? item : app.buttons[c.signOut]).tap()
+        tap(app, "signOut")
         XCTAssertTrue(branch.waitForExistence(timeout: 15), "Signing out did not show the sign-in form")
     }
     private func signIn(_ app: XCUIApplication, _ c: City, _ role: String) {
@@ -344,9 +414,9 @@ final class StillwarmUITests: XCTestCase {
             XCTFail("The offer did not reach \(status)", file: file, line: line)
         }
     }
-    /// The menu shows once signed in, and the spinner goes once the lists have come.
+    /// The bar at the bottom shows once signed in, and the spinner goes once the lists have come.
     private func loaded(_ app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(el(app, "settings").waitForExistence(timeout: 40), "\(message): no menu", file: file, line: line)
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 40), "\(message): no bar at the bottom", file: file, line: line)
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)
     }
     private func type(_ field: XCUIElement, _ text: String) {
@@ -362,20 +432,14 @@ final class StillwarmUITests: XCTestCase {
         reveal(app, e)
         e.tap()
     }
-    private func choose(_ app: XCUIApplication, _ id: String, _ answer: String) {
-        let picker = el(app, id)
-        reveal(app, picker)
-        let button = picker.buttons[answer]
-        XCTAssertTrue(button.exists, "\(id) has no answer \(answer)")
+    private func choose(_ app: XCUIApplication, _ id: String, _ yes: Bool) {
+        let group = el(app, id)
+        reveal(app, group)
+        let button = group.buttons["choice.\(yes ? "yes" : "no")"]
+        XCTAssertTrue(button.exists, "\(id) has no such answer")
+        reveal(app, button)
         button.tap()
-        XCTAssertTrue(button.isSelected, "\(id) did not take the answer \(answer)")
-    }
-    private func turnOn(_ toggle: XCUIElement, _ c: City) {
-        if toggle.value as? String == "1" { return }
-        let inner = toggle.switches.firstMatch
-        if inner.exists { inner.tap() } else { toggle.tap() }
-        if toggle.value as? String != "1" { toggle.coordinate(withNormalizedOffset: CGVector(dx: c.rtl ? 0.06 : 0.94, dy: 0.5)).tap() }
-        XCTAssertEqual(toggle.value as? String, "1", "\(toggle.identifier) did not switch on")
+        XCTAssertTrue(button.isSelected, "\(id) did not take the answer")
     }
     /// Scrolls until the element can be tapped. The drag starts at the edge of the screen, where no control is.
     private func reveal(_ app: XCUIApplication, _ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

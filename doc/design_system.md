@@ -48,7 +48,7 @@ Do not flip logos, search, checkmarks or clocks in RTL. Directional chevrons may
 |---|---|
 | Public demo | `apps/demo` |
 | Signed-in web app | `apps/web` |
-| iPhone drawings | `docs/design/screenshots/iphone/` — the app has not been run |
+| iPhone pictures | `docs/design/screenshots/iphone/`, taken by the tests on a simulated iPhone |
 
 ## States to keep
 

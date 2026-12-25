@@ -12,7 +12,9 @@ public struct RootView: View {
     public init(model: AppModel) {
         _model = State(initialValue: model)
         _drawnIn = State(initialValue: model.lang)
+        Letters.register
         Self.follow(model.lang)
+        Self.paintBars()
     }
 
     /// The layout direction of SwiftUI does not reach the parts made by UIKit: text fields, the bar and the back gesture.
@@ -20,6 +22,31 @@ public struct RootView: View {
     /// Only views made after this call follow it, so the screens are made again when the language changes.
     static func follow(_ lang: Lang) {
         UIView.appearance().semanticContentAttribute = lang.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
+    }
+
+    /// The two bars are Apple's own, in the colours and letters of the rest: flat, with one thin line.
+    private static func paintBars() {
+        let ink = Theme.pairUI(0x353A36, 0xE8E9E4), soft = Theme.pairUI(0x6C6F69, 0xA9ADA5), ground = Theme.pairUI(0xF7F6F3, 0x1A1B19)
+        let top = UINavigationBarAppearance()
+        top.configureWithOpaqueBackground()
+        top.backgroundColor = ground
+        top.shadowColor = .clear
+        for name in [Letters.medium] { if let font = UIFont(name: name, size: 17) { top.titleTextAttributes = [.font: font, .foregroundColor: ink] } }
+        UINavigationBar.appearance().standardAppearance = top
+        UINavigationBar.appearance().scrollEdgeAppearance = top
+        UINavigationBar.appearance().compactAppearance = top
+        let bottom = UITabBarAppearance()
+        bottom.configureWithOpaqueBackground()
+        bottom.backgroundColor = ground
+        bottom.shadowColor = Theme.pairUI(0xECEBE6, 0x31342F)
+        for item in [bottom.stackedLayoutAppearance, bottom.inlineLayoutAppearance, bottom.compactInlineLayoutAppearance] {
+            item.normal.iconColor = soft
+            item.selected.iconColor = ink
+            if let font = UIFont(name: Letters.regular, size: 12) { item.normal.titleTextAttributes = [.font: font, .foregroundColor: soft] }
+            if let font = UIFont(name: Letters.medium, size: 12) { item.selected.titleTextAttributes = [.font: font, .foregroundColor: ink] }
+        }
+        UITabBar.appearance().standardAppearance = bottom
+        UITabBar.appearance().scrollEdgeAppearance = bottom
     }
 
     public var body: some View {
@@ -36,6 +63,7 @@ public struct RootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)
         .tint(Theme.accent)
+        .font(.text)
         .environment(\.layoutDirection, model.lang.isRightToLeft ? .rightToLeft : .leftToRight)
         .environment(\.locale, model.formats.locale)
         .task { await model.start() }
@@ -54,16 +82,6 @@ public struct RootView: View {
     }
 }
 
-struct LanguagePicker: View {
-    @Bindable var model: AppModel
-    var body: some View {
-        Picker(model.words("language"), selection: $model.lang) {
-            Text(verbatim: "العربية").tag(Lang.ar)
-            Text(verbatim: "English").tag(Lang.en)
-        }
-    }
-}
-
 struct SignInView: View {
     let model: AppModel
     @State private var branch = ""
@@ -72,31 +90,32 @@ struct SignInView: View {
 
     var body: some View {
         let w = model.words
-        NavigationStack {
-            Form {
-                Section { Notice(model: model) }
-                    .listRowBackground(Color.clear)
-                Section {
-                    TextField(w("branch"), text: $branch, prompt: hint(w("branch"))).textContentType(.organizationName).fieldSide(model.lang).accessibilityIdentifier("branch")
-                    TextField(w("login"), text: $login, prompt: hint(w("login"))).textContentType(.username).fieldSide(model.lang).accessibilityIdentifier("login")
-                    SecureField(w("password"), text: $password, prompt: hint(w("password"))).textContentType(.password).fieldSide(model.lang).accessibilityIdentifier("password")
-                } footer: { Text(w("branchHint")).foregroundStyle(Theme.soft) }
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Section {
-                    Button(w("signIn")) { Task { await model.signIn(branch: branch, login: login, password: password); password = "" } }
-                        .buttonStyle(MainButton())
-                        .accessibilityIdentifier("signIn")
-                        .disabled(model.isBusy || branch.isEmpty || login.isEmpty || password.isEmpty)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
-                Section { LanguagePicker(model: model) }
+        Screen {
+            Middle(sign: .crate, title: w("name"))
+            Notice(model: model)
+            Named(w("branch")) {
+                TextField(w("branch"), text: $branch).textContentType(.organizationName).fieldSide(model.lang).accessibilityIdentifier("branch").box()
+                Text(w("branchHint")).font(.note).foregroundStyle(Theme.soft)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
-            .navigationTitle(w("name"))
+            Named(w("login")) { TextField(w("login"), text: $login).textContentType(.username).fieldSide(model.lang).accessibilityIdentifier("login").box() }
+            Named(w("password")) { SecureField(w("password"), text: $password).textContentType(.password).fieldSide(model.lang).accessibilityIdentifier("password").box() }
+            Languages(model: model)
+        } foot: {
+            Button(w("signIn")) { Task { await model.signIn(branch: branch, login: login, password: password); password = "" } }
+                .buttonStyle(MainButton())
+                .accessibilityIdentifier("signIn")
+                .disabled(model.isBusy || branch.isEmpty || login.isEmpty || password.isEmpty)
         }
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+    }
+}
+
+struct Languages: View {
+    let model: AppModel
+    var body: some View {
+        Choices(options: [.init(id: "ar", text: "العربية"), .init(id: "en", text: "English")], chosen: model.lang.rawValue, columns: 2) { if let lang = Lang(rawValue: $0) { model.lang = lang } }
+            .accessibilityElement(children: .contain).accessibilityLabel(model.words("language"))
     }
 }
 
@@ -107,23 +126,20 @@ struct PasswordView: View {
 
     var body: some View {
         let w = model.words
-        Form {
-            Section { Notice(model: model) }.listRowBackground(Color.clear)
-            Section {
-                SecureField(w("old"), text: $old, prompt: hint(w("old"))).textContentType(.password).fieldSide(model.lang)
-                SecureField(w("fresh"), text: $fresh, prompt: hint(w("fresh"))).textContentType(.newPassword).fieldSide(model.lang)
-            } footer: { Text(w("chooseHint")).foregroundStyle(Theme.soft) }
-            Section {
-                Button(w("choose")) { Task { _ = await model.changePassword(old: old, fresh: fresh) } }
-                    .buttonStyle(MainButton())
-                    .disabled(model.isBusy || old.isEmpty || fresh.isEmpty)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+        Screen {
+            Text(w("choose")).title()
+            Notice(model: model)
+            Named(w("old")) { SecureField(w("old"), text: $old).textContentType(.password).fieldSide(model.lang).box() }
+            Named(w("fresh")) {
+                SecureField(w("fresh"), text: $fresh).textContentType(.newPassword).fieldSide(model.lang).box()
+                Text(w("chooseHint")).font(.note).foregroundStyle(Theme.soft)
             }
+        } foot: {
+            Button(w("choose")) { Task { _ = await model.changePassword(old: old, fresh: fresh) } }
+                .buttonStyle(MainButton())
+                .disabled(model.isBusy || old.isEmpty || fresh.isEmpty)
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle(w("changePassword"))
+        .plainBar(w("changePassword"))
     }
 }
 #endif

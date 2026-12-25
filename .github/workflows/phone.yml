@@ -1,0 +1,82 @@
+name: Phone
+
+# Builds the iPhone app and tries it on a simulated iPhone, against the real API with its own sample data.
+# The repository is public, so GitHub gives the Mac for free. Nothing is signed, published or deployed.
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "apps/api/**"
+      - "packages/**"
+      - ".github/workflows/phone.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "apps/api/**"
+      - "packages/**"
+      - ".github/workflows/phone.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: What the app knows and does
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test --package-path ios/FoodRescueKit
+
+  screens:
+    name: "On a simulated iPhone: ${{ matrix.name }}"
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: English, tests: "testEnglishWalk" }
+          - { name: Arabic, tests: "testArabicWalk" }
+          - { name: every food, tests: "testCookedMealIsMeasured" }
+          - { name: large text and no signal, tests: "testLargestText testOfflineQueue" }
+          - { name: what VoiceOver reads, tests: "testAccessibilityAudit testDarkMode" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: brew install postgresql@16
+      - name: Start the API with sample data
+        run: |
+          PG_BIN="$(brew --prefix postgresql@16)/bin" nohup npm run app > api.log 2>&1 &
+          for i in $(seq 60); do grep -q 'Password for everyone' api.log && break; sleep 2; done
+          grep -q 'Password for everyone' api.log || { cat api.log; exit 1; }
+      - name: Choose a simulated iPhone
+        run: |
+          xcodebuild -version
+          id="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone 1[67] Pro$|^iPhone 17$"))] | last | .udid')"
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
+          xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+      - name: Build and try it
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          export TEST_RUNNER_STILLWARM_PASSWORD="$(sed -n 's/.*Password for everyone: //p' api.log)"
+          export TEST_RUNNER_STILLWARM_API_PID="$(pgrep -f '^[^ ]*node [^ ]*apps/api/src/main.ts' | head -1)"
+          export TEST_RUNNER_STILLWARM_SERVER=http://localhost:8787
+          only=(); for t in $TESTS; do only+=("-only-testing:StillwarmUITests/StillwarmUITests/$t"); done
+          set -o pipefail
+          xcodebuild test -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination "id=$PHONE" -parallel-testing-enabled NO "${only[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*ios/|Test Case|Executed|\*\* |Offline check" || { tail -60 xcodebuild.log; exit 1; }
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "pictures-${{ strategy.job-index }}", path: docs/design/screenshots/iphone, retention-days: 7 }
+      - if: failure()
+        run: tail -40 api.log; grep -B2 -A12 "error:" xcodebuild.log | head -150

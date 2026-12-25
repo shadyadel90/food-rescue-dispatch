@@ -56,7 +56,9 @@ import Testing
         let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Command.confirmFacts([.empty()]))) as? [String: Any]
         let line = try #require((sent?["lines"] as? [[String: Any]])?.first)
         #expect(sent?["type"] as? String == "confirmFacts")
-        #expect(line.count == 17)
+        #expect(line.count == 22)
+        #expect(line["tempC"] is NSNull)
+        #expect(line["review"] is NSNull)
         #expect(line["packaged"] is NSNull)
         #expect(line["allergens"] is NSNull)
     }
@@ -72,6 +74,69 @@ import Testing
         #expect(sent?["code"] as? String == "0412")
         #expect(sent?["spoilage"] as? [String] == ["damage"])
         #expect(sent?["packagingDamaged"] as? Bool == false)
+    }
+}
+
+@Suite struct FoodTests {
+    private func food(_ code: String) -> LineFacts {
+        var line = LineFacts.empty()
+        line.itemCode = code
+        return line
+    }
+    @Test func breadIsAskedWhatItWasAlwaysAsked() {
+        var loaf = food("loaf")
+        #expect(loaf.questions() == [.item, .amount, .made, .fillings, .allergens, .packaged, .needsChilling, .packagingDamaged, .leftUnattended, .servedBefore, .homeMade, .spoilage])
+        // With cream in it, it has to stay cold, so it is measured. The two bread questions stay, so a wrong tap can be taken back.
+        loaf.fillings = ["cream"]
+        #expect(loaf.kind == .prepared)
+        #expect(loaf.questions().contains(.temperature))
+        #expect(loaf.questions().contains(.fillings))
+    }
+    @Test func foodThatHasToStayColdOrHotIsMeasured() {
+        for code in ["cooked_meal", "milk", "raw_fish", "frozen_food", "other"] { #expect(food(code).questions().starts(with: [.item, .amount, .keptAs, .temperature, .minutesOut])) }
+        for code in ["fruit", "packaged_food", "drinks"] { #expect(!food(code).questions().contains(.temperature)) }
+        #expect(food("cooked_meal").questions().contains(.date))
+        var hot = food("cooked_meal")
+        hot.keptAs = "hot"
+        #expect(!hot.questions().contains(.date))
+    }
+    @Test func aTemperatureNeedsItsTime() {
+        var meal = food("cooked_meal")
+        meal.tempC = 4
+        #expect(!meal.answers(.temperature))
+        meal.tempAt = "2026-12-23T14:00:00.000Z"
+        #expect(meal.answers(.temperature))
+    }
+    @Test func aTemperatureIsReadAsItIsTyped() {
+        #expect(LineFacts.temperature("4") == 4)
+        #expect(LineFacts.temperature("٦٣٫٥") == 63.5)
+        #expect(LineFacts.temperature("\u{2212}18") == -18)
+        #expect(LineFacts.temperature("-18,5") == -18.5)
+        #expect(LineFacts.temperature("") == nil)
+        #expect(LineFacts.temperature("cold") == nil)
+    }
+    @Test func noDateIsAnAnswerAndAnUnreadLabelIsNot() {
+        var milk = food("milk")
+        #expect(!milk.answers(.date))
+        #expect(milk.answers(.date, saidNoDate: true))
+        milk.printedDate = PrintedDate(kind: "unreadable", date: nil)
+        #expect(!milk.answers(.date))
+        #expect(milk.questions(isLabelUnread: true).contains(.date))
+        #expect(!milk.questions(isLabelRead: true).contains(.date))
+    }
+    @Test func statedFactsCarryNoOldLook() {
+        var line = food("cooked_meal")
+        line.review = QualityInspection(ok: true)
+        line.qualityInspection = QualityInspection(ok: true)
+        #expect(line.unreviewed.review == nil)
+        #expect(line.unreviewed.qualityInspection == nil)
+    }
+    @Test func whatWasUnderstoodIsSaidBack() throws {
+        let en = Formats(words: .of(.en), timeZone: "Europe/London", country: "GB"), now = try #require(Formats.date("2026-12-23T14:00:00.000Z"))
+        var meal = food("cooked_meal")
+        (meal.quantity, meal.unit, meal.keptAs, meal.tempC) = (12, "box", "chilled", 4)
+        #expect(en.said(meal, now: now) == "Cooked meal, 12 boxes, in a fridge, 4°C")
+        #expect(en.moment(daysAgo: 1, halfHour: 13, now: now).map(Formats.iso) == "2026-12-22T06:30:00.000Z")
     }
 }
 

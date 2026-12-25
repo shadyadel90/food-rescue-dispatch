@@ -2,178 +2,278 @@
 import FoodRescueCore
 import SwiftUI
 
+enum Place: Hashable { case offer(String), closed, totals, people, password }
+
+/// Three places at the bottom: the offers, the one other thing this person does, and the settings.
 struct HomeView: View {
     let model: AppModel
-    @State private var path: [Place] = []
-    @State private var draft = ""
-
-    enum Place: Hashable { case offer(String), closed, totals, people, password }
+    @State private var tab = Tab.home
+    enum Tab: Hashable { case home, middle, settings }
 
     var body: some View {
-        let w = model.words
+        let w = model.words, role = model.me?.role ?? .donor
+        TabView(selection: $tab) {
+            Stack(model: model) { path in OffersView(model: model, path: path) }
+                .tabItem { Label(w("tab.home"), systemImage: "house") }.tag(Tab.home)
+            Stack(model: model) { path in middle(role, path) }
+                .tabItem { Label(name(role, w), systemImage: symbol(role)) }.tag(Tab.middle)
+            Stack(model: model) { _ in SettingsView(model: model) }
+                .tabItem { Label(w("settings"), systemImage: "gearshape") }.tag(Tab.settings)
+        }
+        .onChange(of: tab) { model.error = nil; model.note = nil }
+    }
+    @ViewBuilder private func middle(_ role: Role, _ path: Binding<[Place]>) -> some View {
+        switch role {
+        case .donor: GiveView(model: model, path: path)
+        case .dispatcher: TotalsView(model: model, isRoot: true)
+        case .charity, .volunteer: ClosedView(model: model, isRoot: true)
+        case .admin: PeopleView(model: model, isRoot: true)
+        }
+    }
+    private func name(_ role: Role, _ w: Words) -> String {
+        switch role {
+        case .donor: w("tab.give")
+        case .dispatcher: w("numbers")
+        case .charity, .volunteer: w("closed")
+        case .admin: w("people")
+        }
+    }
+    private func symbol(_ role: Role) -> String {
+        switch role {
+        case .donor: "basket"
+        case .dispatcher: "chart.bar"
+        case .charity, .volunteer: "archivebox"
+        case .admin: "person.2"
+        }
+    }
+}
+/// One stack of screens. Every place at the bottom can open the same ones.
+private struct Stack<First: View>: View {
+    let model: AppModel
+    @ViewBuilder let first: (Binding<[Place]>) -> First
+    @State private var path: [Place] = []
+    var body: some View {
         NavigationStack(path: $path) {
-            content(w)
-                .navigationTitle(w("title.\(model.me?.role.rawValue ?? "donor")"))
-                .toolbar { ToolbarItem(placement: .primaryAction) { menu(w) } }
+            first($path)
+                .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Place.self) { place in
-                    switch place {
-                    case .offer(let id): OfferView(model: model, id: id)
-                    case .closed: ClosedView(model: model)
-                    case .totals: TotalsView(model: model)
-                    case .people: PeopleView(model: model)
-                    case .password: PasswordView(model: model)
+                    Group {
+                        switch place {
+                        case .offer(let id): OfferView(model: model, id: id)
+                        case .closed: ClosedView(model: model)
+                        case .totals: TotalsView(model: model)
+                        case .people: PeopleView(model: model)
+                        case .password: PasswordView(model: model)
+                        }
                     }
+                    .toolbar(.hidden, for: .tabBar)
                 }
         }
-    }
-
-    @ViewBuilder private func content(_ w: Words) -> some View {
-        if model.loadFailed && !model.isLoaded {
-            ContentUnavailableView {
-                Text(w("failed"))
-            } description: {
-                Text(w("failedHint"))
-                if let trace = model.trace { Text(verbatim: "\(w("trace")) \(trace.prefix(12))") }
-            } actions: { Button(w("retry")) { Task { await model.start() } }.buttonStyle(.borderedProminent).accessibilityIdentifier("retry") }
-        } else if !model.isLoaded {
-            ProgressView(w("loading"))
-        } else {
-            List { sections(w) }
-                .scrollContentBackground(.hidden)
-                .background(Theme.background)
-                .refreshable { await model.sync(); await model.refresh() }
-        }
-    }
-
-    @ViewBuilder private func sections(_ w: Words) -> some View {
-        let role = model.me?.role ?? .donor
-        if model.isOffline {
-            Section {
-                Label(w("offline", model.seenAt.map(model.formats.time) ?? "") + (role == .donor && model.canWriteOffline ? " " + w("offlineNew") : ""), systemImage: "wifi.slash").font(.callout)
-            }
-        }
-        if model.error != nil || model.note != nil { Section { Notice(model: model) } }
-        if role == .donor { compose(w) }
-        if !model.queue.isEmpty { waiting(w) }
-        if role != .admin { group(w("groups.\(role.rawValue).mine"), model.mine, none: w("empty.\(role.rawValue)")) }
-        group(w("groups.\(role.rawValue).others"), model.others, none: w("emptyOthers"))
-        Section {
-            NavigationLink(w("closed"), value: Place.closed).accessibilityIdentifier("closed")
-            if role == .dispatcher || role == .admin { NavigationLink(w("totals"), value: Place.totals) }
-            if role == .admin { NavigationLink(w("admin.tabs.people"), value: Place.people) }
-        } footer: { Text("\(w("staged")) \(w("reader.\(model.me?.reader ?? "offline")"))").foregroundStyle(Theme.soft) }
-    }
-
-    private func compose(_ w: Words) -> some View {
-        Section {
-            TextField(w("askHint"), text: $draft, prompt: hint(w("askHint")), axis: .vertical).lineLimit(3...8).fieldSide(model.lang).accessibilityLabel(w("askLeft")).accessibilityIdentifier("message")
-            Button(model.isBusy ? w("sending") : w("send")) {
-                Task {
-                    let result = await model.submit(draft)
-                    if result.saved { draft = "" }
-                    if let id = result.offer { path.append(.offer(id)) }
-                }
-            }
-            .buttonStyle(MainButton())
-            .accessibilityIdentifier("send")
-            .disabled(model.isBusy || !model.canWriteOffline || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        } header: { Text(w("askLeft")).sectionTitle() } footer: { if !model.canWriteOffline { Text(w("noStore")).foregroundStyle(Theme.soft) } }
-    }
-    private func waiting(_ w: Words) -> some View {
-        Section {
-            ForEach(model.queue) { item in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.message ?? "").lineLimit(3)
-                    if item.state == .needsAttention { Text(w("refused")).font(.footnote).foregroundStyle(Theme.hold) }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("queued")
-                .swipeActions {
-                    if item.state == .needsAttention {
-                        Button(w("remove"), role: .destructive) { Task { await model.removeFromQueue(item) } }
-                        Button(w("changeFacts")) { draft = item.message ?? ""; Task { await model.removeFromQueue(item) } }
-                    }
-                }
-            }
-        } header: { Text(w("queued", model.formats.number(model.queue.count))).sectionTitle() }
-    }
-    private func group(_ title: String, _ offers: [Offer], none: String) -> some View {
-        Section {
-            if offers.isEmpty { Text(none).foregroundStyle(Theme.soft) }
-            ForEach(offers) { offer in NavigationLink(value: Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.accessibilityIdentifier("offer.\(offer.id)") }
-        } header: { Text(title).sectionTitle().fixedSize(horizontal: false, vertical: true) }
-    }
-    private func menu(_ w: Words) -> some View {
-        Menu {
-            LanguagePicker(model: model)
-            Button(w("changePassword"), systemImage: "key") { path.append(.password) }
-            Button(w("signOut"), systemImage: "rectangle.portrait.and.arrow.forward") { Task { await model.signOut() } }.accessibilityIdentifier("signOut")
-        } label: { Image(systemName: "ellipsis.circle").accessibilityLabel(w("settings")) }
-        .accessibilityIdentifier("settings")
     }
 }
 
+struct OffersView: View {
+    let model: AppModel
+    @Binding var path: [Place]
+
+    var body: some View {
+        let w = model.words, role = model.me?.role ?? .donor
+        if model.loadFailed && !model.isLoaded {
+            Screen {
+                Middle(sign: .symbol("wifi.slash", isProblem: true), title: w("failed"), text: w("failedHint"))
+                if let trace = model.trace { Text(verbatim: "\(w("trace")) \(trace.prefix(12))").font(.note).foregroundStyle(Theme.soft) }
+            } foot: { Button(w("retry")) { Task { await model.start() } }.buttonStyle(MainButton()).accessibilityIdentifier("retry") }
+        } else if !model.isLoaded {
+            ProgressView(w("loading")).font(.note).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background)
+        } else {
+            Screen {
+                Text(w("title.\(role.rawValue)")).title()
+                if model.isOffline { Warning(text: w("offline", model.seenAt.map(model.formats.time) ?? "") + (role == .donor && model.canWriteOffline ? " " + w("offlineNew") : ""), symbol: "wifi.slash") }
+                if model.error != nil || model.note != nil { Notice(model: model) }
+                if !model.queue.isEmpty { Waiting(model: model) }
+                if role != .admin { group(w("groups.\(role.rawValue).mine"), model.mine, none: w("empty.\(role.rawValue)")) }
+                group(w("groups.\(role.rawValue).others"), model.others, none: w("emptyOthers"))
+                if role == .donor || role == .dispatcher || role == .admin {
+                    Card {
+                        Go(text: w("closed"), value: Place.closed).accessibilityIdentifier("closed")
+                        if role == .admin { Rule(); Go(text: w("totals"), value: Place.totals) }
+                    }
+                }
+            }
+            .refreshable { await model.sync(); await model.refresh() }
+        }
+    }
+    private func group(_ title: String, _ offers: [Offer], none: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.note).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            if offers.isEmpty { Text(none).font(.row).fixedSize(horizontal: false, vertical: true) } else { OfferRows(model: model, offers: offers) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+struct OfferRows: View {
+    let model: AppModel
+    let offers: [Offer]
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(offers) { offer in
+                if offer.id != offers.first?.id { Rule() }
+                NavigationLink(value: Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.buttonStyle(.plain).accessibilityIdentifier("offer.\(offer.id)")
+            }
+        }
+        .background(Theme.paper, in: .rect(cornerRadius: Theme.corner))
+    }
+}
 struct OfferRow: View {
     let model: AppModel
     let offer: Offer
     var body: some View {
         let w = model.words, f = model.formats
-        VStack(alignment: .leading, spacing: 4) {
-            if offer.shown.isEmpty { Text(w("notKnown")).fontWeight(.medium) }
-            ForEach(offer.shown) { line in
-                Text(f.item(line) + (line.quantity == nil ? "" : f.separator + f.amount(line, offer.handover?.counts?[line.lineId] ?? offer.charity?.quantities[line.lineId]))).fontWeight(.medium)
-            }
-            HStack {
-                // A rule result has a colour only where the result is the news.
-                if let decision = offer.ruleReport?.decision, [.inReview, .onHold, .blocked].contains(offer.status) {
-                    Label(w("status.\(offer.status.rawValue)"), systemImage: Theme.symbol(decision)).foregroundStyle(Theme.color(decision))
-                } else {
-                    Text(offer.status == .claimed && offer.handover?.locked == true ? w("codeLocked") : w("status.\(offer.status.rawValue)")).foregroundStyle(Theme.soft)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                if offer.shown.isEmpty { Text(w("notKnown")).font(.row) }
+                ForEach(offer.shown) { line in
+                    Text(f.item(line) + (line.quantity == nil ? "" : f.separator + f.amount(line, offer.handover?.counts?[line.lineId] ?? offer.charity?.quantities[line.lineId]))).font(.row).multilineTextAlignment(.leading)
                 }
-                Spacer()
-                Text(f.at(offer.capturedAt, now: model.now)).foregroundStyle(Theme.soft).monospacedDigit()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { state(w); Spacer(minLength: 8); time(f) }
+                    VStack(alignment: .leading, spacing: 2) { state(w); time(f) }
+                }
+                .font(.note)
             }
-            .font(.subheadline)
+            Chevron()
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+    @ViewBuilder private func state(_ w: Words) -> some View {
+        // A rule result has a colour only where the result is the news.
+        if let decision = offer.ruleReport?.decision, [.inReview, .onHold, .blocked].contains(offer.status) {
+            Label(w("status.\(offer.status.rawValue)"), systemImage: Theme.symbol(decision)).foregroundStyle(Theme.color(decision))
+        } else {
+            Text(offer.status == .claimed && offer.handover?.locked == true ? w("codeLocked") : w("status.\(offer.status.rawValue)")).foregroundStyle(Theme.soft)
+        }
+    }
+    private func time(_ f: Formats) -> some View { Text(f.at(offer.capturedAt, now: model.now)).foregroundStyle(Theme.soft).monospacedDigit() }
+}
+
+/// What was written without a connection, kept on this phone until it is sent.
+struct Waiting: View {
+    let model: AppModel
+    var change: ((String) -> Void)?
+    var body: some View {
+        let w = model.words
+        VStack(alignment: .leading, spacing: 8) {
+            Text(w("queued", model.formats.number(model.queue.count))).font(.note).foregroundStyle(Theme.soft)
+            Card {
+                ForEach(model.queue) { item in
+                    if item.id != model.queue.first?.id { Rule() }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.message ?? "").font(.row).lineLimit(3).accessibilityIdentifier("queued")
+                        if item.state == .needsAttention {
+                            Text(w("refused")).font(.note).foregroundStyle(Theme.warm)
+                            Button(w("remove")) { Task { await model.removeFromQueue(item) } }.buttonStyle(QuietButton())
+                            if let change { Button(w("changeFacts")) { change(item.message ?? ""); Task { await model.removeFromQueue(item) } }.buttonStyle(QuietButton()) }
+                        }
+                    }
+                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+}
+
+/// One question: what is left? The rest is asked afterwards, one thing at a time.
+struct GiveView: View {
+    let model: AppModel
+    @Binding var path: [Place]
+    @State private var draft = ""
+    @FocusState private var isTyping: Bool
+
+    var body: some View {
+        let w = model.words
+        Screen {
+            Text(w("askLeft")).title()
+            if model.error != nil { Notice(model: model) }
+            TextField(w("askHint"), text: $draft, prompt: hint(w("askHint")), axis: .vertical)
+                .lineLimit(4...10).focused($isTyping).fieldSide(model.lang)
+                .accessibilityLabel(w("askLeft")).accessibilityIdentifier("message")
+                .padding(20).frame(maxWidth: .infinity, alignment: .topLeading)
+                .background(Theme.paper, in: .rect(cornerRadius: Theme.corner))
+            if !model.canWriteOffline { Text(w("noStore")).font(.note).foregroundStyle(Theme.soft) }
+            if !model.queue.isEmpty { Waiting(model: model) { draft = $0 } }
+        } foot: {
+            Button {
+                isTyping = false
+                Task {
+                    let result = await model.submit(draft)
+                    if result.saved { draft = "" }
+                    if let id = result.offer { path.append(.offer(id)) }
+                }
+            } label: { HStack(spacing: 8) { if model.isBusy { ProgressView() }; Text(model.isBusy ? w("sending") : w("send")) } }
+                .buttonStyle(MainButton())
+                .accessibilityIdentifier("send")
+                .disabled(model.isBusy || !model.canWriteOffline || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .toolbar { ToolbarItemGroup(placement: .keyboard) { if isTyping { Spacer(); Button(w("done")) { isTyping = false } } } }
+    }
+}
+
+struct SettingsView: View {
+    let model: AppModel
+    var body: some View {
+        let w = model.words
+        Screen {
+            Text(w("settings")).title()
+            Languages(model: model)
+            Card {
+                Go(text: w("changePassword"), value: Place.password)
+                Rule()
+                Button { Task { await model.signOut() } } label: { Text(w("signOut")).font(.row).padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(.rect) }
+                    .buttonStyle(.plain).accessibilityIdentifier("signOut")
+            }
+            Text("\(w("staged")) \(w("reader.\(model.me?.reader ?? "offline")"))").font(.note).foregroundStyle(Theme.soft)
+        }
     }
 }
 
 struct ClosedView: View {
     let model: AppModel
+    var isRoot = false
     var body: some View {
         let w = model.words
-        List {
-            if model.closedOffers.isEmpty { Text(w("emptyClosed")).foregroundStyle(Theme.soft) }
-            ForEach(model.closedOffers) { offer in NavigationLink(value: HomeView.Place.offer(offer.id)) { OfferRow(model: model, offer: offer) }.accessibilityIdentifier("offer.\(offer.id)") }
-            if model.hasOlder { Button(w("more")) { Task { await model.loadOlder() } } }
+        Screen {
+            Text(w("closed")).title()
+            if model.closedOffers.isEmpty { Text(w("emptyClosed")).font(.row) } else { OfferRows(model: model, offers: model.closedOffers) }
+            if model.hasOlder { Button(w("more")) { Task { await model.loadOlder() } }.buttonStyle(QuietButton()) }
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle(w("closed"))
+        .plainBar(w("closed"))
     }
 }
 
 /// Five numbers a day read better as a short list than as a table on a phone.
 struct TotalsView: View {
     let model: AppModel
+    var isRoot = false
     var body: some View {
         let w = model.words, f = model.formats, days = Dictionary(grouping: model.totals, by: \.day)
-        List(days.keys.sorted(by: >), id: \.self) { day in
-            let all = days[day] ?? [], sum = { (wanted: Set<Status>) in all.filter { wanted.contains($0.status) }.reduce(0) { $0 + $1.n } }
-            Section(f.plainDate(day)) {
-                LabeledContent(w("offers"), value: f.number(all.reduce(0) { $0 + $1.n }))
-                LabeledContent(w("totalsReceived"), value: f.number(sum([.received])))
-                LabeledContent(w("stopped"), value: f.number(sum([.blocked])))
-                LabeledContent(w("turned"), value: f.number(sum([.declined, .rejected, .expired, .cancelled])))
-                LabeledContent(w("open"), value: f.number(all.filter { !$0.status.isClosed }.reduce(0) { $0 + $1.n }))
+        Screen {
+            Text(w("totals")).title()
+            ForEach(days.keys.sorted(by: >), id: \.self) { day in
+                let all = days[day] ?? [], sum = { (wanted: Set<Status>) in all.filter { wanted.contains($0.status) }.reduce(0) { $0 + $1.n } }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(f.plainDate(day)).font(.note).foregroundStyle(Theme.soft).accessibilityAddTraits(.isHeader)
+                    Facts(rows: [
+                        (w("offers"), f.number(all.reduce(0) { $0 + $1.n })), (w("totalsReceived"), f.number(sum([.received]))), (w("stopped"), f.number(sum([.blocked]))),
+                        (w("turned"), f.number(sum([.declined, .rejected, .expired, .cancelled]))), (w("open"), f.number(all.filter { !$0.status.isClosed }.reduce(0) { $0 + $1.n })),
+                    ])
+                }
             }
             .monospacedDigit()
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle(w("totals"))
+        .plainBar(w("totals"))
     }
 }
 #endif

@@ -102,7 +102,7 @@ public struct Formats: Sendable {
     public func item(_ line: LineFacts) -> String {
         guard let code = line.itemCode else { return words("notKnown") }
         let name = words("item.\(code)")
-        guard let fillings = line.fillings, !fillings.isEmpty, code != "cream_cake" else { return name }
+        guard let fillings = line.fillings, !fillings.isEmpty, Food.kind(of: code) == .dryBakery || code == "filled_pastry" else { return name }
         return "\(name) (\(list(fillings, "filling").lowercased(with: locale)))"
     }
     /// "1 tray" and "2 trays". Arabic has its own plural from three to ten.
@@ -120,6 +120,49 @@ public struct Formats: Sendable {
     public func list(_ codes: [String], _ kind: String) -> String { codes.map { words("\(kind).\($0)") }.formatted(.list(type: .and).locale(locale)) }
     public func fillings(_ line: LineFacts) -> String { line.fillings.map { $0.isEmpty ? words("plain") : list($0, "filling") } ?? words("notKnown") }
     public func allergens(_ line: LineFacts) -> String { line.allergens.map { $0.isEmpty ? words("no") : list($0, "allergen") } ?? words("notKnown") }
+    /// How it is kept, and what the thermometer said.
+    public func kept(_ line: LineFacts) -> String {
+        guard let kept = line.keptAs else { return words("notKnown") }
+        return words("keptAs.\(kept)") + (line.tempC.map { separator + degrees($0) } ?? "")
+    }
+    public func temperature(_ value: Double) -> String { digits(value == value.rounded() ? String(Int(value)) : String(value)) }
+    public func degrees(_ value: Double) -> String { temperature(value) + words("celsius") }
+    /// "15 minutes ago", for the time of a reading.
+    public func ago(minutes: Int) -> String {
+        if minutes == 0 { return words("justNow") }
+        let style = RelativeDateTimeFormatter()
+        style.locale = locale
+        style.unitsStyle = .full
+        return style.localizedString(from: minutes < 60 ? DateComponents(minute: -minutes) : DateComponents(hour: -minutes / 60))
+    }
+    /// What is known so far, in one sentence for each item. It is what the reader understood, said back.
+    public func said(_ line: LineFacts, now: Date) -> String {
+        guard let code = line.itemCode else { return "" }
+        var parts = [item(line)]
+        if line.quantity != nil { parts.append(amount(line)) }
+        if let made = line.bakedAt { parts.append(low(words("docket.baked")) + " " + low(dayAndTime(made, now: now))) }
+        if line.fillings?.isEmpty == true, Food.kind(of: code) == .dryBakery { parts.append(low(words("plain"))) }
+        if line.keptAs != nil { parts.append(low(kept(line))) }
+        return parts.joined(separator: separator)
+    }
+    /// English words that open a phrase drop their capital inside a sentence.
+    private func low(_ text: String) -> String { words.lang == .en ? text.prefix(1).lowercased() + text.dropFirst() : text }
+    /// A half hour of a day on the clock of the city: 0 is midnight and 47 is half past eleven at night.
+    public func moment(daysAgo: Int, halfHour: Int, now: Date) -> Date? {
+        guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: now) else { return nil }
+        return calendar.date(bySettingHour: halfHour / 2, minute: halfHour % 2 * 30, second: 0, of: day)
+    }
+    /// How many days ago, and the minutes since midnight there.
+    public func place(_ date: Date, now: Date) -> (daysAgo: Int, minutes: Int) {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return (days, (parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+    }
+    /// The day on the calendar of the city, as a label writes it.
+    public func labelDay(_ date: Date) -> String {
+        let p = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", locale: Locale(identifier: "en_US_POSIX"), p.year ?? 0, p.month ?? 0, p.day ?? 0)
+    }
     public func printed(_ line: LineFacts) -> String {
         guard let label = line.printedDate else { return words("noLabel") }
         guard let date = label.date else { return words("unreadable") }
