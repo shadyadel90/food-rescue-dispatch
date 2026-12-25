@@ -2,7 +2,7 @@
 
 **Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.**
 
-Reader: mock (mock). Run at 2026-12-25T19:42:36.811Z. 48 typed cases: 13 from the kick-off scripts, which the offline reader was written with in view, and 35 written afterwards and not used to change it.
+Reader: mock (mock). Run at 2026-12-25T19:56:22.761Z. 48 typed cases: 13 from the kick-off scripts, which the offline reader was written with in view, and 35 written afterwards and not used to change it.
 
 | Metric | Target | Kick-off scripts | Held-out cases | Overall |
 |---|---|---|---|---|

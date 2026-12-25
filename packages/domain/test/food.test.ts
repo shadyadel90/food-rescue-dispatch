@@ -102,3 +102,12 @@ test('a "no" in a review stops that food and lets the bread beside it go', () =>
   const r = evaluateRules([food('cooked_meal', { ...hot(70), lineId: 'a', review: { by: 'u', at: NOW, ok: false } }), goodLine({ lineId: 'b' })], packForCountry('EG'), ctx);
   assert.equal(r.decision, 'ALLOW'); assert.deepEqual(r.lines, [{ lineId: 'a', decision: 'BLOCK' }, { lineId: 'b', decision: 'ALLOW' }]);
 });
+test('meat that a reader takes for a filling raises no doubt about raw chicken, and still does about bread', () => {
+  const said = (draft: Partial<LineFacts>, l: LineFacts) => {
+    let o = createOffer({ id: 'o', clientKey: 'k', tenantId: 't', regionId: 'r', countryCode: 'US', orgPath: 'x', donorId: 'd', receiverId: 'r', timeZone: 'UTC', capturedAt: ctx.capturedAt, pickupWindowEnd: null });
+    o = applyCommand(o, { type: 'recordExtraction', lines: [{ ...l, ...draft }], warnings: [], questions: 0 }, { kind: 'model', provider: 'p', model: 'm' }, cc).offer;
+    return applyCommand(o, { type: 'confirmFacts', lines: [l] }, person('baker', 'donor'), cc).offer.warnings.map((w) => w.params['field']);
+  };
+  assert.deepEqual(said({ fillings: ['meat'], needsChilling: true }, food('raw_poultry', cold(3))), []); assert.deepEqual(said({ fillings: ['meat'], needsChilling: true }, food('cooked_meal', hot(70))), []);
+  assert.deepEqual(said({ fillings: ['meat'], needsChilling: true }, goodLine()), ['fillings']); assert.deepEqual(said({ needsChilling: true }, goodLine()), ['needsChilling']); assert.deepEqual(said({}, goodLine({ itemCode: 'loaf' })), []);
+});
