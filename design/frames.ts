@@ -29,7 +29,7 @@ const STEPS: [string, string, (p: Page) => Promise<void>][] = [
   ['9-done', 'Walkthrough, finished', (p) => act(p, 'receive', 'received')],
 ];
 const upTo = (n: number, city: string) => async (p: Page) => { await view('run')(p); await act(p, 'place', city); for (const [, , f] of STEPS.slice(0, n + 1)) await f(p); };
-const checked = (city: string, sample: string) => async (p: Page) => { await view('run')(p); await act(p, 'place', city); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); };
+const checked = (city: string, sample: string) => async (p: Page) => { await view('run')(p); await act(p, 'place', city); await p.click('#more > summary'); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); };
 const both = (file: string, screen: string, group: Group, go: Frame['go']): Frame[] => [[DESK, 'desktop'], [PHONE, 'phone']].flatMap(([w, size]) => (['en', 'ar'] as const).map((lang) => ({ file: `${file}-${size}-${lang}`, screen: `${screen}, ${size}`, group, lang, w: w as number, go })));
 const FRAMES: Frame[] = [
   ...both('website', 'Website', 'website', view('home')), { file: 'website-desktop-ar-dark', screen: 'Website, desktop, dark', group: 'website', lang: 'ar', w: DESK, theme: 'dark', go: view('home') },

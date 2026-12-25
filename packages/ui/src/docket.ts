@@ -19,6 +19,7 @@ export function docket(ui: Page): string {
       return `<dl class="goods">
         <dt>${s.items}</dt>${hand(l.itemCode === null && l.quantity === null ? f.s.notKnown : `${f.item(l)}${f.sep}${f.amount(l)}`, l.itemCode !== null)}
         <dt>${s.baked}</dt>${l.bakedAt ? `<dd class="${inked ? 'ink' : 'pencil'}"><time datetime="${esc(l.bakedAt)}"><bdi>${esc(f.dayTime(l.bakedAt, run.now))}</bdi></time></dd>` : `<dd class="blank">${esc(f.s.notKnown)}</dd>`}
+        ${l.keptAs ? `<dt>${s.kept}</dt>${hand(f.kept(l))}` : ''}
         <dt>${s.date}</dt>${hand(f.printed(l), l.printedDate !== null)}
         <dt>${s.allergens}</dt>${hand(f.allergens(l), l.allergens !== null)}
         ${inked && o!.charity && out === 'ALLOW' ? `<dt>${o!.handover?.counts ? s.carried : s.accepted}</dt><dd class="ink">${o!.charity.quantities[l.lineId] ? esc(f.amount(f.moved(o!, l))) : f.n(0)}</dd>` : ''}

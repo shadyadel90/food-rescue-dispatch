@@ -63,7 +63,7 @@ for (const [branch, cc, phone, message, dir] of [['london', 'gb', false, '30 pla
   test(`${branch}, ${phone ? 'on phones' : 'at desks'}: five people move one offer from message to receipt`, async () => {
     const [donor, dispatcher, charity, volunteer] = await Promise.all(['donor', 'dispatcher', 'charity', 'volunteer2'].map((r) => signIn(branch, `${r}-${cc}`, { phone }))) as [Seat, Seat, Seat, Seat];
     assert.equal(await donor.p.getAttribute('html', 'dir'), dir);
-    const id = await newOffer(donor.p, message); await fits(donor.p, 'the form'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /allow|تسمح/); assert.equal(await status(id), 'IN_REVIEW');
+    const id = await newOffer(donor.p, message); await fits(donor.p, 'the form'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /Ready to go|العرض جاهز/); assert.equal(await status(id), 'IN_REVIEW');
     await dispatcher.p.reload(); await dispatcher.p.waitForSelector('.app'); await go(dispatcher.p, id); await fits(dispatcher.p, 'the approval'); await act(dispatcher.p, 'approve'); await heading(dispatcher.p, /Waiting for the charity|في انتظار الجمعية/);
     await charity.p.reload(); await charity.p.waitForSelector('.app'); await go(charity.p, id); await fits(charity.p, 'the acceptance'); await charity.p.fill('#take-l1', cc === 'eg' ? '٢٥' : '25'); await act(charity.p, 'accept-part'); await heading(charity.p, /volunteer|متطوع/);
     await volunteer.p.reload(); await volunteer.p.waitForSelector('.app'); await go(volunteer.p, id); await fits(volunteer.p, 'the run'); await act(volunteer.p, 'claim'); await volunteer.p.waitForSelector('#code');
@@ -83,13 +83,13 @@ test('a dispatcher who stated the facts is sent to a colleague, who can approve'
 });
 test('a held offer is settled at the desk, and a blocked one shows why and offers no way round', async () => {
   const { p } = await signIn('london', 'dispatcher2-gb'); const id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'ON_HOLD' AND state->'lines'->0->'quantity' = 'null' LIMIT 1")).rows[0]!.id;
-  await go(p, id); await heading(p, /hold/); await act(p, 'edit'); await p.fill('#l1-qty', '18'); await act(p, 'confirm'); await heading(p, /allow/); assert.equal(await status(id), 'IN_REVIEW');
+  await go(p, id); await heading(p, /Paused/); await act(p, 'edit'); await p.fill('#l1-qty', '18'); await act(p, 'confirm'); await heading(p, /Ready to go/); assert.equal(await status(id), 'IN_REVIEW');
   const no = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'GB' AND status = 'BLOCKED' ORDER BY created_at DESC LIMIT 1")).rows[0]!.id;
-  await go(p, no); await heading(p, /block/); assert.equal(await p.locator('#work button').count(), 0);
+  await go(p, no); await heading(p, /can’t go/); assert.equal(await p.locator('#work button').count(), 0);
 });
 test('facts that are corrected after a quality check need a new check', async () => {
   const id = (await db.owner.query<{ id: string }>("SELECT id FROM offers WHERE country_code = 'US' AND status = 'IN_REVIEW' AND state->'lines'->0->'qualityInspection' <> 'null' LIMIT 1")).rows[0]!.id, { p } = await signIn('austin', 'dispatcher-us');
-  await go(p, id); await act(p, 'edit'); await p.fill('#l1-qty', '11'); await act(p, 'confirm'); await heading(p, /hold/); assert.equal(await status(id), 'ON_HOLD'); await p.waitForSelector('[data-act="quality"]');
+  await go(p, id); await act(p, 'edit'); await p.fill('#l1-qty', '11'); await act(p, 'confirm'); await heading(p, /Paused/); assert.equal(await status(id), 'ON_HOLD'); await p.waitForSelector('[data-act="review"]');
 });
 test('sign-in says what went wrong without saying which part, and signing out clears the tab', async () => {
   const { p } = await open(); await p.fill('#branch', 'london'); await p.fill('#login', 'donor-gb'); await p.fill('#password', 'wrong'); await p.click('#sign button');
@@ -196,9 +196,22 @@ test('a list that arrives after signing out never reaches the next person', asyn
   await p.fill('#branch', 'london'); await p.fill('#login', 'charity-gb'); await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.me'); await p.waitForTimeout(150); assert.equal(await p.locator('.slip').count(), 0); slow = false; await p.waitForSelector('.lists');
 });
 test('a dispatcher who is looking at old facts is told, and approves only after seeing the new ones', async () => {
-  const donor = await signIn('london', 'donor-gb'), id = await newOffer(donor.p, '30 plain loaves, baked at 6 this morning, wrapped'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /allow/);
+  const donor = await signIn('london', 'donor-gb'), id = await newOffer(donor.p, '30 plain loaves, baked at 6 this morning, wrapped'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /Ready to go/);
   const { p } = await signIn('london', 'dispatcher-gb'); await go(p, id); await p.waitForSelector('[data-act="approve"]'); let still = true; await p.route('**/v1/offers?state=*', async (r) => { for (let i = 0; still && i < 250; i++) await new Promise((ok) => setTimeout(ok, 30)); return r.continue(); });
-  await act(donor.p, 'edit'); if (!(await donor.p.isVisible('[id$="-a-milk"]'))) await donor.p.click('.allergens summary'); await donor.p.check('[id$="-a-milk"]'); await act(donor.p, 'confirm'); await heading(donor.p, /allow/);
+  await act(donor.p, 'edit'); if (!(await donor.p.isVisible('[id$="-a-milk"]'))) await donor.p.click('.allergens summary'); await donor.p.check('[id$="-a-milk"]'); await act(donor.p, 'confirm'); await heading(donor.p, /Ready to go/);
   await act(p, 'approve'); await p.waitForFunction(() => /Milk/i.test(document.getElementById('docket')?.textContent ?? '')); still = false; assert.match((await p.textContent('.error'))!, /changed while you were looking/); assert.equal(await status(id), 'IN_REVIEW');
   await act(p, 'approve'); await heading(p, /Waiting for the charity/); assert.equal(await status(id), 'OFFERED');
+});
+
+test('each food is asked only what it needs, and food that no rule clears is reviewed by one dispatcher and approved by another', async () => {
+  const donor = await signIn('berlin', 'donor-de', { phone: true }), { p } = donor;
+  const rest = async () => { if (!(await p.isVisible('#l1-a-free'))) await p.click('.allergens summary'); await p.check('#l1-a-free'); for (const [k, v] of [['packaged', true], ['packagingDamaged', false], ['leftUnattended', false], ['servedBefore', false], ['homeMade', false], ['spoilage', false]] as const) await p.check(`input[name="l1.${k}"][value="${v}"]`); };
+  const roots = await newOffer(p, '10 bags of carrots'); assert.equal(await p.locator('#l1-temp, #l1-day, #l1-dkind').count(), 0, 'whole vegetables need no temperature, time or label'); await rest(); await act(p, 'confirm'); await heading(p, /Ready to go/); assert.equal(await status(roots), 'IN_REVIEW');
+  await p.evaluate(() => { location.hash = ''; }); await p.waitForSelector('#message');
+  const meat = await newOffer(p, '6 bags of raw chicken from the fridge'); await p.check('input[name="l1.keptAs"][value="chilled"]'); await p.fill('#l1-temp', '3'); await p.selectOption('#l1-read', '15'); await p.fill('#l1-out', '0'); await p.selectOption('#l1-dkind', 'use_by'); await p.fill('#l1-dday', '2026-12-25');
+  await rest(); await p.evaluate(() => { scrollTo(0, 0); }); // away from the bar that stays at the top
+  await scan(p, 'the form for food that is kept cold'); await fits(p, 'the form for food that is kept cold'); await act(p, 'confirm'); await heading(p, /Paused/); assert.equal(await status(meat), 'ON_HOLD');
+  const one = await signIn('berlin', 'dispatcher-de'); await go(one.p, meat); await act(one.p, 'review', 'yes'); await heading(one.p, /Ready to go/); assert.equal(await one.p.locator('[data-act="approve"]').count(), 0, 'whoever reviewed it does not approve it');
+  const two = await signIn('berlin', 'dispatcher2-de'); await go(two.p, meat); await act(two.p, 'approve'); await heading(two.p, /Waiting for the charity/); assert.equal(await status(meat), 'OFFERED');
+  for (const s of [donor, one, two]) assert.deepEqual(s.faults, []);
 });

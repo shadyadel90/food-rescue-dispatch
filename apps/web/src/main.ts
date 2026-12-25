@@ -1,11 +1,13 @@
 import { COUNTRY_PROFILES, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
-import { docket, edit, Fmt, readBackText, STRINGS, western } from '@frd/ui';
+import { docket, edit, Fmt, listenToSteps, readBackText, reshapes, reviewed, STRINGS, western } from '@frd/ui';
 import type { Tab } from './admin-words.ts';
 import { ADMIN_ACTS, desk, load, submitted, TABS } from './admin.ts';
 import { api, ApiError, session, type Me } from './api.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
 
+// Android asks for slightly taller buttons than iPhone. The styles hold both sizes.
+if (/Android/.test(navigator.userAgent)) document.documentElement.dataset['system'] = 'android';
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T | null;
 const params = new URLSearchParams(location.search), asked = { branch: params.get('branch') ?? '', login: params.get('login') ?? '' };
 const savedLang = localStorage.getItem('frd.lang');
@@ -143,10 +145,10 @@ const ACTS: Record<string, (arg: string) => unknown> = {
     st.busy = false;
   },
   edit: () => { st.editing = true; st.error = st.note = null; }, stop: () => { show(st.offer); st.editing = false; },
-  // A quality check belongs to the facts it was made on, so changed facts need a new one.
-  confirm: async () => { st.dirty = false; const by = st.form.map((l) => ({ ...l, qualityInspection: null })); const no = await send({ type: 'confirmFacts', lines: by }); if (no && no !== 'facts_changed' && st.offer) { st.form = by; st.editing = true; } },
+  // A review belongs to the facts it was made on, so changed facts need a new one.
+  confirm: async () => { st.dirty = false; const by = st.form.map((l) => ({ ...l, qualityInspection: null, review: null })); const no = await send({ type: 'confirmFacts', lines: by }); if (no && no !== 'facts_changed' && st.offer) { st.form = by; st.editing = true; } },
   resolve: (a) => { const [id, finding] = a.split(':'); return send({ type: 'resolveWarning', warningId: id!, finding: finding as 'confirmed' }); },
-  quality: (a) => send({ type: 'confirmFacts', lines: st.offer!.lines.map((l) => ({ ...l, qualityInspection: { ok: a === 'yes' } as LineFacts['qualityInspection'] })) }),
+  review: (a) => { const lines = reviewed(st.offer!, a, (ok) => ({ ok }) as NonNullable<LineFacts['qualityInspection']>); if (!lines) { st.error = STRINGS[st.lang].reviewAll; return; } return send({ type: 'confirmFacts', lines }); }, // the server adds the name and the time
   approve: () => send({ type: 'approve' }), accept: () => send({ type: 'charityRespond', answer: 'accept_all' }), 'accept-part': () => send({ type: 'charityRespond', answer: 'accept_part', quantities: counts('take') }), decline: () => send({ type: 'charityRespond', answer: 'decline' }),
   claim: () => send({ type: 'claim' }), release: () => send({ type: 'releaseClaim' }), reissue: () => send({ type: 'reissueCode' }),
   handover: () => { const { torn, spoil } = st.door; if (torn === null || spoil === null) { st.error = STRINGS[st.lang].answerBoth; return; } return send({ type: 'handover', code: western($('code')!.value), counts: counts('got'), spoilage: spoil ? ['damage'] : [], packagingDamaged: torn }); },
@@ -172,12 +174,11 @@ document.addEventListener('input', (e) => {
   else if (/^(code|take-|got-)/.test(el.id)) { st.typed[el.id] = el.value; st.dirty = true; }
   else if (key && st.offer) {
     st.dirty = true; const page = view(st, st.offer); edit(page, key, el);
-    const line = key.split('.')[0]!;
-    if (key.endsWith('.exhausted') && (el as HTMLInputElement).checked) document.querySelectorAll<HTMLInputElement>(`[data-f="${line}.allergen"]`).forEach((x) => { x.checked = false; });
-    if (key.endsWith('.allergen')) $(`${line}-a-none`)!.checked = false;
+    if (reshapes(key)) { render(); $(el.id)?.focus({ preventScroll: true }); return; }
     $('said')!.innerHTML = readBackText(page); $('docket')!.innerHTML = docket(page);
   }
 });
+listenToSteps(() => (s) => new Fmt({ lang: st.lang, run: { place: { key: 'GB', timeZone: 'UTC' } } }).digits(s));
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const form = (e.target as Element).id; if (st.busy) return;
   if (form === 'own') return void own();
