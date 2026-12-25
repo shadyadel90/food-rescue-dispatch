@@ -1,13 +1,12 @@
-import type { Lang, Status } from '@frd/domain';
-import type { FoodKind } from './kinds.ts';
+import type { FoodKind, Lang, Status } from '@frd/domain';
 
 /** Words for the website and the dashboard. The walkthrough's words are in strings.ts. */
 export interface SiteStrings {
   hero: string; heroText: string; start: string; openDesk: string; codeWord: string;
   slip: { from: string; to: string; food: string; checked: string };
   how: string; steps: { title: string; text: string }[];
-  kinds: string; kindsText: string; kind: Record<FoodKind, string>; ready: string; waiting: string;
-  kindAsk: string; noRules: (kind: string) => string; noRulesText: string; examples: string;
+  kinds: string; kindsText: string; kind: Record<FoodKind, string>; clears: (a: string, b: string) => string; reviewed: string;
+  kindAsk: string; examples: string;
   askNo: (a: string, b: string) => string; next: string; previous: string; all: string; backstage: string; costs: string;
   proof: string; proofText: string; figures: { unsafe: string; invented: string; read: string }; of: (a: string, b: string) => string; allResults: string; real: string;
   desk: { title: (n: string, count: number) => string; groups: Record<'needs' | 'moving' | 'closed', string>; all: string; city: string; empty: string; cols: { no: string; offer: string; route: string; state: string }; status: Record<Status, string>; choose: string; back: string; open: string; waitingFor: string; moving: string; movingEmpty: string; now: string; numbers: string; place: string; offers: string; cost: string; perOffer: string; total: string; tests: string; testsMet: (a: string, b: string) => string; add: string; locked: string };
@@ -21,8 +20,8 @@ const en: SiteStrings = {
     { title: 'Fixed rules check it', text: 'Allow, hold or block. Nobody can override them.' },
     { title: 'A volunteer carries it', text: 'Your code proves the handover.' },
   ],
-  kinds: 'What food?', kindsText: 'Each kind needs its own safety rules, from an official source and checked by an expert. Until it has them, it cannot be cleared here.', kind: { baked: 'Bread and baked goods', cooked: 'Cooked food', produce: 'Fruit and vegetables', dairy: 'Milk and dairy', meat: 'Meat and fish', packed: 'Tins and packets' }, ready: 'Demo rules', waiting: 'No rules yet',
-  kindAsk: 'What’s left today?', noRules: (k) => `${k}: not yet`, noRulesText: 'There are no checked safety rules for this kind, so nothing can be sent. Please do not enter it as another kind.', examples: 'Try another example',
+  kinds: 'What food?', kindsText: 'Offer any of them. A food clears by itself only where a cited official rule covers it. The rest waits until a dispatcher has reviewed it.', kind: { dry_bakery: 'Bread and baked goods', prepared: 'Cooked and ready food', produce: 'Fruit and vegetables', dairy_eggs: 'Dairy and eggs', meat_fish: 'Meat and fish', packaged: 'Tins and packets', drinks: 'Drinks', frozen: 'Frozen food', other: 'Something else' }, clears: (a, b) => `A rule can clear it in ${a} of ${b} packs`, reviewed: 'A person always reviews it',
+  kindAsk: 'What’s left today?', examples: 'Try another example',
   askNo: (a, b) => `Question ${a} of ${b}`, next: 'Next', previous: 'Back', all: 'See every detail', backstage: 'How it was decided', costs: 'Numbers',
   proof: 'What the tests show, including what failed', proofText: 'From 48 typed cases read by an offline keyword reader. No AI model was called, so these say nothing about a model’s accuracy.', figures: { unsafe: 'unsafe offers reached Allow, even with a careless person confirming', invented: 'held-out cases where the reader invented a fact. The target is zero', read: 'details read correctly on held-out cases. The target is 85%, so this one still failed' }, of: (a, b) => `${a} of ${b}`, allResults: 'See every result', real: 'What is real here, and what is staged',
   desk: {
@@ -40,8 +39,8 @@ const ar: SiteStrings = {
     { title: 'قواعد ثابتة تفحصه', text: 'مسموح أو معلّق أو ممنوع، ولا أحد يتجاوزها.' },
     { title: 'متطوع يوصله', text: 'رمزك يثبت التسليم.' },
   ],
-  kinds: 'أي طعام؟', kindsText: 'كل نوع يحتاج إلى قواعد سلامة خاصة به، من مصدر رسمي وبمراجعة مختص. وحتى تتوفر، لا يمكن السماح به هنا.', kind: { baked: 'خبز ومخبوزات', cooked: 'طعام مطبوخ', produce: 'فاكهة وخضار', dairy: 'ألبان', meat: 'لحوم وأسماك', packed: 'معلبات وأطعمة معبأة' }, ready: 'قواعد تجريبية', waiting: 'لا قواعد بعد',
-  kindAsk: 'ماذا بقي اليوم؟', noRules: (k) => `${k}: ليس بعد`, noRulesText: 'لا توجد قواعد سلامة مراجعة لهذا النوع، فلا يمكن إرسال شيء. من فضلك لا تسجله كنوع آخر.', examples: 'جرّب مثالًا آخر',
+  kinds: 'أي طعام؟', kindsText: 'يمكنك عرض أي نوع منها. لا يُسمح بالطعام تلقائيًا إلا إذا غطّته قاعدة رسمية نذكر مصدرها، والباقي ينتظر مراجعة المنسّق.', kind: { dry_bakery: 'خبز ومخبوزات', prepared: 'طعام مطبوخ وجاهز', produce: 'فاكهة وخضار', dairy_eggs: 'ألبان وبيض', meat_fish: 'لحوم وأسماك', packaged: 'معلبات وأغذية معبأة', drinks: 'مشروبات', frozen: 'أغذية مجمدة', other: 'صنف آخر' }, clears: (a, b) => `قد تسمح به القواعد في ${a} من ${b} حزم`, reviewed: 'يراجعه شخص دائمًا',
+  kindAsk: 'ماذا بقي اليوم؟', examples: 'جرّب مثالًا آخر',
   askNo: (a, b) => `السؤال ${a} من ${b}`, next: 'التالي', previous: 'السابق', all: 'اعرض كل التفاصيل', backstage: 'كيف صدر القرار', costs: 'الأرقام',
   proof: 'ماذا أظهرت الاختبارات، ومنها ما فشل', proofText: 'من ٤٨ حالة مكتوبة قرأها قارئ كلمات دون اتصال. لم يُستدعَ أي نموذج ذكاء اصطناعي، فلا تدل الأرقام على دقة نموذج.', figures: { unsafe: 'عرضًا غير آمن وصل إلى «مسموح»، حتى مع شخص يؤكد دون انتباه', invented: 'حالة محجوبة اخترع فيها القارئ معلومة. الهدف صفر', read: 'معلومة قُرئت صحيحة في الحالات المحجوبة. الهدف ٨٥٪، فهذا المقياس لم يتحقق بعد' }, of: (a, b) => `${a} من ${b}`, allResults: 'اعرض كل النتائج', real: 'ما هو حقيقي هنا وما هو تجريبي',
   desk: {

@@ -8,7 +8,7 @@
 
 ![Three phone screens: the kitchen answers one question, the dispatcher sees that every check passed, and a volunteer gets one trip](docs/showcase/hero.webp)
 
-*The new iPhone design. It is not in the code yet. Every name and amount is invented. Cooked food is a design idea: today the rules cover dry baked goods only.*
+*The new iPhone design. It is not in the code yet. Every name and amount is invented. Every kind of food can be offered. It clears by itself only where a cited official rule covers it, and otherwise waits for a person.*
 
 [Watch the design in 24 seconds](docs/showcase/tour.mp4), with quiet music.
 

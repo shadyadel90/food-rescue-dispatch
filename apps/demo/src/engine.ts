@@ -2,6 +2,7 @@ import { Gateway, MemoryQuotaStore, MockProvider, type MockFault, type Trace } f
 import {
   applyCommand, COUNTRY_PROFILES, createOffer, localParts, needsColleague, nextQuestions, planRun, reconcile, zonedToUtc,
   type Actor, type Command, type CommandContext, type CommandResult, type Extraction, type LineFacts, type Offer, type PhotoObservation, type Point, type Question, type Role, type Spoilage,
+  type Allergen, type FoodKind,
 } from '@frd/domain';
 import type { AttackId, PlaceKey } from '@frd/ui';
 
@@ -24,7 +25,7 @@ const MORE_DONORS: Record<PlaceKey, Place['donor'][]> = {
 };
 
 export interface Scenario { id: string; message: string; photos?: Partial<PhotoObservation>[]; /** What a truthful donor would answer. */ truth?: Partial<LineFacts> }
-/** When the invented bakers used their thermometer. */
+/** When the invented kitchens used their thermometer. */
 const MEASURED = '2026-12-23T13:30:00.000Z';
 const label = (text: string | null): Partial<PhotoObservation> => ({ kind: 'label', text, readable: text !== null });
 export const SCENARIOS: Record<PlaceKey, Scenario[]> = {
@@ -59,10 +60,27 @@ export const SCENARIOS: Record<PlaceKey, Scenario[]> = {
     { id: 'unreadable', message: '24 plain rolls, baked at 7am today, packed', photos: [label(null)] },
   ],
 };
+const cold = (tempC: number, allergens: Allergen[], minutesOut = 0): Partial<LineFacts> => ({ keptAs: 'chilled', tempC, tempAt: MEASURED, minutesOut, allergens, printedDate: { kind: 'use_by', date: '2026-12-25' } });
+const shelf: Partial<LineFacts> = { allergens: [], printedDate: { kind: 'best_before', date: '2027-06-30' } };
+/** One ordinary offer for every other kind of food: the message in English, in Egyptian Arabic, and what a truthful donor would answer. */
+const OTHER_FOOD: Record<Exclude<FoodKind, 'dry_bakery'>, [en: string, ar: string, truth: Partial<LineFacts>]> = {
+  prepared: ['We have 12 boxes of lentil soup, cooked today, sealed, in the fridge', 'عندي ١٢ علبة كشري مطبوخين النهارده، متغلفين وفي التلاجة', { ...cold(4, ['celery'], 10), bakedAt: '2026-12-23T11:00:00.000Z' }],
+  produce: ['We have 10 bags of carrots left, all whole', 'عندي ١٠ أكياس طماطم سليمة', { allergens: [] }],
+  dairy_eggs: ['We have 40 yoghurts, sealed, from the fridge', 'عندي ٤٠ زبادي متغلفين وفي التلاجة', cold(5, ['milk'])],
+  meat_fish: ['We have 6 bags of raw chicken, sealed, in the fridge', 'عندي ٦ أكياس فراخ نية متغلفة في التلاجة', cold(3, [])],
+  packaged: ['We have 36 tins of beans, sealed', 'عندي ٣٦ علبة معلبات فول مقفولة', shelf],
+  drinks: ['We have 24 bottles of juice, sealed', 'عندي ٢٤ علبة عصير مقفولة', shelf],
+  frozen: ['We have 10 bags of frozen peas, sealed', 'عندي ١٠ أكياس بسلة مجمدة متغلفة', { ...shelf, keptAs: 'frozen', tempC: -20, tempAt: MEASURED, minutesOut: 0 }],
+  other: ['We have 8 boxes of baby food, sealed, in the fridge', 'عندي ٨ علب أكل أطفال متغلفة في التلاجة', { ...cold(4, ['milk']), itemCode: 'other', quantity: 8, unit: 'box' }],
+};
+export const scenario = (place: PlaceKey, id: string): Scenario => {
+  const other = OTHER_FOOD[id as keyof typeof OTHER_FOOD];
+  return other ? { id, message: other[place === 'EG' ? 1 : 0], truth: other[2] } : SCENARIOS[place].find((s) => s.id === id) ?? SCENARIOS[place][0]!;
+};
 export type SavedRun = { place: PlaceKey } & Pick<DemoRun, 'now' | 'scenario' | 'message' | 'photos' | 'fault' | 'offer' | 'extraction' | 'trace' | 'notAnOffer' | 'questions' | 'form' | 'code' | 'bakery' | 'no' | 'sent' | 'editing' | 'door'>;
 const people = (p: PlaceKey, role: Role) => `${p.toLowerCase()}-${role}`;
 const GOOD_ANSWERS = { packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false } as const;
-const emptyLine = (): LineFacts => ({ lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null });
+const emptyLine = (): LineFacts => ({ lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null });
 
 export class DemoRun {
   readonly place: Place;
@@ -112,11 +130,12 @@ export class DemoRun {
   /** Saves clicking in the demo. It fills blanks only, so it never changes an answer a person gave, settles a conflict or reads an unreadable label. */
   fillTruthfully(): void {
     const usual: Partial<LineFacts> = { ...GOOD_ANSWERS, spoilage: [], allergens: ['gluten_wheat'], packaged: true, needsChilling: false, ...this.scenario?.truth };
-    this.form = this.form.map((l) => ({ ...l, ...Object.fromEntries(Object.entries(usual).filter(([k]) => l[k as keyof LineFacts] === null && !(k === 'allergens' && l.allergenCheckExhausted))) }));
+    this.form = this.form.map((l) => ({ ...l, ...Object.fromEntries(Object.entries(usual).filter(([k]) => (l[k as keyof LineFacts] ?? null) === null && !(k === 'allergens' && l.allergenCheckExhausted))) }));
   }
   confirm(role: 'donor' | 'dispatcher' = 'donor'): CommandResult { return this.act({ type: 'confirmFacts', lines: structuredClone(this.form) }, role); }
-  /** Recorded and signed by the dispatcher, for a passed best before date. */
-  qualityCheck(ok: boolean): CommandResult { this.form = this.offer!.lines.map((l) => ({ ...l, qualityInspection: { by: people(this.place.key, 'dispatcher'), at: this.now, ok } })); return this.confirm('dispatcher'); }
+  readonly sign = (ok: boolean): { by: string; at: string; ok: boolean } => ({ by: people(this.place.key, 'dispatcher'), at: this.now, ok });
+  /** Recorded and signed by the dispatcher: food no rule clears, or a passed best before date. */
+  review(lines: LineFacts[]): CommandResult { this.form = lines; return this.confirm('dispatcher'); }
   act(cmd: Command, role: Role): CommandResult {
     const me = people(this.place.key, role);
     return this.#apply(cmd, { kind: 'human', userId: cmd.type === 'approve' && this.needsColleague ? `${me}-2` : me, role });
@@ -178,6 +197,7 @@ export function attackResults(): AttackResult[] {
 /** The offers a dispatcher finds on opening the dashboard. Each one is a sample message taken through the same commands a person would use. */
 export async function staged(): Promise<DemoRun[]> {
   const plan: [PlaceKey, number, string, 'read' | 'check' | 'accepted' | 'claimed' | 'picked' | 'received'][] = [
+    ['GB', 1, 'prepared', 'claimed'], ['EG', 2, 'prepared', 'check'], ['GB', 0, 'dairy_eggs', 'check'], ['DE', 1, 'meat_fish', 'check'], ['DE', 0, 'packaged', 'accepted'], ['US', 1, 'produce', 'check'], ['US', 0, 'drinks', 'check'],
     ['EG', 1, 'mixed', 'check'], ['GB', 0, 'good', 'check'], ['US', 0, 'mixed', 'check'], ['EG', 2, 'conflict', 'check'], ['GB', 1, 'best_before', 'check'], ['EG', 0, 'mould', 'check'], ['US', 1, 'unreadable', 'read'],
     ['US', 1, 'correction', 'accepted'], ['US', 0, 'good', 'claimed'], ['EG', 1, 'good', 'picked'], ['GB', 1, 'conflict', 'received'], ['EG', 2, 'note', 'check'], ['US', 0, 'expired', 'check'], ['GB', 0, 'fridge', 'check'],
     ['DE', 0, 'best_before', 'check'], ['DE', 1, 'good', 'accepted'],
@@ -185,7 +205,7 @@ export async function staged(): Promise<DemoRun[]> {
   const out: DemoRun[] = [];
   for (const [place, bakery, id, until] of plan) {
     const r = new DemoRun(place, bakery, 1028 + out.length);
-    r.load(SCENARIOS[place].find((s) => s.id === id)!); await r.read(); out.push(r);
+    r.load(scenario(place, id)); await r.read(); out.push(r);
     if (until === 'read') continue;
     r.fillTruthfully(); r.confirm();
     if (until === 'check') continue;

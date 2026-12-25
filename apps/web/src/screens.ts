@@ -1,5 +1,5 @@
 import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
-import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, resolver, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, resolver, reviewBox, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Me } from './api.ts';
 import { WORDS, type Words } from './words.ts';
@@ -10,7 +10,7 @@ export interface State {
   id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean; ownPassword: boolean;
   door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
 }
-export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null };
+export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
 
 /** The colours of a result belong to offers where the result is the news. Later, the news is where the food is. */
@@ -100,10 +100,10 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
 
   if (DRAFT.includes(o.status)) return role === 'dispatcher' ? wait(w.waits.donor, `${actions(button('edit', w.state, 'quiet', 'clipboard'))}<p class="note">${w.stateHint}</p>${withdraw}`) : wait(w.waits.donor);
   if (o.status === 'ON_HOLD' || o.status === 'IN_REVIEW') {
-    const open = o.warnings.filter((x) => x.resolvedBy === null), check = o.ruleReport!.results.some((r) => r.reason === 'date_quality_check');
+    const open = o.warnings.filter((x) => x.resolvedBy === null);
     if (role === 'admin') return ruling(o, f);
     if (role === 'donor') return `${ruling(o, f)}${o.status === 'IN_REVIEW' ? `<p>${w.waits.dispatcher}</p>` : ''}${actions(button('edit', s.changeFacts, o.status === 'ON_HOLD' ? 'main' : 'quiet', 'clipboard'))}${withdraw}`;
-    if (o.status === 'ON_HOLD') return `${ruling(o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${check ? `<div><p>${s.quality}</p>${button('quality', s.qualityOk, 'quiet', undefined, 'yes')}${button('quality', s.qualityBad, 'quiet', undefined, 'no')}</div>` : ''}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
+    if (o.status === 'ON_HOLD') return `${ruling(o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${reviewBox(o, f)}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
     const p = placeOf(st, o);
     return `${ruling(o, f)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st, o)]])}
       ${needsColleague(o, me) ? `<p class="hold">${w.colleague}</p>` : `<p>${s.approveHint}</p>${actions(button('approve', s.approve, 'main', 'check'), button('edit', s.changeFacts))}`}${withdraw}`;

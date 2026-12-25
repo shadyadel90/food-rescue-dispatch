@@ -26,7 +26,13 @@ One calm ground, white cards, one green button. No shadow, no gradient, no borde
 - The bar has three places: words at the top of a computer, icons under the thumb on a phone.
 - Light and dark via `light-dark()`, `data-theme` and `prefers-color-scheme`.
 
-The drawings also show cooked food, fruit and milk. There are no checked rules for them, so the page stops at those kinds and nothing can be sent.
+## Kinds of food
+
+The page offers nine kinds. `factsNeeded` in `packages/domain` says what each one has to be asked, and the form asks that and nothing else: soup gets its temperature, when that was read, the minutes out of the fridge and its date label, and carrots get none of these.
+
+- The donor types the temperature. The screen never proposes one.
+- Food that no official rule clears stops at "Paused until we’re sure". A dispatcher answers with one of two buttons, and a colleague approves.
+- The words promise nothing about safety. They say which rule was met, or that a person has to look.
 
 ## RTL and `<bdi>`
 

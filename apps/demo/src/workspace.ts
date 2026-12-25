@@ -1,5 +1,5 @@
-import { allowedLineIds, describeWarning, formatDistance, MAX_CODE_ATTEMPTS, packForCountry, type PhotoObservation } from '@frd/domain';
-import { FOOD_KINDS, hasRules, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
+import { allowedLineIds, describeWarning, formatDistance, FOOD_KINDS, MAX_CODE_ATTEMPTS, type PhotoObservation } from '@frd/domain';
+import { reviewBox, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
 import { SCENARIOS } from './engine.ts';
 import type { Ui } from './ui.ts';
 
@@ -49,15 +49,14 @@ function compose(ui: Ui, f: Fmt): string {
   if (run.notAnOffer) return `${title(s.notOffer)}<p>${s.notOfferHint}</p>${actions(button('again', s.another, 'main', 'restart'))}`;
   const kinds = `${title(h.kindAsk)}
     <div class="samples kinds" role="radiogroup" aria-labelledby="work-h">${FOOD_KINDS.map((k) => `<label><input type="radio" name="kind" id="kind-${k}" value="${k}" ${k === ui.kind ? 'checked' : ''}><span>${h.kind[k]}</span></label>`).join('')}</div>`;
-  if (!hasRules(ui.kind, packForCountry(run.place.key))) return `${kinds}<div class="gap" role="status"><h3>${icon('circlePause')}${h.noRules(h.kind[ui.kind])}</h3><p>${h.noRulesText}</p></div>`;
   return `${kinds}
     <label class="field" for="message">${s.messageLabel}</label><textarea id="message" rows="4" dir="auto" maxlength="600">${esc(run.message)}</textarea>
     ${ui.busy ? `<div class="ghosts" aria-hidden="true"><i></i><i></i></div>` : ''}
     ${actions(`<button type="button" class="main" data-act="read" ${ui.busy ? 'disabled' : ''}>${ui.busy ? s.reading : s.read}</button>`)}
-    <details class="fold" id="more"><summary>${h.examples}${icon('chevron')}</summary>
+    ${ui.kind !== 'dry_bakery' ? '' : `<details class="fold" id="more"><summary>${h.examples}${icon('chevron')}</summary>
     <div class="samples" role="radiogroup" aria-label="${s.samplesTitle}">${SCENARIOS[run.place.key].map((x) => `<label><input type="radio" name="sample" id="sample-${x.id}" value="${x.id}" ${x.id === ui.sample ? 'checked' : ''}><span>${s.samples[x.id]}</span></label>`).join('')}</div>
     <div class="photos">${run.photos.length === 0 ? `<p class="note empty">${s.noPhotos}</p>` : run.photos.map((p) => photo(p, f)).join('')}</div>
-    <div class="fault"><label class="field" for="fault">${s.fault}</label><select id="fault">${options(Object.entries(s.faults), run.fault ?? 'none')}</select><p class="note">${s.faultHint}</p></div></details>`;
+    <div class="fault"><label class="field" for="fault">${s.fault}</label><select id="fault">${options(Object.entries(s.faults), run.fault ?? 'none')}</select><p class="note">${s.faultHint}</p></div></details>`}`;
 }
 /** Drawn, not photographed. The reader never sees a picture here, only the typed note behind it. */
 function photo(p: PhotoObservation, f: Fmt): string {
@@ -81,12 +80,11 @@ function readBack(ui: Ui, f: Fmt): string {
 function check(ui: Ui, f: Fmt): string {
   const { s } = f, o = ui.run.offer!, r = o.ruleReport!, open = o.warnings.filter((w) => w.resolvedBy === null);
   const nameOf = (id: string | null) => (id && o.lines.length > 1 ? `${f.sep}${f.item(o.lines.find((l) => l.lineId === id)!)}` : '');
-  const quality = r.results.some((x) => x.reason === 'date_quality_check');
-  const acts = o.status === 'IN_REVIEW' ? [button('send', s.toDispatcher, 'main', 'headset'), button('edit', s.changeFacts)] : o.status === 'BLOCKED' ? [button('again', s.again, 'main', 'restart'), button('view', s.rules.attacksTitle, 'quiet', undefined, 'rules')] : [button('edit', s.changeFacts, 'main', 'clipboard')];
+  const acts = o.status === 'IN_REVIEW' ? [button('send', s.toDispatcher, 'main', 'headset'), button('edit', s.changeFacts)] : o.status === 'BLOCKED' ? [button('again', s.again, 'main', 'restart'), button('view', s.rules.attacksTitle, 'quiet', undefined, 'rules')] : [button('edit', s.changeFacts, reviewBox(o, f) ? 'quiet' : 'main', 'clipboard')];
   return `<div class="ruling ${r.decision.toLowerCase()}">${r.decision === 'ALLOW' ? crate() : icon(DECISION_ICON[r.decision])}${title(s.decided[r.decision])}<p>${s.explain[r.decision]}</p></div>
     ${o.lines.length > 1 ? `<ul class="split">${r.lines.map((l) => `<li>${verdict(l.decision, f)} ${esc(f.item(o.lines.find((x) => x.lineId === l.lineId)!))}${f.sep}${s.lineOut[l.decision]}</li>`).join('')}</ul>` : ''}
     ${ruleRows(r.results, f, nameOf, false)}
-    ${o.status === 'ON_HOLD' ? `<div class="settle"><h3>${s.whatNext}</h3>${open.map((w) => resolver(w, f)).join('')}${quality ? `<div><p>${s.quality}</p>${button('quality', s.qualityOk, 'quiet', undefined, 'yes')}${button('quality', s.qualityBad, 'quiet', undefined, 'no')}</div>` : ''}${actions(...acts)}</div>` : actions(...acts)}
+    ${o.status === 'ON_HOLD' ? `<div class="settle"><h3>${s.whatNext}</h3>${open.map((w) => resolver(w, f)).join('')}${reviewBox(o, f)}${actions(...acts)}</div>` : actions(...acts)}
     <p class="note">${packCite(f, r.packId, r.packVersion)}</p>`;
 }
 const travelling = (ui: Ui, f: Fmt) => { const o = ui.run.offer!, ids = o.charity ? Object.keys(o.charity.quantities) : allowedLineIds(o); return o.lines.filter((l) => ids.includes(l.lineId)).map((l) => ({ l, max: o.charity?.quantities[l.lineId] ?? l.quantity!, text: `${f.item(l)}${f.sep}${f.amount({ ...l, quantity: o.charity?.quantities[l.lineId] ?? l.quantity })}` })); };

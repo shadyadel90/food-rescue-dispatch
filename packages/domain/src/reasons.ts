@@ -14,7 +14,7 @@ export interface Catalog {
 const look = (m: Record<string, string>, k: string | number | undefined) => m[String(k)] ?? String(k ?? '');
 
 const en: Catalog = {
-  rule: { R1: 'Cleared by an official rule or a review', R2: 'Kept at a safe temperature', R3: 'Printed date', R4: 'Age at drop-off', R5: 'Facts complete and agreed', R6: 'No sign of spoilage', R7: 'Allergens known', R8: 'Never served, not home made', R9: 'Packaging and supervision', R10: 'Fits the pickup and receiving times', J1: 'Receiver is a nonprofit' },
+  rule: { R1: 'Cleared by an official rule or a review', R2: 'Temperature and time out', R3: 'Printed date', R4: 'Age at drop-off', R5: 'Facts complete and agreed', R6: 'No sign of spoilage', R7: 'Allergens known', R8: 'Never served, not home made', R9: 'Packaging and supervision', R10: 'Fits the pickup and receiving times', J1: 'Receiver is a nonprofit' },
   reason: {
     ok: () => 'Passed',
     item_not_allowed: (p, c) => `${look(c.item, p['item'])} is not on the dry baked goods list`,
@@ -78,7 +78,7 @@ const en: Catalog = {
   field: { itemCode: 'Item', quantity: 'Quantity', unit: 'Unit', fillings: 'Filling', needsChilling: 'Whether it needs a fridge', bakedAt: 'Time it was made', keptAs: 'How it is kept', tempC: 'Temperature of the food', tempAt: 'Time of the temperature reading', minutesOut: 'Minutes out of the fridge or off the heat', review: 'Dispatcher’s review', packaged: 'Whether it is wrapped', packagingDamaged: 'State of the packaging', leftUnattended: 'Whether it was supervised', servedBefore: 'Whether it was served', homeMade: 'Where it was made', spoilage: 'Spoilage check', allergens: 'Allergens', labelPhoto: 'A clear photo of the date label' },
 };
 const ar: Catalog = {
-  rule: { R1: 'تسمح به قاعدة رسمية أو مراجعة', R2: 'محفوظ في درجة حرارة آمنة', R3: 'التاريخ المطبوع', R4: 'العمر وقت التسليم', R5: 'البيانات كاملة ومتفق عليها', R6: 'لا توجد علامات تلف', R7: 'مسببات الحساسية معروفة', R8: 'لم يُقدَّم من قبل وليس منزليًا', R9: 'التغليف والإشراف', R10: 'يناسب مواعيد الاستلام والتسليم', J1: 'الجهة المستلمة غير ربحية' },
+  rule: { R1: 'تسمح به قاعدة رسمية أو مراجعة', R2: 'الحرارة والوقت خارج الحفظ', R3: 'التاريخ المطبوع', R4: 'العمر وقت التسليم', R5: 'البيانات كاملة ومتفق عليها', R6: 'لا توجد علامات تلف', R7: 'مسببات الحساسية معروفة', R8: 'لم يُقدَّم من قبل وليس منزليًا', R9: 'التغليف والإشراف', R10: 'يناسب مواعيد الاستلام والتسليم', J1: 'الجهة المستلمة غير ربحية' },
   reason: {
     ok: () => 'اجتاز الفحص',
     item_not_allowed: (p, c) => `«${look(c.item, p['item'])}» خارج قائمة المخبوزات الجافة`,

@@ -60,7 +60,7 @@ button.main:hover { background: color-mix(in srgb, var(--action-bg) 90%, #000); 
 button.main .icon { display: none; }
 button.quiet { min-height: var(--touch); background: none; color: var(--soft); font-weight: 400; padding-inline: 12px; }
 button.quiet:hover { color: var(--ink); }
-select, textarea, input.num, input.code { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0; border-radius: var(--radius-md); background: var(--paper); }
+select, textarea, input.num, input.code, input[type='date'] { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0; border-radius: var(--radius-md); background: var(--paper); }
 select { appearance: none; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23807f78' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 20px; padding-inline-end: 40px; text-overflow: ellipsis; }
 [dir='rtl'] select { background-position: left 14px center; }
 input.num, input.code { font-variant-numeric: tabular-nums; }
@@ -479,3 +479,7 @@ tbody th { font-weight: 500; }
 /* Android asks for a little more room under a finger, and marks the open place. */
 :root[data-system='android'] { --tall: 56px; --touch: 48px; }
 @media (max-width: 860px) { [data-system='android'] #top nav a[aria-current] .icon { box-sizing: content-box; padding: 4px 20px; border-radius: var(--radius-md); background: var(--sink); } }
+.kept div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } #ask .kept div { gap: 12px; }
+.pair input[type='date'] { min-width: 0; padding-inline: 12px; font-size: var(--size-s); appearance: none; }
+.measure .unit { display: flex; align-items: center; gap: 8px; } .measure .unit input { min-width: 0; flex: 1; }
+.facts .note { margin-block-start: 8px; }

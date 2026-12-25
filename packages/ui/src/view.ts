@@ -1,4 +1,4 @@
-import { CATALOG, COUNTRY_PROFILES, formatDate, formatNumber, localParts, addDays, type Lang, type Extraction, type LineFacts, type Offer, type Question, type RuleReport, type Unit } from '@frd/domain';
+import { KIND_OF, CATALOG, COUNTRY_PROFILES, formatDate, formatNumber, localParts, addDays, type Lang, type Extraction, type LineFacts, type Offer, type Question, type RuleReport, type Unit } from '@frd/domain';
 import bike from 'lucide-static/icons/bike.svg';
 import check from 'lucide-static/icons/check.svg';
 import chevron from 'lucide-static/icons/chevron-down.svg';
@@ -59,12 +59,13 @@ export class Fmt {
   get sep(): string { return this.lang === 'ar' ? '، ' : ', '; }
   digits(s: string): string { return this.lang === 'ar' ? s.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!) : s; }
   /** The filling is part of the name when there is one, so two lines of the same pastry can be told apart. */
-  item(l: LineFacts): string { return !l.itemCode ? this.s.notKnown : this.c.item[l.itemCode] + (l.fillings?.length && l.itemCode !== 'cream_cake' ? ` (${this.low(this.fillings(l))})` : ''); }
+  item(l: LineFacts): string { return !l.itemCode ? this.s.notKnown : this.c.item[l.itemCode] + (l.fillings?.length && (KIND_OF[l.itemCode] === 'dry_bakery' || l.itemCode === 'filled_pastry') ? ` (${this.low(this.fillings(l))})` : ''); }
   /** "1 tray" and "2 trays". Arabic uses its plural from three to ten. */
   unit(u: Unit, n: number | null): string { return n === 1 && this.lang === 'en' ? u : this.lang === 'ar' && n !== null && n >= 3 && n <= 10 ? FEW_AR[u] : this.c.unit[u]; }
   amount(l: Pick<LineFacts, 'quantity' | 'unit'>): string { return l.quantity === null ? this.s.noCount : `${this.n(l.quantity)}${l.unit === null ? '' : ` ${this.unit(l.unit, l.quantity)}`}`; }
   fillings(l: LineFacts): string { return l.fillings === null ? this.s.notKnown : l.fillings.length === 0 ? this.s.plain : this.list(l.fillings.map((f) => this.c.filling[f])); }
   allergens(l: LineFacts): string { return l.allergens === null ? this.s.notKnown : l.allergens.length === 0 ? this.s.no : this.list(l.allergens.map((a) => this.c.allergen[a])); }
+  kept(l: LineFacts): string { return !l.keptAs ? this.s.notKnown : this.c.keptAs[l.keptAs] + (typeof l.tempC === 'number' ? `${this.sep}${this.digits(String(l.tempC))}${this.s.celsius}` : ''); }
   printed(l: LineFacts): string { return !l.printedDate ? this.s.noLabel : l.printedDate.kind === 'unreadable' ? this.s.unreadable : `${this.s.rules.dates[l.printedDate.kind]} ${formatDate(l.printedDate.date!, this.lang)}`; }
 }
 

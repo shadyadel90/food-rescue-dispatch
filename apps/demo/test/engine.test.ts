@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DemoRun, PLACES, SCENARIOS, attackResults, staged, type PlaceKey } from '../src/engine.ts';
+import { DemoRun, PLACES, SCENARIOS, attackResults, scenario, staged, type PlaceKey } from '../src/engine.ts';
+import { FOOD_KINDS } from '@frd/domain';
 
 const start = async (place: PlaceKey, id: string) => { const r = new DemoRun(place); r.load(SCENARIOS[place].find((s) => s.id === id)!); await r.read(); return r; };
 const confirmed = async (place: PlaceKey, id: string) => { const r = await start(place, id); r.fillTruthfully(); r.confirm(); return r; };
@@ -26,7 +27,7 @@ test('the conflict sample is settled by counting, and mould by a dispatcher', as
   const m = await confirmed('EG', 'mould'); const w = m.offer!.warnings.find((x) => x.code === 'possible_mould')!;
   assert.ok(m.act({ type: 'resolveWarning', warningId: w.id, finding: 'confirmed' }, 'dispatcher').ok); assert.equal(m.offer!.status, 'BLOCKED');
 });
-test('a passed best before date needs a recorded quality check', async () => { const r = await confirmed('GB', 'best_before'); r.qualityCheck(true); assert.equal(r.offer!.status, 'IN_REVIEW'); const s = await confirmed('GB', 'best_before'); s.qualityCheck(false); assert.equal(s.offer!.status, 'BLOCKED'); });
+test('a passed best before date needs a recorded quality check', async () => { const r = await confirmed('GB', 'best_before'); r.review(r.offer!.lines.map((l) => ({ ...l, qualityInspection: r.sign(true) }))); assert.equal(r.offer!.status, 'IN_REVIEW'); const s = await confirmed('GB', 'best_before'); s.review(s.offer!.lines.map((l) => ({ ...l, qualityInspection: s.sign(false) }))); assert.equal(s.offer!.status, 'BLOCKED'); });
 test('waiting too long turns an allowed offer into a refused approval', async () => { const r = await confirmed('EG', 'good'); r.waitHours(6); const a = r.act({ type: 'approve' }, 'dispatcher'); assert.ok(!a.ok); assert.equal(r.offer!.status, 'BLOCKED'); });
 test('faults: repaired, stripped, or left to a person, and never a decision', async () => {
   for (const [fault, code] of [['broken_json', 'repair_answered'], ['smuggled_decision', 'repair_answered'], ['invented_allergens', 'unsupported_removed'], ['always_broken', 'no_answer'], ['timeout', 'no_answer']] as const) {
@@ -48,4 +49,16 @@ test('an override flag on a late approval changes nothing', () => { const o = at
 test('the food reaches the charity after the drive, once', async () => {
   const r = await confirmed('GB', 'good'); r.act({ type: 'approve' }, 'dispatcher'); r.act({ type: 'charityRespond', answer: 'accept_all' }, 'charity'); r.claim(); r.handover(r.code!, { l1: 30 }, [], false);
   const due = r.arrival; assert.ok(Date.parse(due) > Date.parse(r.now)); r.act({ type: 'receive', result: 'received' }, 'charity'); assert.equal(r.offer!.receipt!.at, due);
+});
+
+const OTHER = FOOD_KINDS.filter((k) => k !== 'dry_bakery');
+test('every other kind of food can be offered in every city, and one that no rule clears waits for a review', async () => {
+  for (const place of Object.keys(PLACES) as PlaceKey[]) for (const kind of OTHER) {
+    const r = new DemoRun(place); r.load(scenario(place, kind)); await r.read(); assert.ok(r.offer, `${place} ${kind}`); assert.equal(r.form.length, 1, `${place} ${kind}`); assert.equal(r.form[0]!.tempC ?? null, null, 'no reader fills in a temperature');
+    r.fillTruthfully(); r.confirm();
+    if (r.offer.status === 'IN_REVIEW') continue;
+    assert.equal(r.offer.status, 'ON_HOLD', `${place} ${kind}`); const open = r.offer.ruleReport!.results.filter((x) => x.outcome !== 'PASS'); assert.ok(open.every((x) => x.reason.startsWith('review_')), JSON.stringify(open));
+    const no = new DemoRun(place); no.load(scenario(place, kind)); await no.read(); no.fillTruthfully(); no.confirm(); no.review(no.offer!.lines.map((l) => ({ ...l, review: no.sign(false) }))); assert.equal(no.offer!.status, 'BLOCKED');
+    r.review(r.offer.lines.map((l) => ({ ...l, review: r.sign(true) }))); assert.equal(r.offer.status, 'IN_REVIEW'); assert.ok(r.needsColleague, 'whoever reviewed it does not approve it');
+  }
 });
