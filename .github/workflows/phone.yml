@@ -71,7 +71,7 @@ jobs:
           export TEST_RUNNER_STILLWARM_SERVER=http://localhost:8787
           only=(); for t in $TESTS; do only+=("-only-testing:StillwarmUITests/StillwarmUITests/$t"); done
           set -o pipefail
-          xcodebuild test -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination "id=$PHONE" -parallel-testing-enabled NO "${only[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*ios/|Test Case|Executed|\*\* |Offline check" || { tail -60 xcodebuild.log; exit 1; }
+          xcodebuild test -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination "id=$PHONE" -parallel-testing-enabled NO "${only[@]}" CODE_SIGN_IDENTITY=- 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*ios/|Test Case|Executed|\*\* |Offline check" || { tail -60 xcodebuild.log; exit 1; }
       - name: Keep the pictures
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
