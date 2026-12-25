@@ -1,8 +1,5 @@
 import type { Lang, Status } from '@frd/domain';
-
-/** What a donor can have. The rules, the reader and the database know baked goods only, so the page stops at the others. */
-export const FOOD_KINDS = ['baked', 'cooked', 'produce', 'dairy'] as const;
-export type FoodKind = (typeof FOOD_KINDS)[number];
+import type { FoodKind } from './kinds.ts';
 
 /** Words for the website and the dashboard. The walkthrough's words are in strings.ts. */
 export interface SiteStrings {
@@ -24,8 +21,8 @@ const en: SiteStrings = {
     { title: 'Fixed rules check it', text: 'Allow, hold or block. Nobody can override them.' },
     { title: 'A volunteer carries it', text: 'Your code proves the handover.' },
   ],
-  kinds: 'What food?', kindsText: 'Each kind needs its own safety rules, from an official source and checked by an expert. Until it has them, it cannot be cleared here.', kind: { baked: 'Bread and baked goods', cooked: 'Cooked food', produce: 'Fruit and vegetables', dairy: 'Dairy' }, ready: 'Demo rules', waiting: 'No rules yet',
-  kindAsk: 'What’s left today?', noRules: (k) => `${k}: not yet`, noRulesText: 'There are no checked safety rules for this kind, so nothing can be sent. Please do not enter it as baked goods.', examples: 'Try another example',
+  kinds: 'What food?', kindsText: 'Each kind needs its own safety rules, from an official source and checked by an expert. Until it has them, it cannot be cleared here.', kind: { baked: 'Bread and baked goods', cooked: 'Cooked food', produce: 'Fruit and vegetables', dairy: 'Milk and dairy', meat: 'Meat and fish', packed: 'Tins and packets' }, ready: 'Demo rules', waiting: 'No rules yet',
+  kindAsk: 'What’s left today?', noRules: (k) => `${k}: not yet`, noRulesText: 'There are no checked safety rules for this kind, so nothing can be sent. Please do not enter it as another kind.', examples: 'Try another example',
   askNo: (a, b) => `Question ${a} of ${b}`, next: 'Next', previous: 'Back', all: 'See every detail', backstage: 'How it was decided', costs: 'Numbers',
   proof: 'What the tests show, including what failed', proofText: 'From 48 typed cases read by an offline keyword reader. No AI model was called, so these say nothing about a model’s accuracy.', figures: { unsafe: 'unsafe offers reached Allow, even with a careless person confirming', invented: 'held-out cases where the reader invented a fact. The target is zero', read: 'details read correctly on held-out cases. The target is 85%, so this one still failed' }, of: (a, b) => `${a} of ${b}`, allResults: 'See every result', real: 'What is real here, and what is staged',
   desk: {
@@ -43,8 +40,8 @@ const ar: SiteStrings = {
     { title: 'قواعد ثابتة تفحصه', text: 'مسموح أو معلّق أو ممنوع، ولا أحد يتجاوزها.' },
     { title: 'متطوع يوصله', text: 'رمزك يثبت التسليم.' },
   ],
-  kinds: 'أي طعام؟', kindsText: 'كل نوع يحتاج إلى قواعد سلامة خاصة به، من مصدر رسمي وبمراجعة مختص. وحتى تتوفر، لا يمكن السماح به هنا.', kind: { baked: 'خبز ومخبوزات', cooked: 'طعام مطبوخ', produce: 'فاكهة وخضار', dairy: 'ألبان' }, ready: 'قواعد تجريبية', waiting: 'لا قواعد بعد',
-  kindAsk: 'ماذا بقي اليوم؟', noRules: (k) => `${k}: ليس بعد`, noRulesText: 'لا توجد قواعد سلامة مراجعة لهذا النوع، فلا يمكن إرسال شيء. من فضلك لا تسجله كمخبوزات.', examples: 'جرّب مثالًا آخر',
+  kinds: 'أي طعام؟', kindsText: 'كل نوع يحتاج إلى قواعد سلامة خاصة به، من مصدر رسمي وبمراجعة مختص. وحتى تتوفر، لا يمكن السماح به هنا.', kind: { baked: 'خبز ومخبوزات', cooked: 'طعام مطبوخ', produce: 'فاكهة وخضار', dairy: 'ألبان', meat: 'لحوم وأسماك', packed: 'معلبات وأطعمة معبأة' }, ready: 'قواعد تجريبية', waiting: 'لا قواعد بعد',
+  kindAsk: 'ماذا بقي اليوم؟', noRules: (k) => `${k}: ليس بعد`, noRulesText: 'لا توجد قواعد سلامة مراجعة لهذا النوع، فلا يمكن إرسال شيء. من فضلك لا تسجله كنوع آخر.', examples: 'جرّب مثالًا آخر',
   askNo: (a, b) => `السؤال ${a} من ${b}`, next: 'التالي', previous: 'السابق', all: 'اعرض كل التفاصيل', backstage: 'كيف صدر القرار', costs: 'الأرقام',
   proof: 'ماذا أظهرت الاختبارات، ومنها ما فشل', proofText: 'من ٤٨ حالة مكتوبة قرأها قارئ كلمات دون اتصال. لم يُستدعَ أي نموذج ذكاء اصطناعي، فلا تدل الأرقام على دقة نموذج.', figures: { unsafe: 'عرضًا غير آمن وصل إلى «مسموح»، حتى مع شخص يؤكد دون انتباه', invented: 'حالة محجوبة اخترع فيها القارئ معلومة. الهدف صفر', read: 'معلومة قُرئت صحيحة في الحالات المحجوبة. الهدف ٨٥٪، فهذا المقياس لم يتحقق بعد' }, of: (a, b) => `${a} من ${b}`, allResults: 'اعرض كل النتائج', real: 'ما هو حقيقي هنا وما هو تجريبي',
   desk: {

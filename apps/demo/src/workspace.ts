@@ -1,5 +1,5 @@
-import { allowedLineIds, describeWarning, formatDistance, MAX_CODE_ATTEMPTS, type PhotoObservation } from '@frd/domain';
-import { FOOD_KINDS, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, loaf, numberBox, options, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
+import { allowedLineIds, describeWarning, formatDistance, MAX_CODE_ATTEMPTS, packForCountry, type PhotoObservation } from '@frd/domain';
+import { FOOD_KINDS, hasRules, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
 import { SCENARIOS } from './engine.ts';
 import type { Ui } from './ui.ts';
 
@@ -49,7 +49,7 @@ function compose(ui: Ui, f: Fmt): string {
   if (run.notAnOffer) return `${title(s.notOffer)}<p>${s.notOfferHint}</p>${actions(button('again', s.another, 'main', 'restart'))}`;
   const kinds = `${title(h.kindAsk)}
     <div class="samples kinds" role="radiogroup" aria-labelledby="work-h">${FOOD_KINDS.map((k) => `<label><input type="radio" name="kind" id="kind-${k}" value="${k}" ${k === ui.kind ? 'checked' : ''}><span>${h.kind[k]}</span></label>`).join('')}</div>`;
-  if (ui.kind !== 'baked') return `${kinds}<div class="gap" role="status"><h3>${icon('circlePause')}${h.noRules(h.kind[ui.kind])}</h3><p>${h.noRulesText}</p></div>`;
+  if (!hasRules(ui.kind, packForCountry(run.place.key))) return `${kinds}<div class="gap" role="status"><h3>${icon('circlePause')}${h.noRules(h.kind[ui.kind])}</h3><p>${h.noRulesText}</p></div>`;
   return `${kinds}
     <label class="field" for="message">${s.messageLabel}</label><textarea id="message" rows="4" dir="auto" maxlength="600">${esc(run.message)}</textarea>
     ${ui.busy ? `<div class="ghosts" aria-hidden="true"><i></i><i></i></div>` : ''}
@@ -83,7 +83,7 @@ function check(ui: Ui, f: Fmt): string {
   const nameOf = (id: string | null) => (id && o.lines.length > 1 ? `${f.sep}${f.item(o.lines.find((l) => l.lineId === id)!)}` : '');
   const quality = r.results.some((x) => x.reason === 'date_quality_check');
   const acts = o.status === 'IN_REVIEW' ? [button('send', s.toDispatcher, 'main', 'headset'), button('edit', s.changeFacts)] : o.status === 'BLOCKED' ? [button('again', s.again, 'main', 'restart'), button('view', s.rules.attacksTitle, 'quiet', undefined, 'rules')] : [button('edit', s.changeFacts, 'main', 'clipboard')];
-  return `<div class="ruling ${r.decision.toLowerCase()}">${r.decision === 'ALLOW' ? loaf() : icon(DECISION_ICON[r.decision])}${title(s.decided[r.decision])}<p>${s.explain[r.decision]}</p></div>
+  return `<div class="ruling ${r.decision.toLowerCase()}">${r.decision === 'ALLOW' ? crate() : icon(DECISION_ICON[r.decision])}${title(s.decided[r.decision])}<p>${s.explain[r.decision]}</p></div>
     ${o.lines.length > 1 ? `<ul class="split">${r.lines.map((l) => `<li>${verdict(l.decision, f)} ${esc(f.item(o.lines.find((x) => x.lineId === l.lineId)!))}${f.sep}${s.lineOut[l.decision]}</li>`).join('')}</ul>` : ''}
     ${ruleRows(r.results, f, nameOf, false)}
     ${o.status === 'ON_HOLD' ? `<div class="settle"><h3>${s.whatNext}</h3>${open.map((w) => resolver(w, f)).join('')}${quality ? `<div><p>${s.quality}</p>${button('quality', s.qualityOk, 'quiet', undefined, 'yes')}${button('quality', s.qualityBad, 'quiet', undefined, 'no')}</div>` : ''}${actions(...acts)}</div>` : actions(...acts)}

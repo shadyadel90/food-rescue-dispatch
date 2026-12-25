@@ -1,5 +1,5 @@
 import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
-import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, loaf, numberBox, pin, readBackText, resolver, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, resolver, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Me } from './api.ts';
 import { WORDS, type Words } from './words.ts';
@@ -139,7 +139,7 @@ function facts(st: State, page: Page, f: Fmt, w: Words): string {
 }
 function ruling(o: Offer, f: Fmt): string {
   const r = o.ruleReport!, nameOf = (id: string | null) => { const l = o.lines.length > 1 ? o.lines.find((x) => x.lineId === id) : undefined; return l ? `${f.sep}${f.item(l)}` : ''; };
-  return `<div class="ruling ${r.decision.toLowerCase()}">${r.decision === 'ALLOW' ? loaf() : icon(DECISION_ICON[r.decision])}${title(f.s.decided[r.decision])}</div>
+  return `<div class="ruling ${r.decision.toLowerCase()}">${r.decision === 'ALLOW' ? crate() : icon(DECISION_ICON[r.decision])}${title(f.s.decided[r.decision])}</div>
     ${o.lines.length > 1 ? `<ul class="split">${r.lines.map((l) => `<li>${verdict(l.decision, f)} ${esc(f.item(o.lines.find((x) => x.lineId === l.lineId)!))}${f.sep}${f.s.lineOut[l.decision]}</li>`).join('')}</ul>` : ''}${ruleRows(r.results, f, nameOf, false)}`;
 }
 /** A table first. The bar only repeats, by length, what the numbers beside it say. */

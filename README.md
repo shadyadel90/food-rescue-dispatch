@@ -1,6 +1,6 @@
 # Stillwarm
 
-**Good food reaches a table, and a person signs off.** Stillwarm moves surplus bread from bakeries to charities. A baker writes one everyday message, in Arabic or English. Fixed rules check it, and people decide every step.
+**Good food reaches a table, and a person signs off.** Stillwarm moves good surplus food from kitchens to charities. Someone in the kitchen writes one everyday message, in Arabic or English. Fixed rules check it, and people decide every step.
 
 [Live demo](https://stillwarm-demo.lessons-brain.workers.dev/) · [How to run it](#run-it) · [What is not real yet](#what-is-not-real-yet)
 
@@ -12,11 +12,11 @@
 
 [Watch the design in 24 seconds](docs/showcase/tour.mp4), with quiet music.
 
-> This is a demo on staged data. No food moves, no message is sent, and the bakeries and charities are invented. The policy packs are configurable demo rules, not legal or food-safety advice.
+> This is a demo on staged data. No food moves, no message is sent, and the kitchens and charities are invented. The policy packs are configurable demo rules, not legal or food-safety advice.
 
 ## The problem
 
-A bakery has bread left at closing time and a charity could use it tonight. Someone has to know what it is, when it was baked, what is in it and who can carry it. In a chat, those facts get lost, and nobody can say later who approved what.
+A kitchen has food left at closing time and a charity could use it tonight. Someone has to know what it is, when it was made, what is in it and who can carry it. In a chat, those facts get lost, and nobody can say later who approved what.
 
 ## The idea
 
@@ -62,7 +62,7 @@ The motion explains the rule: nobody can approve before the answer is in.
 
 ```mermaid
 flowchart LR
-  M[Baker's message] --> G[Reader] -->|draft only| W
+  M[Kitchen's message] --> G[Reader] -->|draft only| W
   P[A person confirms the facts] --> W[Workflow]
   W <--> R[Rules and country pack]
   D[Dispatcher approves] --> W --> C[Charity accepts] --> V[Volunteer, with a code]
@@ -116,7 +116,7 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 | [packages/db](packages/db) | Postgres schema, row security and safety locks |
 | [packages/platform](packages/platform) | Sign-in, notifications, media and data regions |
 | [apps/api](apps/api) | HTTP API |
-| [apps/web](apps/web) | The web app for bakers, dispatchers, charities, volunteers and admins |
+| [apps/web](apps/web) | The web app for kitchens, dispatchers, charities, volunteers and admins |
 | [packages/ui](packages/ui) | What the app and the demo draw in the same way |
 | [apps/demo](apps/demo) | Website, walkthrough and dashboard on one page |
 | [evals](evals) | Cases, scoring and the last report |

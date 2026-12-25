@@ -52,7 +52,7 @@ export class Fmt {
   }
   /** Adds the day when it is not today, so a late clock is never mistaken for an early one. */
   at(iso: string, now: string): string { return localParts(iso, this.zone).date === localParts(now, this.zone).date ? this.time(iso) : this.dayTime(iso, now); }
-  /** What left the bakery, or what the charity took, or what was offered: the latest number a person gave. */
+  /** What left the donor, or what the charity took, or what was offered: the latest number a person gave. */
   moved(o: Offer, l: LineFacts): Pick<LineFacts, 'quantity' | 'unit'> { return { unit: l.unit, quantity: o.handover?.counts?.[l.lineId] ?? o.charity?.quantities[l.lineId] ?? l.quantity }; }
   list(xs: string[]): string { return new Intl.ListFormat(this.locale, { type: 'conjunction' }).format(xs); }
   /** The separator between short facts. */
@@ -94,8 +94,8 @@ export function listenToSteps(digits: () => (s: string) => string): void {
 }
 /** A code, one digit to a square. It still reads as one number. */
 export const pin = (code: string, f: Fmt): string => [...f.digits(code)].map((d) => `<i>${esc(d)}</i>`).join('');
-/** A loaf, drawn. It is what this page has rules for. */
-export const loaf = (): string => '<svg class="loaf" viewBox="0 0 120 84" aria-hidden="true"><path class="air" d="M44 24c-4-6 4-9 0-16M60 22c-4-6 4-9 0-16M76 24c-4-6 4-9 0-16"/><path class="crust" d="M12 62c0-20 20-32 48-32s48 12 48 32c0 9-7 14-16 14H28c-9 0-16-5-16-14Z"/><path class="cut" d="M38 42c5 4 8 9 9 15M57 39c5 4 8 9 9 15M76 41c5 4 8 9 9 15"/></svg>';
+/** A crate of mixed food, drawn: a loaf, a carton, an apple and a carrot. */
+export const crate = (): string => '<svg class="crate" viewBox="0 0 132 100" aria-hidden="true"><path class="leaf" d="M106 26c-1-9 3-14 9-17M108 27c4-6 10-7 15-5M103 27c-4-6-8-8-13-7"/><path class="root" d="m98 30 14-4 6 34H92Z"/><path class="carton" d="M52 20h22l5 12v30H47V32Z"/><path class="fold" d="M47 32h32M58 20v-6h10v6"/><path class="crust" d="M12 52c0-14 9-22 19-22s19 8 19 22v12H12Z"/><path class="cut" d="M24 38l4 9M34 37l4 9"/><path class="apple" d="M87 40c-9-5-17 1-17 12 0 8 5 14 10 14h14c5 0 10-6 10-14 0-11-8-17-17-12Z"/><path class="stem" d="M87 40c0-5 1-8 4-10"/><path class="box" d="M6 58h120l-6 36H12Z"/><path class="slat" d="M9 74h114M44 58v36M88 58v36"/></svg>';
 /** Reads Arabic or Western digits. Anything else is not a number. */
 export const western = (t: string): string => t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
 export const options = (xs: readonly (readonly [string, string])[], selected: string): string => xs.map(([v, t]) => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(t)}</option>`).join('');

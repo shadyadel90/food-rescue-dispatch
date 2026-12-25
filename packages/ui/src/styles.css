@@ -199,8 +199,9 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .ruling h2 { color: var(--ink); } .ruling p { color: var(--soft); font-size: var(--size-s); }
 .ruling > .icon { box-sizing: border-box; width: 64px; height: 64px; padding: 20px; margin-block-end: 24px; border-radius: var(--radius-md); background: var(--sink); }
 .ruling:is(.hold, .block) > .icon { background: var(--hold-fill); }
-.loaf { width: 148px; height: auto; margin-block-end: 16px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.loaf .air { stroke: var(--edge); stroke-width: 3; } .loaf .crust { fill: light-dark(#d2a679, #b98d62); } .loaf .cut { stroke: light-dark(#a97c50, #8c663f); stroke-width: 4; }
+.crate { width: 148px; height: auto; margin-block-end: 16px; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
+.crate .crust { fill: light-dark(#d2a679, #b98d62); } .crate .cut { stroke: light-dark(#a97c50, #8c663f); } .crate .carton { fill: light-dark(#ffffff, #dfe2dc); } .crate .fold { stroke: light-dark(#c9cdc6, #9aa09a); }
+.crate .apple { fill: light-dark(#8fa57f, #7d936e); } .crate .stem, .crate .leaf { stroke: var(--accent); } .crate .root { fill: light-dark(#d99a62, #bd8350); } .crate .box { fill: light-dark(#e3dccb, #4a463c); } .crate .slat { stroke: light-dark(#cfc6b1, #5d584b); }
 .stamp { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--radius-md); font-size: var(--size-s); font-weight: 500; line-height: 1.4; background: var(--sink); }
 .stamp:is(.hold, .block) { background: var(--hold-fill); }
 .findings, .plan, .split { background: var(--paper); border-radius: var(--radius-md); padding-inline: 20px; }
