@@ -121,6 +121,7 @@ No key is needed. Without one, an offline keyword reader takes the place of a mo
 | [apps/demo](apps/demo) | Website, walkthrough and dashboard on one page |
 | [evals](evals) | Cases, scoring and the last report |
 | [ios](ios) | The iPhone app |
+| [android](android) | The Android app |
 | [design](design) | Draws the design frames and takes the screenshots |
 
 ## Documents

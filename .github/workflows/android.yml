@@ -2,8 +2,6 @@ name: Android
 
 # Builds and tests the Android app on Linux. The debug APK and the pictures of the screens are kept with the run.
 on:
-  push:
-    branches: [feat/android-app] # until the pull request is open
   pull_request:
     paths: ["android/**", "packages/domain/**", "packages/ai/**", "packages/ui/src/strings.ts", "apps/web/src/words.ts", "apps/web/src/admin-words.ts", "apps/api/src/validate.ts", "apps/demo/src/engine.ts", "ios/words.ts", ".github/workflows/android.yml"]
   workflow_dispatch:

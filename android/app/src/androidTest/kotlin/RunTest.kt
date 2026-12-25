@@ -30,6 +30,16 @@ class RunTest {
     private val phone = InstrumentationRegistry.getInstrumentation()
     private val args = InstrumentationRegistry.getArguments()
 
+    /** Runs one story. When it stops, the picture and the words of the last screen say where. */
+    private fun story(name: String, run: () -> Unit) = try {
+        see("lang"); if (app.onAllNodes(hasText("English")).fetchSemanticsNodes().isNotEmpty()) tap("lang") // the language of the last story is kept
+        run()
+    } catch (e: org.junit.AssumptionViolatedException) { throw e } catch (e: Throwable) {
+        runCatching { shot("stopped-$name") }
+        val words = runCatching { app.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } } }.getOrDefault(emptyList())
+        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}", e)
+    }
+    private fun see(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag), 30_000)
     private fun wait(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), 30_000)
     private fun SemanticsNodeInteraction.tap() { runCatching { performScrollTo() }; performClick() }
     private fun tap(tag: String) { wait(tag); app.onAllNodesWithTag(tag).onFirst().tap() }
@@ -63,7 +73,7 @@ class RunTest {
         }
     }
 
-    @Test fun sampleRun() {
+    @Test fun sampleRun() = story("sampleRun") {
         shot("01-start"); be("donor"); shot("02-donor-home")
         tap("new"); type("message", "14 boxes of lentil soup, cooked today, sealed, in the fridge"); shot("03-write"); tap("send")
         answerAll(shots = true); shot("09-check"); tap("confirm"); app.waitUntil(30_000) { !has("confirm") }; shot("10-donor-ruling")
@@ -79,17 +89,17 @@ class RunTest {
     }
     private fun code(): String = app.onAllNodesWithTag("code").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")?.filter(Char::isDigit) ?: ""
 
-    @Test fun arabicRunsFromTheRight() {
+    @Test fun arabicRunsFromTheRight() = story("arabicRunsFromTheRight") {
         if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("20-ar-start"); tap("as.donor"); wait("new"); shot("21-ar-donor-home")
         tap("new"); type("message", "عندي ٣٠ رغيف فينو سادة، مخبوزين النهارده الساعة ستة الصبح ومتغلفين"); tap("send"); app.waitUntil(30_000) { has("answer.no") || has("next") }; shot("22-ar-question")
     }
 
     /** The same run against the real API and its database, which the workflow starts beside the emulator. */
-    @Test fun realServer() {
+    @Test fun realServer() = story("realServer") {
         val password = args.getString("password"); assumeTrue("No server", !password.isNullOrEmpty() && BuildConfig.SERVER.isNotEmpty())
         fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); tap("signIn"); wait("tab.OFFERS") }
-        fun out() { while (has("back")) { tap("back"); app.waitForIdle() }; tap("tab.MORE"); tapText("Sign out"); wait("signIn") }
-        wait("signIn"); shot("30-real-sign-in"); signIn("donor"); wait("new"); shot("31-real-donor"); tap("new"); type("message", "31 plain sourdough loaves, baked at 6 this morning, wrapped"); tap("send"); wait("back")
+        fun out() { while (has("back")) { tap("back"); app.waitForIdle() }; tap("tab.MORE"); tapText("Sign out"); see("signIn") }
+        see("signIn"); shot("30-real-sign-in"); signIn("donor"); wait("new"); shot("31-real-donor"); tap("new"); type("message", "31 plain sourdough loaves, baked at 6 this morning, wrapped"); tap("send"); wait("back")
         while (true) { app.waitUntil(30_000) { has("answer.no") || has("allergen.gluten_wheat") || has("confirm") }; if (has("confirm")) break; val q = title(); if (has("allergen.gluten_wheat")) { tap("allergen.gluten_wheat"); tap("next") } else tap("answer.no"); app.waitUntil(30_000) { has("confirm") || runCatching { title() != q }.getOrDefault(false) } }
         tap("confirm"); waitTitle("Ready to go"); out()
         signIn("charity"); app.waitForIdle(); assertEquals("The charity sees nothing before the approval", 0, app.onAllNodes(hasText("31 pieces", substring = true)).fetchSemanticsNodes().size); out()
@@ -98,6 +108,6 @@ class RunTest {
         signIn("volunteer"); tapText("31 pieces"); tap("claim"); wait("typed"); out()
         signIn("donor"); tapText("31 pieces"); app.waitUntil(30_000) { code().length == 4 }; val code = code(); shot("33-real-code"); out()
         signIn("volunteer"); tapText("31 pieces"); type("typed", code); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { !has("handover") }; out()
-        signIn("charity"); tapText("31 pieces"); tap("received"); waitTitle("Received"); shot("34-real-received")
+        signIn("charity"); tapText("31 pieces"); tap("received"); waitTitle("Received"); shot("34-real-received"); out()
     }
 }

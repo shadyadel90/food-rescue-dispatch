@@ -125,7 +125,7 @@ enum class Type(val size: Int, val line: Double, val weight: Int) { Title(28, 1.
 /** A name and its value. It can open something, and then it shows an arrow. */
 @Composable fun Fact(name: String, value: String, missing: Boolean = false, tag: String = "", onClick: (() -> Unit)? = null) =
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier.semantics(mergeDescendants = true) {}).padding(vertical = 12.dp).testTag(tag), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Txt(name, Modifier.weight(1f), Type.Row, c.quiet); Txt(value, Modifier.weight(1.1f), Type.Row, if (missing) c.warn else c.text, TextAlign.End); if (onClick != null) Icon(Glyph.Next, c.quiet, 18.dp)
+        Txt(name, Modifier.weight(1f), Type.Row, c.quiet); Txt(value, Modifier.weight(1.5f), Type.Row, if (missing) c.warn else c.text, TextAlign.End); if (onClick != null) Icon(Glyph.Next, c.quiet, 18.dp)
     }
 @Composable fun LinkRow(title: String, more: String? = null, end: String? = null, warn: Boolean = false, tag: String = "", arrow: Boolean = true, onClick: () -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = if (more == null) 64.dp else 72.dp).press(onClick = onClick).padding(vertical = 12.dp).testTag(tag), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -187,7 +187,7 @@ enum class Type(val size: Int, val line: Double, val weight: Int) { Title(28, 1.
             val tall = maxHeight
             Column(Modifier.fillMaxHeight().widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = tall).padding(horizontal = Margin, vertical = 24.dp), if (middle) Arrangement.Center else Arrangement.Top, Alignment.CenterHorizontally, content)
         }
-        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 560.dp).fillMaxWidth().padding(start = Margin, end = Margin, bottom = 12.dp), Arrangement.spacedBy(8.dp), content = actions)
+        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 560.dp).fillMaxWidth().padding(start = Margin, end = Margin, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp), content = actions)
         bar?.invoke()
     }
 data class Tabbed(val glyph: Glyph, val text: String, val tag: String, val on: Boolean, val open: () -> Unit)
