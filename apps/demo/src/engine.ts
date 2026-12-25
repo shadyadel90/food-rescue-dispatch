@@ -10,17 +10,17 @@ export type { PlaceKey };
 export interface Place { key: PlaceKey; timeZone: string; now: string; donor: Point & { ar: string; en: string }; receiver: Point & { ar: string; en: string; closesHour: number; closesMinute: number }; city: { ar: string; en: string }; country: { ar: string; en: string } }
 /** Invented organisations. */
 export const PLACES: Record<PlaceKey, Place> = {
-  EG: { key: 'EG', timeZone: 'Africa/Cairo', now: '2026-12-23T14:00:00.000Z', city: { ar: 'الإسكندرية', en: 'Alexandria' }, country: { ar: 'مصر', en: 'Egypt' }, donor: { lat: 31.2189, lng: 29.9422, ar: 'فرن السنابل', en: 'El Sanabel Bakery' }, receiver: { lat: 31.2256, lng: 29.9561, ar: 'جمعية المائدة', en: 'El Maida Charity', closesHour: 21, closesMinute: 0 } },
-  GB: { key: 'GB', timeZone: 'Europe/London', now: '2026-12-23T14:00:00.000Z', city: { ar: 'لندن', en: 'London' }, country: { ar: 'المملكة المتحدة', en: 'United Kingdom' }, donor: { lat: 51.5423, lng: -0.0554, ar: 'مخبز مير لين', en: 'Mare Lane Bakehouse' }, receiver: { lat: 51.5361, lng: -0.0713, ar: 'كنالسايد بانتري', en: 'Canalside Pantry', closesHour: 20, closesMinute: 30 } },
-  DE: { key: 'DE', timeZone: 'Europe/Berlin', now: '2026-12-23T14:00:00.000Z', city: { ar: 'برلين', en: 'Berlin' }, country: { ar: 'ألمانيا', en: 'Germany' }, donor: { lat: 52.4996, lng: 13.4181, ar: 'مخبز ليندنكرومه', en: 'Lindenkrume Bakery' }, receiver: { lat: 52.5089, lng: 13.4402, ar: 'مائدة الضفة', en: 'Tisch am Ufer', closesHour: 20, closesMinute: 0 } },
-  US: { key: 'US', timeZone: 'America/Chicago', now: '2026-12-23T19:00:00.000Z', city: { ar: 'أوستن', en: 'Austin' }, country: { ar: 'الولايات المتحدة', en: 'United States' }, donor: { lat: 30.2621, lng: -97.7201, ar: 'جونيبر ستريت بيجلز', en: 'Juniper Street Bagels' }, receiver: { lat: 30.2702, lng: -97.7034, ar: 'إيست سايد تيبل', en: 'Eastside Table', closesHour: 20, closesMinute: 0 } },
+  EG: { key: 'EG', timeZone: 'Africa/Cairo', now: '2026-12-23T14:00:00.000Z', city: { ar: 'الإسكندرية', en: 'Alexandria' }, country: { ar: 'مصر', en: 'Egypt' }, donor: { lat: 31.2189, lng: 29.9422, ar: 'مطبخ السنابل', en: 'El Sanabel Kitchen' }, receiver: { lat: 31.2256, lng: 29.9561, ar: 'جمعية المائدة', en: 'El Maida Charity', closesHour: 21, closesMinute: 0 } },
+  GB: { key: 'GB', timeZone: 'Europe/London', now: '2026-12-23T14:00:00.000Z', city: { ar: 'لندن', en: 'London' }, country: { ar: 'المملكة المتحدة', en: 'United Kingdom' }, donor: { lat: 51.5423, lng: -0.0554, ar: 'مطبخ مير لين', en: 'Mare Lane Kitchen' }, receiver: { lat: 51.5361, lng: -0.0713, ar: 'كنالسايد بانتري', en: 'Canalside Pantry', closesHour: 20, closesMinute: 30 } },
+  DE: { key: 'DE', timeZone: 'Europe/Berlin', now: '2026-12-23T14:00:00.000Z', city: { ar: 'برلين', en: 'Berlin' }, country: { ar: 'ألمانيا', en: 'Germany' }, donor: { lat: 52.4996, lng: 13.4181, ar: 'مقهى ليندنكرومه', en: 'Café Lindenkrume' }, receiver: { lat: 52.5089, lng: 13.4402, ar: 'مائدة الضفة', en: 'Tisch am Ufer', closesHour: 20, closesMinute: 0 } },
+  US: { key: 'US', timeZone: 'America/Chicago', now: '2026-12-23T19:00:00.000Z', city: { ar: 'أوستن', en: 'Austin' }, country: { ar: 'الولايات المتحدة', en: 'United States' }, donor: { lat: 30.2621, lng: -97.7201, ar: 'مطبخ جونيبر ستريت', en: 'Juniper Street Kitchen' }, receiver: { lat: 30.2702, lng: -97.7034, ar: 'إيست سايد تيبل', en: 'Eastside Table', closesHour: 20, closesMinute: 0 } },
 };
 
-const MORE_BAKERIES: Record<PlaceKey, Place['donor'][]> = {
-  EG: [{ lat: 31.2101, lng: 29.9187, ar: 'فرن باب البحر', en: 'Bab El Bahr Bakery' }, { lat: 31.2318, lng: 29.9524, ar: 'مخبز النوّة', en: 'El Nawwa Bakery' }],
-  GB: [{ lat: 51.5469, lng: -0.0752, ar: 'مخبز فيرن رو', en: 'Fern Row Bakery' }],
-  DE: [{ lat: 52.4861, lng: 13.4249, ar: 'مخبز كورنهوف', en: 'Kornhof Bakery' }],
-  US: [{ lat: 30.2795, lng: -97.7302, ar: 'مخبز سيدر لوف', en: 'Cedar Loaf Bakery' }],
+const MORE_DONORS: Record<PlaceKey, Place['donor'][]> = {
+  EG: [{ lat: 31.2101, lng: 29.9187, ar: 'فندق باب البحر', en: 'Bab El Bahr Hotel' }, { lat: 31.2318, lng: 29.9524, ar: 'مطعم النوّة', en: 'El Nawwa Restaurant' }],
+  GB: [{ lat: 51.5469, lng: -0.0752, ar: 'بقالة فيرن رو', en: 'Fern Row Grocer' }],
+  DE: [{ lat: 52.4861, lng: 13.4249, ar: 'فندق كورنهوف', en: 'Hotel Kornhof' }],
+  US: [{ lat: 30.2795, lng: -97.7302, ar: 'سوق سيدر', en: 'Cedar Street Market' }],
 };
 
 export interface Scenario { id: string; message: string; photos?: Partial<PhotoObservation>[]; /** What a truthful donor would answer. */ truth?: Partial<LineFacts> }
@@ -84,7 +84,7 @@ export class DemoRun {
   door: { torn: boolean | null; spoil: boolean | null; counts: Record<string, number> } = { torn: null, spoil: null, counts: {} };
   readonly bakery: number;
   readonly no: number;
-  constructor(key: PlaceKey, bakery = 0, no = 1042) { this.place = { ...PLACES[key], donor: [PLACES[key].donor, ...MORE_BAKERIES[key]][bakery]! }; this.bakery = bakery; this.no = no; this.now = this.place.now; }
+  constructor(key: PlaceKey, bakery = 0, no = 1042) { this.place = { ...PLACES[key], donor: [PLACES[key].donor, ...MORE_DONORS[key]][bakery]! }; this.bakery = bakery; this.no = no; this.now = this.place.now; }
 
   /** Plain data, so the page can keep a run across a reload. */
   save(): SavedRun { const { now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, bakery, no, sent, editing, door } = this; return { place: this.place.key, bakery, no, now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, sent, editing, door }; }

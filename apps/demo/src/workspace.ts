@@ -1,5 +1,5 @@
-import { allowedLineIds, describeWarning, formatDistance, MAX_CODE_ATTEMPTS, type PhotoObservation } from '@frd/domain';
-import { button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, numberBox, options, readBackText, resolver, ruleRows, verdict, yesNo, type IconName } from '@frd/ui';
+import { allowedLineIds, describeWarning, formatDistance, MAX_CODE_ATTEMPTS, packForCountry, type PhotoObservation } from '@frd/domain';
+import { FOOD_KINDS, hasRules, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
 import { SCENARIOS } from './engine.ts';
 import type { Ui } from './ui.ts';
 
@@ -45,15 +45,19 @@ const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
 const actions = (...xs: string[]) => `<div class="actions">${xs.join('')}</div>`;
 
 function compose(ui: Ui, f: Fmt): string {
-  const { s } = f, { run } = ui;
+  const { s } = f, { run } = ui, h = SITE[f.lang];
   if (run.notAnOffer) return `${title(s.notOffer)}<p>${s.notOfferHint}</p>${actions(button('again', s.another, 'main', 'restart'))}`;
-  return `${title(s.samplesTitle)}
-    <div class="samples" role="radiogroup" aria-labelledby="work-h">${SCENARIOS[run.place.key].map((x) => `<label><input type="radio" name="sample" id="sample-${x.id}" value="${x.id}" ${x.id === ui.sample ? 'checked' : ''}><span>${s.samples[x.id]}</span></label>`).join('')}</div>
-    <label class="field" for="message">${s.messageLabel}</label><textarea id="message" rows="3" dir="auto" maxlength="600">${esc(run.message)}</textarea>
-    <div class="photos">${run.photos.length === 0 ? `<p class="note empty">${s.noPhotos}</p>` : run.photos.map((p) => photo(p, f)).join('')}</div>
-    <div class="fault"><label class="field" for="fault">${s.fault}</label><select id="fault">${options(Object.entries(s.faults), run.fault ?? 'none')}</select><p class="note">${s.faultHint}</p></div>
+  const kinds = `${title(h.kindAsk)}
+    <div class="samples kinds" role="radiogroup" aria-labelledby="work-h">${FOOD_KINDS.map((k) => `<label><input type="radio" name="kind" id="kind-${k}" value="${k}" ${k === ui.kind ? 'checked' : ''}><span>${h.kind[k]}</span></label>`).join('')}</div>`;
+  if (!hasRules(ui.kind, packForCountry(run.place.key))) return `${kinds}<div class="gap" role="status"><h3>${icon('circlePause')}${h.noRules(h.kind[ui.kind])}</h3><p>${h.noRulesText}</p></div>`;
+  return `${kinds}
+    <label class="field" for="message">${s.messageLabel}</label><textarea id="message" rows="4" dir="auto" maxlength="600">${esc(run.message)}</textarea>
     ${ui.busy ? `<div class="ghosts" aria-hidden="true"><i></i><i></i></div>` : ''}
-    ${actions(`<button type="button" class="main" data-act="read" ${ui.busy ? 'disabled' : ''}>${icon('scan')}${ui.busy ? s.reading : s.read}</button>`)}`;
+    ${actions(`<button type="button" class="main" data-act="read" ${ui.busy ? 'disabled' : ''}>${ui.busy ? s.reading : s.read}</button>`)}
+    <details class="fold" id="more"><summary>${h.examples}${icon('chevron')}</summary>
+    <div class="samples" role="radiogroup" aria-label="${s.samplesTitle}">${SCENARIOS[run.place.key].map((x) => `<label><input type="radio" name="sample" id="sample-${x.id}" value="${x.id}" ${x.id === ui.sample ? 'checked' : ''}><span>${s.samples[x.id]}</span></label>`).join('')}</div>
+    <div class="photos">${run.photos.length === 0 ? `<p class="note empty">${s.noPhotos}</p>` : run.photos.map((p) => photo(p, f)).join('')}</div>
+    <div class="fault"><label class="field" for="fault">${s.fault}</label><select id="fault">${options(Object.entries(s.faults), run.fault ?? 'none')}</select><p class="note">${s.faultHint}</p></div></details>`;
 }
 /** Drawn, not photographed. The reader never sees a picture here, only the typed note behind it. */
 function photo(p: PhotoObservation, f: Fmt): string {
@@ -66,22 +70,22 @@ function photo(p: PhotoObservation, f: Fmt): string {
 }
 
 function readBack(ui: Ui, f: Fmt): string {
-  const { s } = f, { run } = ui, failed = run.extraction === null;
+  const { s } = f, h = SITE[f.lang], { run } = ui, failed = run.extraction === null;
   const warnings = run.offer!.warnings.filter((w) => w.resolvedBy === null);
   return `${title(failed ? s.failed : s.readback)}${failed ? `<p>${s.failedHint}</p>` : ''}<div id="said" aria-live="polite">${readBackText(ui)}</div>
     ${warnings.length > 0 ? `<ul class="warnings">${warnings.map((w) => `<li>${icon('warn')}${esc(cap(describeWarning(w, f.lang)))}</li>`).join('')}</ul>` : ''}
-    <div class="fill">${button('fill', s.fill, 'quiet', 'clipboard')}<p class="note">${s.fillHint}</p></div>
-    ${run.form.map((l, i) => lineForm(ui, f, l, i)).join('')}
-    ${actions(button('confirm', s.confirm, 'main', 'check'))}`;
+    <div id="ask"><p id="ask-no" class="note"></p>${run.form.map((l, i) => lineForm(ui, f, l, i)).join('')}</div>
+    ${actions(button('next', h.next, 'main'), button('confirm', s.confirm, 'main', 'check'), button('previous', h.previous), button('all', h.all))}
+    <div class="fill">${button('fill', s.fill, 'quiet', 'clipboard')}<p class="note">${s.fillHint}</p></div>`;
 }
 function check(ui: Ui, f: Fmt): string {
   const { s } = f, o = ui.run.offer!, r = o.ruleReport!, open = o.warnings.filter((w) => w.resolvedBy === null);
   const nameOf = (id: string | null) => (id && o.lines.length > 1 ? `${f.sep}${f.item(o.lines.find((l) => l.lineId === id)!)}` : '');
   const quality = r.results.some((x) => x.reason === 'date_quality_check');
   const acts = o.status === 'IN_REVIEW' ? [button('send', s.toDispatcher, 'main', 'headset'), button('edit', s.changeFacts)] : o.status === 'BLOCKED' ? [button('again', s.again, 'main', 'restart'), button('view', s.rules.attacksTitle, 'quiet', undefined, 'rules')] : [button('edit', s.changeFacts, 'main', 'clipboard')];
-  return `<div class="ruling ${r.decision.toLowerCase()}">${icon(DECISION_ICON[r.decision])}${title(s.decided[r.decision])}</div><p>${s.explain[r.decision]}</p>
+  return `<div class="ruling ${r.decision.toLowerCase()}">${r.decision === 'ALLOW' ? crate() : icon(DECISION_ICON[r.decision])}${title(s.decided[r.decision])}<p>${s.explain[r.decision]}</p></div>
     ${o.lines.length > 1 ? `<ul class="split">${r.lines.map((l) => `<li>${verdict(l.decision, f)} ${esc(f.item(o.lines.find((x) => x.lineId === l.lineId)!))}${f.sep}${s.lineOut[l.decision]}</li>`).join('')}</ul>` : ''}
-    ${ruleRows(r.results, f, nameOf)}
+    ${ruleRows(r.results, f, nameOf, false)}
     ${o.status === 'ON_HOLD' ? `<div class="settle"><h3>${s.whatNext}</h3>${open.map((w) => resolver(w, f)).join('')}${quality ? `<div><p>${s.quality}</p>${button('quality', s.qualityOk, 'quiet', undefined, 'yes')}${button('quality', s.qualityBad, 'quiet', undefined, 'no')}</div>` : ''}${actions(...acts)}</div>` : actions(...acts)}
     <p class="note">${packCite(f, r.packId, r.packVersion)}</p>`;
 }
@@ -99,8 +103,8 @@ function review(ui: Ui, f: Fmt): string {
 function charity(ui: Ui, f: Fmt): string {
   const { s } = f, xs = travelling(ui, f);
   return `${title(s.accepting)}${goods(ui, f, s.travels)}<div><dt>${s.dropoff}</dt><dd>${when(ui.run.plan.dropoffAt, f.time(ui.run.plan.dropoffAt))}</dd></div></dl>
-    <div class="counts">${xs.map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${numberBox(`take-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div>
-    ${actions(button('accept', s.accept, 'main', 'check'), button('accept-part', s.acceptPart), button('decline', s.decline))}`;
+    <div class="counts">${xs.map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${stepper(`take-${x.l.lineId}`, x.max, x.max, f)}</div>`).join('')}</div>
+    ${actions(takeButton(true, f), button('decline', s.decline))}`;
 }
 function volunteer(ui: Ui, f: Fmt): string {
   const { s } = f, p = ui.run.plan, pl = ui.run.place;
@@ -109,7 +113,7 @@ function volunteer(ui: Ui, f: Fmt): string {
 }
 function handover(ui: Ui, f: Fmt): string {
   const { s } = f, h = ui.run.offer!.handover!;
-  const phone = `<div class="phone"><p>${icon('phone')}${s.codeOnPhone}</p><output dir="ltr" class="pin"><bdi dir="ltr">${esc(f.digits(ui.run.code ?? ''))}</bdi></output><p class="note">${s.codeHint}</p></div>`;
+  const phone = `<div class="phone"><p>${icon('phone')}${s.codeOnPhone}</p><output dir="ltr" class="pin"><bdi dir="ltr">${pin(ui.run.code ?? '', f)}</bdi></output><p class="note">${s.codeHint}</p></div>`;
   if (h.locked) return `${title(s.handover)}<p>${s.locked}</p>${actions(button('reissue', s.reissue, 'main', 'headset'))}`;
   return `${title(s.handover)}<div class="door">${phone}<div>
       <label class="field" for="code">${s.code}</label><input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" ${h.attempts > 0 ? 'aria-describedby="left" aria-invalid="true"' : ''}>
@@ -122,4 +126,4 @@ function receipt(ui: Ui, f: Fmt): string {
   const got = travelling(ui, f).map((x) => `${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: h.counts![x.l.lineId]! })}`);
   return `${title(s.receiptAsk)}<dl class="plan"><div><dt>${s.carried}</dt><dd>${got.map(esc).join('<br>')}</dd></div><div><dt>${s.dropoff}</dt><dd>${when(ui.run.arrival, f.time(ui.run.arrival))}</dd></div></dl>${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}`;
 }
-function ended(ui: Ui, f: Fmt): string { return `${title(f.s.done[ui.run.offer!.status] ?? '')}<p>${f.s.doneHint}</p>${actions(button('again', f.s.again, 'main', 'restart'))}`; }
+function ended(ui: Ui, f: Fmt): string { const got = ui.run.offer!.status === 'RECEIVED'; return `<div class="ruling ${got ? 'allow' : 'hold'}">${icon(got ? 'check' : 'circlePause')}${title(f.s.done[ui.run.offer!.status] ?? '')}<p>${f.s.doneHint}</p></div>${actions(button('again', f.s.again, 'main', 'restart'))}`; }

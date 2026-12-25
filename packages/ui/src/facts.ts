@@ -1,4 +1,5 @@
 import { addDays, describeResult, describeWarning, FILLINGS, ITEM_CODES, localParts, packForCountry, UNITS, zonedToUtc, type DateKind, type LineFacts, type RuleResult, type Warning } from '@frd/domain';
+import { questionsFor, type QuestionKey } from './kinds.ts';
 import { RULE_ORDER } from './strings.ts';
 import { button, DECISION_ICON, esc, Fmt, icon, numberBox, options, western, yesNo, type Page } from './view.ts';
 
@@ -16,15 +17,15 @@ export function lineForm(ui: Page, f: Fmt, l: LineFacts, i: number): string {
   const { s, c } = f, id = esc(l.lineId), x = ui.run.extraction?.lines[i], codes = packForCountry(ui.run.place.key).allergenScheme.codes;
   const heard = (e: string | null | undefined) => (e ? `<span class="heard" dir="auto">${esc(s.heard(e))}</span>` : '');
   const day = l.bakedAt ? localParts(l.bakedAt, f.zone) : null, today = localParts(ui.run.now, f.zone).date;
-  const unknown = ['', s.notKnown] as const;
+  const unknown = ['', s.notKnown] as const, asked = questionsFor(l.itemCode), when = (k: QuestionKey, html: string) => (asked.includes(k) ? html : '');
   return `<fieldset class="line">${ui.run.form.length > 1 ? `<legend>${s.line(f.n(i + 1))}</legend>` : ''}<div class="facts">
     <div><label for="${id}-item">${c.field['itemCode']}</label><select id="${id}-item" data-f="${id}.itemCode">${options([unknown, ...ITEM_CODES.map((k) => [k, c.item[k]] as const)], l.itemCode ?? '')}</select>${heard(x?.itemCode.evidence)}</div>
     <div class="pair"><label for="${id}-qty">${c.field['quantity']}</label><span>${numberBox(`${id}-qty`, l.quantity, f, `data-f="${id}.quantity"`)}<select id="${id}-unit" data-f="${id}.unit" aria-label="${c.field['unit']}">${options([unknown, ...UNITS.map((k) => [k, c.unit[k]] as const)], l.unit ?? '')}</select></span>${heard(x?.quantity.evidence)}</div>
-    <div class="pair"><label for="${id}-day">${s.bakedDay}</label><span><select id="${id}-day" data-f="${id}.day">${options([unknown, ['0', s.today], ['1', s.yesterday]], !day ? '' : day.date === today ? '0' : '1')}</select><select id="${id}-time" data-f="${id}.time" aria-label="${s.bakedTime}">${options([unknown, ...halfHours(day ? `${pad(day.hour)}:${pad(day.minute)}` : null).map((t) => [t, clockText(t, f)] as const)], day ? `${pad(day.hour)}:${pad(day.minute)}` : '')}</select></span>${heard(x?.bakeHour.evidence)}</div>
-    <div><label for="${id}-fill">${c.field['fillings']}</label><select id="${id}-fill" data-f="${id}.fillings">${options([unknown, ['plain', s.plain], ...FILLINGS.map((k) => [k, c.filling[k]] as const)], l.fillings === null ? '' : l.fillings[0] ?? 'plain')}</select>${heard(x?.fillings.evidence)}</div>
+    ${when('made', `<div class="pair"><label for="${id}-day">${s.bakedDay}</label><span><select id="${id}-day" data-f="${id}.day">${options([unknown, ['0', s.today], ['1', s.yesterday]], !day ? '' : day.date === today ? '0' : '1')}</select><select id="${id}-time" data-f="${id}.time" aria-label="${s.bakedTime}">${options([unknown, ...halfHours(day ? `${pad(day.hour)}:${pad(day.minute)}` : null).map((t) => [t, clockText(t, f)] as const)], day ? `${pad(day.hour)}:${pad(day.minute)}` : '')}</select></span>${heard(x?.bakeHour.evidence)}</div>`)}
+    ${when('filling', `<div><label for="${id}-fill">${c.field['fillings']}</label><select id="${id}-fill" data-f="${id}.fillings">${options([unknown, ['plain', s.plain], ...FILLINGS.map((k) => [k, c.filling[k]] as const)], l.fillings === null ? '' : l.fillings[0] ?? 'plain')}</select>${heard(x?.fillings.evidence)}</div>`)}
     ${ui.run.offer!.draftLines[i]?.printedDate?.kind === 'unreadable' ? labelForm(ui, f, l, id) : `<div><span class="lab">${s.label}</span><strong>${esc(f.printed(l))}</strong></div>`}</div>
     <details class="allergens" ${l.allergens === null ? 'open' : ''}><summary>${c.field['allergens']}${icon('chevron')}</summary><div>${codes.map((a) => `<label><input type="checkbox" id="${id}-a-${a}" data-f="${id}.allergen" value="${a}" ${l.allergens?.includes(a) ? 'checked' : ''}><span>${c.allergen[a]}</span></label>`).join('')}<label><input type="checkbox" id="${id}-a-none" data-f="${id}.exhausted" ${l.allergenCheckExhausted ? 'checked' : ''}><span>${s.dontKnow}</span></label></div></details>
-    <div class="asks">${ASK.map((k) => yesNo(`${id}.${k}`, s.ask[k], l[k], f)).join('')}${yesNo(`${id}.spoilage`, s.ask.spoilage, l.spoilage === null ? null : l.spoilage.length > 0, f)}</div></fieldset>`;
+    <div class="asks">${ASK.filter((k) => asked.includes(k)).map((k) => yesNo(`${id}.${k}`, s.ask[k], l[k], f)).join('')}${yesNo(`${id}.spoilage`, s.ask.spoilage, l.spoilage === null ? null : l.spoilage.length > 0, f)}</div></fieldset>`;
 }
 /** Nobody could read the photo, so a person reads the packaging. Until then the date stays unreadable and the rules hold the offer. */
 function labelForm(ui: Page, f: Fmt, l: LineFacts, id: string): string {

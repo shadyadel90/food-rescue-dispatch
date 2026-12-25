@@ -12,7 +12,7 @@ Every frame of the pages shows something that is built. The iPhone frames are dr
 
 ## The idea
 
-Pencil, ink, stamp. The reader proposes in pencil, a person confirms in ink, and fixed rules stamp the docket. The docket is the only decorated thing on a screen. Everything around it stays quiet: neutral greys, one petrol accent, hairlines, no cards inside cards.
+Pencil, ink, stamp. The reader proposes in pencil, a person confirms in ink, and fixed rules stamp the docket. The docket is the only decorated thing on a screen. Everything around it stays quiet. On a phone and on a computer a screen asks one question, and the docket waits folded under it. The look is written down in [the design system](../../doc/design_system.md). The screenshots show the look before it until they are taken again.
 
 ## How it was made and checked
 

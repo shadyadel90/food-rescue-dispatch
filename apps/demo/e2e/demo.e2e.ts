@@ -30,7 +30,8 @@ const western = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥
 const fits = async (p: Page, where: string) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} is wider than the screen`);
 const answerDoor = async (p: Page, torn = false) => { await p.check(`input[name="door.torn"][value="${torn}"]`); await p.check('input[name="door.spoil"][value="false"]'); };
 const heading = (p: Page) => p.textContent('#work-h');
-const upToCheck = async (p: Page, city: string, sample: string) => { await act(p, 'place', city); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); };
+/** The city is chosen before a message is read, so an offer that is under way is put aside first. */
+const upToCheck = async (p: Page, city: string, sample: string) => { if (!(await p.locator('[data-act="place"]').count())) await act(p, 'new'); await act(p, 'place', city); if (!(await p.isVisible('#sample-good + span'))) await p.click('#more > summary'); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); };
 
 for (const city of ['EG', 'GB', 'DE', 'US']) for (const [size, viewport] of [['phone', PHONE], ['desktop', DESK]] as const) test(`${city} on a ${size}: message to receipt, with a wrong code refused`, async () => {
   const { p, faults } = await open('#run', { viewport });
@@ -44,18 +45,18 @@ for (const city of ['EG', 'GB', 'DE', 'US']) for (const [size, viewport] of [['p
 
 test('a blocked offer shows no way to approve it', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'fridge');
-  assert.equal(await heading(p), 'The rules block this offer');
+  assert.equal(await heading(p), 'This one can’t go');
   for (const a of ['send', 'approve', 'edit', 'resolve']) assert.equal(await p.locator(`[data-act="${a}"]`).count(), 0, a);
 });
 test('a held offer is released by a recorded quality check', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'best_before');
-  assert.equal(await heading(p), 'The rules hold this offer'); assert.equal(await p.locator('[data-act="send"]').count(), 0);
-  await act(p, 'quality', 'yes'); assert.equal(await heading(p), 'The rules allow this offer');
+  assert.equal(await heading(p), 'Paused until we’re sure'); assert.equal(await p.locator('[data-act="send"]').count(), 0);
+  await act(p, 'quality', 'yes'); assert.equal(await heading(p), 'Ready to go');
   await act(p, 'send'); assert.match((await p.textContent('#main'))!, /a second one has to approve it/); await act(p, 'approve'); assert.equal(await p.locator('[data-act="accept"]').count(), 1);
 });
 test('approving six hours late is refused', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'good'); await act(p, 'send'); await act(p, 'wait'); await act(p, 'approve');
-  assert.match((await p.textContent('.error'))!, /refused/); assert.equal(await heading(p), 'The rules block this offer');
+  assert.match((await p.textContent('.error'))!, /refused/); assert.equal(await heading(p), 'This one can’t go');
 });
 test('five wrong codes lock the handover until a new code is sent', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'US', 'good'); await act(p, 'send'); await act(p, 'approve'); await act(p, 'accept'); await act(p, 'claim');
@@ -70,7 +71,7 @@ test('what the volunteer sees at the door can still stop the pickup', async () =
   const code = (await p.textContent('.phone output'))!; await p.fill('#code', code); await act(p, 'handover'); assert.match((await p.textContent('.error'))!, /both questions/);
   await answerDoor(p, true); await p.fill('#got-l1', '20'); await p.fill('#code', code === '1111' ? '2222' : '1111'); await act(p, 'handover');
   assert.ok(await p.isChecked('input[name="door.torn"][value="true"]'), 'a wrong code must not clear the damage report'); assert.equal(await p.inputValue('#got-l1'), '20');
-  await p.fill('#code', code); await act(p, 'handover'); assert.equal(await heading(p), 'The rules block this offer'); assert.match((await p.textContent('.rail [aria-current]'))!, /Handover/);
+  await p.fill('#code', code); await act(p, 'handover'); assert.equal(await heading(p), 'This one can’t go'); assert.match((await p.textContent('.rail [aria-current]'))!, /Handover/);
 });
 test('a message typed by the visitor is escaped', async () => {
   const { p, faults } = await open('#run'); await act(p, 'place', 'GB'); await p.fill('#message', '20 plain loaves <img src=x onerror=alert(1)> baked at 6am today, wrapped'); await act(p, 'read');
@@ -105,12 +106,12 @@ test('times are shown in the time zone of the city', async () => {
   assert.match((await row('1028'))!, /16:03/); assert.match((await row('1029'))!, /14:03/); assert.match((await row('1030'))!, /1:03.PM/);
 });
 test('filling in the answers leaves a given answer alone', async () => {
-  const { p } = await open('#run'); await act(p, 'place', 'GB'); await act(p, 'read'); await p.check('input[name="l1.servedBefore"][value="true"]'); await act(p, 'fill'); await act(p, 'confirm');
-  assert.equal(await heading(p), 'The rules block this offer');
+  const { p } = await open('#run'); await act(p, 'place', 'GB'); await act(p, 'read'); await act(p, 'all'); await p.check('input[name="l1.servedBefore"][value="true"]'); await act(p, 'fill'); await act(p, 'confirm');
+  assert.equal(await heading(p), 'This one can’t go');
 });
 test('a person can read an unreadable label from the packaging', async () => {
-  const { p } = await open('#run'); await act(p, 'place', 'US'); await p.check('#sample-unreadable', { force: true }); await act(p, 'read'); await act(p, 'fill'); await p.selectOption('#l1-lkind', 'best_before'); await p.selectOption('#l1-lday', '3'); await act(p, 'confirm');
-  assert.equal(await heading(p), 'The rules allow this offer');
+  const { p } = await open('#run'); await act(p, 'place', 'US'); await p.click('#more > summary'); await p.check('#sample-unreadable', { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'all'); await p.selectOption('#l1-lkind', 'best_before'); await p.selectOption('#l1-lday', '3'); await act(p, 'confirm');
+  assert.equal(await heading(p), 'Ready to go');
 });
 test('a refusal by the charity stops the rail where it happened', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'good'); await act(p, 'send'); await act(p, 'approve'); await act(p, 'decline'); assert.match((await p.textContent('.rail [aria-current]'))!, /Charity/);
@@ -119,7 +120,7 @@ test('looking at the dashboard does not lose an unsent message', async () => {
   const { p } = await open('#run'); await p.fill('#message', 'my own words'); await p.click('#top a[href="#dashboard"]'); await p.waitForSelector('.queue'); await p.click('#top a[href="#run"]'); assert.equal(await p.inputValue('#message'), 'my own words');
 });
 test('focus follows the view', async () => {
-  const { p } = await open('#home'); await p.click('#top a[href="#rules"]'); await p.waitForSelector('.attacks'); assert.equal(await p.evaluate(() => document.activeElement?.tagName), 'H1');
+  const { p } = await open('#home'); await p.click('#foot a[href="#rules"]'); await p.waitForSelector('.attacks'); assert.equal(await p.evaluate(() => document.activeElement?.tagName), 'H1');
   await p.locator('[data-act="attack"]').first().click(); assert.equal(await p.evaluate(() => document.activeElement?.className), 'refusal');
 });
 test('a snapshot this version cannot read starts the page afresh', async () => {
@@ -153,7 +154,7 @@ test('the page works with the headers it would be hosted with, and they block th
   const ctx = await browser.newContext({ viewport: DESK, locale: 'en-GB' }), p = await ctx.newPage(), faults: string[] = []; p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => faults.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') faults.push(m.text()); });
   await ctx.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: html, headers: sent }));
-  await p.goto('http://demo.test/#run'); await p.waitForSelector('#main h1'); await upToCheck(p, 'GB', 'good'); assert.equal(await heading(p), 'The rules allow this offer');
+  await p.goto('http://demo.test/#run'); await p.waitForSelector('#main h1'); await upToCheck(p, 'GB', 'good'); assert.equal(await heading(p), 'Ready to go');
   assert.ok(await p.evaluate(() => document.fonts.ready.then((f) => [...f].some((x) => x.status === 'loaded'))), 'the font loads');
   for (const v of ['home', 'desk', 'rules', 'results']) { await p.goto(`http://demo.test/#${v}`); await p.waitForSelector('#main h1'); } assert.deepEqual(faults, []);
   assert.equal(await p.evaluate(() => fetch('http://demo.test/x').then(() => 'sent', () => 'blocked')), 'blocked');
