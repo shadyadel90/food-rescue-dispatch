@@ -37,7 +37,7 @@ The dispatcher's desk as it runs today:
 
 ## The motion
 
-<img src="docs/showcase/motion.gif" width="260" align="left" alt="Five safety checks turn green one after another, then the approve button becomes active">
+<table><tr><td><img src="docs/showcase/motion.gif" width="260" alt="Five safety checks turn green one after another, then the approve button becomes active"></td><td>
 
 **Each check lands before the button wakes up.**
 
@@ -47,7 +47,7 @@ The dispatcher's desk as it runs today:
 
 The motion explains the rule: nobody can approve before the checks are done.
 
-<br clear="left">
+</td></tr></table>
 
 ## Under the hood
 
