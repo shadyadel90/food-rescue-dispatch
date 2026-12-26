@@ -4,7 +4,7 @@ One SwiftUI app for bakers, dispatchers, charities, volunteers and admins, in Ar
 
 The screens follow look 1, as the web app does: one thing on a screen, three places at the bottom, one question at a time. The app asks about every kind of food that the rules know, and for food that has to stay cold or hot it asks for the temperature. A person types it, and nothing fills it in for them.
 
-GitHub builds the app on a Mac for every change (`.github/workflows/phone.yml`) and walks through it on a simulated iPhone, in both languages. It has not been on a real iPhone yet, and VoiceOver has only been checked by Xcode's own audit.
+GitHub builds the app on a Mac for every change (`.github/workflows/phone.yml`) and walks through it on a simulated iPhone, in both languages. It has not been on a real iPhone yet, and VoiceOver has only been checked by Xcode's own audit. [The pictures](../docs/design/screenshots/iphone/README.md) come from that walk.
 
 ## First build, on a Mac with Xcode 16 or later
 
