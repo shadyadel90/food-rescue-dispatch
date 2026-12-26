@@ -1,7 +1,8 @@
-import { allowedLineIds, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
+import { allowedLineIds, CLOSE_REASONS, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
 import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, resolver, reviewBox, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Me } from './api.ts';
+import { CLOSING } from './closing-words.ts';
 import { WORDS, type Words } from './words.ts';
 
 export interface State {
@@ -86,7 +87,7 @@ function detail(st: State, w: Words): string {
   return `<section class="picked" id="picked" aria-labelledby="work-h"><a class="link back" href="#" data-act="back">${w.back}</a>
     <div class="work" id="work">${st.stale ? `<p class="stale">${w.changed} ${button('fresh', w.show)}</p>` : ''}${st.error ? `<p class="error">${icon('warn')}${esc(st.error)}</p>` : st.note ? `<p class="ok">${icon('check')}${esc(st.note)}</p>` : ''}${body(st, o, page, f, w)}</div>
     <div class="paper"><div id="docket">${docket(page)}</div></div>
-    ${o.events.length > 0 ? `<details class="log"><summary>${f.s.history}${icon('chevron')}</summary><ol>${o.events.map((e) => `<li><time>${f.at(e.at, st.now)}</time><span>${esc(f.s.events[e.type] ?? e.type)}</span><span class="note">${e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who[e.actor.kind]}</span></li>`).join('')}</ol></details>` : ''}</section>`;
+    ${o.events.length > 0 ? `<details class="log"><summary>${f.s.history}${icon('chevron')}</summary><ol>${o.events.map((e) => `<li><time>${f.at(e.at, st.now)}</time><span>${esc(f.s.events[e.type] ?? CLOSING[st.lang].events[e.type] ?? e.type)}</span><span class="note">${e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who[e.actor.kind]}</span></li>`).join('')}</ol></details>` : ''}</section>`;
 }
 const travelling = (o: Offer, f: Fmt) => { const ids = o.charity ? Object.keys(o.charity.quantities) : allowedLineIds(o); return o.lines.filter((l) => ids.includes(l.lineId)).map((l) => ({ l, max: o.charity?.quantities[l.lineId] ?? l.quantity!, text: `${f.item(l)}${f.sep}${f.amount({ ...l, quantity: o.charity?.quantities[l.lineId] ?? l.quantity })}` })); };
 const plan = (rows: [string, string][]) => `<dl class="plan">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
@@ -95,7 +96,7 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
   const { role, id: me } = st.me!, { s } = f, desk = SITE[st.lang].desk, off = st.offline;
   const wait = (text: string, more = '') => `${title(desk.status[o.status])}<p>${text}</p>${more}`;
   const withdraw = role === 'donor' || role === 'dispatcher' ? (st.asking ? `<div class="sure"><p>${w.withdrawSure}</p>${button('withdraw', w.yes)}${button('keep', w.keep)}</div>` : `<p class="aside">${button('ask', w.withdraw)}</p>`) : '';
-  if (CLOSED.includes(o.status)) return o.status === 'BLOCKED' ? ruling(o, f) : wait(s.done[o.status] ?? '');
+  if (CLOSED.includes(o.status)) return o.status === 'BLOCKED' ? ruling(o, f) : wait(o.closure ? CLOSING[st.lang].ended : s.done[o.status] ?? '', o.closure ? `<p class="note">${CLOSING[st.lang].reasons[o.closure.reason]}</p>` : '');
   if (st.editing) return facts(st, page, f, w);
 
   if (DRAFT.includes(o.status)) return role === 'dispatcher' ? wait(w.waits.donor, `${actions(button('edit', w.state, 'quiet', 'clipboard'))}<p class="note">${w.stateHint}</p>${withdraw}`) : wait(w.waits.donor);
@@ -125,7 +126,11 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
       <div class="counts">${travelling(o, f).map((x) => `<div><label for="got-${x.l.lineId}">${esc(s.count(f.item(x.l)))}</label>${box(st, `got-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div></div>
       <div class="asks">${yesNo('door.torn', s.torn, st.door.torn, f)}${yesNo('door.spoil', s.doorSpoil, st.door.spoil, f)}</div>${actions(button('handover', s.handover, 'main', 'check'), button('release', w.release))}`;
   }
-  // Picked up.
+  // Picked up. When the time to sign is over, a dispatcher can end the run, with a reason.
+  if (role === 'dispatcher' && o.receiptOverdue) {
+    const c = CLOSING[st.lang];
+    return wait(c.overdue, st.asking ? `<div class="sure"><p>${c.sure}</p>${CLOSE_REASONS.map((x) => button('end-run', c.reasons[x], 'quiet', undefined, x)).join('')}${button('keep', c.keep)}</div>` : actions(button('ask', c.end, 'quiet')));
+  }
   if (role !== 'charity') return wait(w.travelling);
   return `${title(s.receiptAsk)}${plan([[s.carried, travelling(o, f).map((x) => esc(`${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: o.handover!.counts![x.l.lineId]! })}`)).join('<br>')]])}${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}${off ? `<p class="note">${w.needsNet}</p>` : ''}`;
 }

@@ -1,4 +1,4 @@
-import { COUNTRY_PROFILES, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
+import { COUNTRY_PROFILES, type CloseReason, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
 import { docket, edit, Fmt, listenToSteps, readBackText, reshapes, reviewed, STRINGS, western } from '@frd/ui';
 import type { Tab } from './admin-words.ts';
 import { ADMIN_ACTS, desk, load, submitted, TABS } from './admin.ts';
@@ -152,7 +152,7 @@ const ACTS: Record<string, (arg: string) => unknown> = {
   approve: () => send({ type: 'approve' }), accept: () => send({ type: 'charityRespond', answer: 'accept_all' }), 'accept-part': () => send({ type: 'charityRespond', answer: 'accept_part', quantities: counts('take') }), decline: () => send({ type: 'charityRespond', answer: 'decline' }),
   claim: () => send({ type: 'claim' }), release: () => send({ type: 'releaseClaim' }), reissue: () => send({ type: 'reissueCode' }),
   handover: () => { const { torn, spoil } = st.door; if (torn === null || spoil === null) { st.error = STRINGS[st.lang].answerBoth; return; } return send({ type: 'handover', code: western($('code')!.value), counts: counts('got'), spoilage: spoil ? ['damage'] : [], packagingDamaged: torn }); },
-  receive: (a) => send({ type: 'receive', result: a as 'received' }), ask: () => { st.asking = true; }, keep: () => { st.asking = false; }, withdraw: () => send({ type: 'cancel' }),
+  receive: (a) => send({ type: 'receive', result: a as 'received' }), ask: () => { st.asking = true; }, keep: () => { st.asking = false; }, withdraw: () => send({ type: 'cancel' }), 'end-run': (a) => send({ type: 'closeUnconfirmed', reason: a as CloseReason }),
   csv: async () => { try { const url = URL.createObjectURL(await api.csv()), a = document.createElement('a'); a.href = url; a.download = `offers-${st.now.slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); } catch (e) { say(e); } },
 };
 document.addEventListener('click', async (e) => {

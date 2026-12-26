@@ -44,6 +44,7 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Nobody approves or overwrites facts they have not seen | `workflow.test.ts`: `a judgement about facts that have changed since is refused`. `api.test.ts`: `nobody approves or overwrites facts…`. `web.e2e.ts`: `a dispatcher who is looking at old facts is told…` |
 | An offer is never stuck after a broken save | `workflow.test.ts`: `a version that already has a stored result is never used again`. `api.test.ts`: `a save that breaks after the rule result was stored…` |
 | A run that nobody signs for can end, with a reason and never as received | `workflow.test.ts`: `a run that nobody signs for…`. `safety-locks.test.ts`: `a run without a receipt ends only…`. `api.test.ts`: `when the charity never signs…` |
+| Ten tries at a password, however they are sent | `api.test.ts`: `ten wrong passwords close a login…`, `tries sent at the same moment, and a restart…` |
 | Five tries at the code, whoever holds the run | `workflow.test.ts`: `giving a run back buys no new tries at the code` |
 | The rules run with the offer's own bakery and charity | `api.test.ts`: `someone who works above the branches…` |
 | Changed facts need a new approval | `safety-locks.test.ts`: `facts changed after the approval need a new approval, at every later step` |

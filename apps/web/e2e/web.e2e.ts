@@ -6,18 +6,18 @@ import type { AddressInfo } from 'node:net';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { Gateway, MemoryQuotaStore, MockProvider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
-import { createApp, sampleOffers, seedDemo } from '../../api/src/index.ts';
+import { createApp, sampleOffers, seedDemo, type App } from '../../api/src/index.ts';
 import { files } from '../build.ts';
 
 /** People in a browser, on the real API and a real Postgres. Only the reader is the offline one. */
 const NOON = Date.parse('2026-12-23T14:00:00Z'), began = Date.now(), secret = 's'.repeat(40);
 let ahead = 0; const now = () => NOON + ahead + Date.now() - began;
-let db: Db, browser: Browser, base: string, stop: () => void;
+let db: Db, browser: Browser, base: string, stop: () => void, app: App;
 before(async () => {
   db = await freshDb(); const demo = await seedDemo(db.owner, 'demo-password');
   await sampleOffers({ owner: db.owner, pools: db, demo, secret, now: now(), days: 3 });
   const gateway = new Gateway({ providers: [new MockProvider()], cache: null, clock: now, quota: new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 }) });
-  const app = createApp({ pools: db, secret, now, gateway, web: await files() });
+  app = createApp({ pools: db, secret, now, gateway, web: await files() });
   await new Promise<void>((ok) => { app.listen(0, '127.0.0.1', ok); }); base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`; stop = () => { app.closeAllConnections(); app.close(); };
   const local = process.env['CHROMIUM_PATH'], bundled = local ? null : (await import('@sparticuz/chromium')).default;
   browser = await chromium.launch({ executablePath: local ?? (await bundled!.executablePath()), args: bundled?.args ?? [], headless: true });
@@ -216,4 +216,28 @@ test('each food is asked only what it needs, and food that no rule clears is rev
   const one = await signIn('berlin', 'dispatcher-de'); await go(one.p, meat); await act(one.p, 'review', 'yes'); await heading(one.p, /Ready to go/); assert.equal(await one.p.locator('[data-act="approve"]').count(), 0, 'whoever reviewed it does not approve it');
   const two = await signIn('berlin', 'dispatcher2-de'); await go(two.p, meat); await act(two.p, 'approve'); await heading(two.p, /Waiting for the charity/); assert.equal(await status(meat), 'OFFERED');
   for (const s of [donor, one, two]) assert.deepEqual(s.faults, []);
+});
+// Last, because the timer also moves the sample offers whose time is over.
+test('a run that nobody signs for is ended by a dispatcher, with a reason', async () => {
+  const call = async (path: string, token: string | null, body?: object) => (await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })).json() as Promise<any>;
+  const by = Object.fromEntries(await Promise.all(['donor', 'dispatcher', 'charity', 'volunteer'].map(async (r) => [r, (await call('/v1/sessions', null, { branch: 'london', login: `${r}-gb`, password: 'demo-password' })).token as string])));
+  const run = async (): Promise<string> => {
+    const { offer } = await call('/v1/offers', by['donor']!, { clientKey: crypto.randomUUID(), message: '12 plain loaves, baked at 6am today, wrapped', photos: [] }), id = offer.id as string;
+    const step = async (r: string, c: object) => { const { v } = (await db.owner.query<{ v: number }>('SELECT facts_version::int AS v FROM offers WHERE id = $1', [id])).rows[0]!, a = await call(`/v1/offers/${id}/commands`, by[r]!, { ...c, seen: v }); assert.ok(a.offer, JSON.stringify(a)); };
+    await step('donor', { type: 'confirmFacts', lines: offer.draftLines.map((l: object) => ({ ...l, allergens: ['gluten_wheat'], packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], needsChilling: false })) });
+    await step('dispatcher', { type: 'approve' }); await step('charity', { type: 'charityRespond', answer: 'accept_all' }); await step('volunteer', { type: 'claim' });
+    await step('volunteer', { type: 'handover', code: (await call(`/v1/offers/${id}/handover-code`, by['donor']!)).code, counts: { l1: 12 }, spoilage: [], packagingDamaged: false }); assert.equal(await status(id), 'PICKED_UP');
+    return id;
+  };
+  const [first, second] = [await run(), await run()], early = await signIn('london', 'dispatcher-gb');
+  await go(early.p, first); assert.equal(await early.p.locator('[data-act="ask"]').count(), 0, 'the charity gets its time first'); await early.p.context().close();
+  try {
+    ahead = 121 * 60_000; await app.sweep();
+    for (const [id, lang, phone, reason, said] of [[first, 'en', false, 'no_answer', /does not answer/], [second, 'ar', true, 'not_delivered', /لم يصل/]] as const) {
+      const { p, faults } = await signIn('london', 'dispatcher-gb', { lang, phone }); assert.equal(await p.locator(`section[aria-labelledby="g-mine"] .slip[href="#${id}"]`).count(), 1, 'it waits for the dispatcher');
+      await go(p, id); await scan(p, `the end of a run, ${lang}`); await act(p, 'ask'); await fits(p, 'the reasons'); await scan(p, `the reasons, ${lang}`);
+      await act(p, 'keep'); assert.equal(await status(id), 'PICKED_UP'); await act(p, 'ask'); await act(p, 'end-run', reason); await heading(p, /Cancelled|Withdrawn|أُلغي|سُحب|ملغ/);
+      assert.equal(await status(id), 'CANCELLED'); assert.match((await p.textContent('#work'))!, said); assert.doesNotMatch((await p.textContent('.log'))!, /closed_without_receipt|receipt_overdue/); assert.deepEqual(faults, []); await p.context().close();
+    }
+  } finally { ahead = 0; }
 });
