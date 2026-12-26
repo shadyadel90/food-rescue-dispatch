@@ -168,7 +168,7 @@ final class StillwarmUITests: XCTestCase {
         _ = named.waitForExistence(timeout: 3)
         // The hours of a day are longer than the screen, and only what shows of them is there.
         for _ in 0..<10 {
-            for choice in [item, named] where choice.exists && choice.isHittable { choice.tap(); return }
+            for choice in [item, named] where choice.waitForExistence(timeout: 1) && choice.isHittable { choice.tap(); return }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.7)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTFail("The menu \(menu) has no \(words)")
@@ -254,6 +254,7 @@ final class StillwarmUITests: XCTestCase {
     }
 
     private func audit(_ app: XCUIApplication, _ place: String) {
+        _ = closedPasswordSheet(app)
         settle() // a screen still sliding or fading in reads as faint text that is not on the screen
         settle()
         // Text that is half under the clock, the bar or the buttons at the bottom cannot be measured. Such a screen is moved and audited again.
@@ -424,7 +425,7 @@ final class StillwarmUITests: XCTestCase {
     }
     private func launch(_ c: City, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-lang", c.lang] + extra
+        app.launchArguments = ["-lang", c.lang, "-noPasswordSheet", "YES"] + extra
         app.launch()
         return app
     }
@@ -450,7 +451,7 @@ final class StillwarmUITests: XCTestCase {
     /// iOS offers to save a password after each sign-in, in a sheet that belongs to the system and covers the app. On a slow Mac it can
     /// come half a minute late, so whoever finds something covered looks for it again.
     private func closePasswordSheet(_ app: XCUIApplication) {
-        let until = Date(timeIntervalSinceNow: 12)
+        let until = Date(timeIntervalSinceNow: 3)
         while Date() < until { if closedPasswordSheet(app) { return }; Thread.sleep(forTimeInterval: 0.5) }
     }
     private func closedPasswordSheet(_ app: XCUIApplication) -> Bool {

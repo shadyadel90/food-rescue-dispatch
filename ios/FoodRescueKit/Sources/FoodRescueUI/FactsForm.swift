@@ -129,11 +129,17 @@ struct QuestionView: View {
     }
 
     /// The day and the time are two answers. Until both are given, the time it was made stays unknown.
+    /// The hours run back from now, because food is mostly offered soon after it was made. An hour that has not come yet is not there.
     @ViewBuilder private func made(_ w: Words, _ f: Formats) -> some View {
+        let latest = day == 0 ? f.place(model.now, now: model.now).minutes / 30 : 47
         VStack(spacing: 12) {
-            Choices(options: [.init(id: "0", text: w("today")), .init(id: "1", text: w("yesterday"))], chosen: day.map(String.init), columns: 2) { day = Int($0); put(f) }
+            Choices(options: [.init(id: "0", text: w("today")), .init(id: "1", text: w("yesterday"))], chosen: day.map(String.init), columns: 2) {
+                day = Int($0)
+                if day == 0, let at = minutes, at > f.place(model.now, now: model.now).minutes { minutes = nil }
+                put(f)
+            }
             Pick(w("bakedTime"), shown: minutes.flatMap { clock($0, f) } ?? w("notKnown")) {
-                ForEach(0..<48, id: \.self) { half in Button(clock(half * 30, f) ?? "") { minutes = half * 30; put(f) }.accessibilityIdentifier("half.\(half)") }
+                ForEach((0...latest).reversed(), id: \.self) { half in Button(clock(half * 30, f) ?? "") { minutes = half * 30; put(f) }.accessibilityIdentifier("half.\(half)") }
             }
             .accessibilityIdentifier("bakedTime")
         }
