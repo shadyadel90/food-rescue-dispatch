@@ -33,9 +33,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: one offer and five roles, tests: "testEnglishWalk testArabicWalk" }
-          - { name: every food and large text, tests: "testCookedMealIsMeasured testLargestText" }
-          - { name: VoiceOver and no signal, tests: "testAccessibilityAudit testDarkMode testOfflineQueue" }
+          - { name: "one offer and five roles, in English", tests: testEnglishWalk }
+          - { name: "one offer and five roles, in Arabic", tests: testArabicWalk }
+          - { name: a cooked meal and the largest text, tests: "testCookedMealIsMeasured testLargestText" }
+          - { name: VoiceOver, tests: testAccessibilityAudit }
+          - { name: dark and no signal, tests: "testDarkMode testOfflineQueue" }
     steps:
       - uses: actions/checkout@v5
       - name: What the app knows and does

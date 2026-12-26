@@ -79,7 +79,7 @@ final class StillwarmUITests: XCTestCase {
         open(app, id)
         let box = el(app, "code")
         reveal(app, box)
-        type(box, code)
+        type(app, box, code)
         choose(app, "torn", false)
         choose(app, "doorSpoil", false)
         shot("\(p)-09-volunteer-handover")
@@ -115,11 +115,14 @@ final class StillwarmUITests: XCTestCase {
     /// Writes an offer on the "Give food" screen and sends it.
     private func give(_ app: XCUIApplication, _ c: City, _ message: String, picture: String? = nil) {
         let field = el(app, "message")
-        app.tabBars.buttons[c.give].tap()
-        // On a slow Mac the system's password sheet comes late and takes the first tap.
-        if !field.waitForExistence(timeout: 5) { closePasswordSheet(app); app.tabBars.buttons[c.give].tap() }
+        // On a slow Mac the system's password sheet comes late and takes the first taps.
+        for _ in 0..<5 where !field.exists {
+            _ = closedPasswordSheet(app)
+            app.tabBars.buttons[c.give].tap()
+            _ = field.waitForExistence(timeout: 5)
+        }
         XCTAssertTrue(field.waitForExistence(timeout: 10), "No place to write an offer")
-        type(field, message)
+        type(app, field, message)
         if let picture { shot(picture) }
         tap(app, "send")
     }
@@ -136,9 +139,9 @@ final class StillwarmUITests: XCTestCase {
             switch question {
             case "keptAs": tap(app, "choice.chilled")
             case "temperature":
-                type(el(app, "tempC"), "4")
+                type(app, el(app, "tempC"), "4")
                 pick(app, "tempAt", "ago.15", c.rtl ? "قبل ١٥ دقيقة" : "15 minutes ago")
-            case "minutesOut": type(el(app, "minutesOut"), "0")
+            case "minutesOut": type(app, el(app, "minutesOut"), "0")
             case "made":
                 tap(app, "choice.0")
                 pick(app, "bakedTime", "half.22", "11:00")
@@ -147,7 +150,7 @@ final class StillwarmUITests: XCTestCase {
                 tap(app, "allergen.gluten_wheat")
                 XCTAssertTrue(el(app, "allergen.gluten_wheat").isSelected, "Wheat was not ticked")
             case "fillings": pick(app, "fillings", "", c.rtl ? "سادة، بدون حشو" : "Plain, no filling")
-            case "amount": type(el(app, "quantity"), "12"); pick(app, "unit", "unit.box", c.rtl ? "علبة" : "boxes")
+            case "amount": type(app, el(app, "quantity"), "12"); pick(app, "unit", "unit.box", c.rtl ? "علبة" : "boxes")
             case "item": tap(app, "choice.other")
             default: choose(app, "ask.\(question)", question == "packaged")
             }
@@ -435,23 +438,25 @@ final class StillwarmUITests: XCTestCase {
         let branch = app.textFields["branch"], login = app.textFields["login"], secret = app.secureTextFields["password"]
         XCTAssertTrue(branch.waitForExistence(timeout: 10))
         // Return goes to the next field, and from the last one it signs in. With the keyboard open the next field can be under the button.
-        type(branch, c.branch + "\n")
-        type(login, "\(role)-\(c.cc)\n")
-        type(secret, password + "\n")
+        type(app, branch, c.branch + "\n")
+        type(app, login, "\(role)-\(c.cc)\n")
+        type(app, secret, password + "\n")
         closePasswordSheet(app)
         loaded(app, "\(role)-\(c.cc) did not get to the list")
     }
-    /// iOS offers to save a password after each sign-in, in a sheet that belongs to the system and covers the app.
+    /// iOS offers to save a password after each sign-in, in a sheet that belongs to the system and covers the app. On a slow Mac it can
+    /// come half a minute late, so whoever finds something covered looks for it again.
     private func closePasswordSheet(_ app: XCUIApplication) {
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard"), names = NSPredicate(format: "label IN %@", ["Not Now", "ليس الآن"])
-        let until = Date(timeIntervalSinceNow: 20) // on a slow Mac it takes its time
-        while Date() < until {
-            for owner in [app, system] {
-                let no = owner.buttons.matching(names).firstMatch
-                if no.exists, no.isHittable { no.tap(); _ = no.waitForNonExistence(timeout: 5); return }
-            }
-            Thread.sleep(forTimeInterval: 0.5)
+        let until = Date(timeIntervalSinceNow: 12)
+        while Date() < until { if closedPasswordSheet(app) { return }; Thread.sleep(forTimeInterval: 0.5) }
+    }
+    private func closedPasswordSheet(_ app: XCUIApplication) -> Bool {
+        let names = NSPredicate(format: "label IN %@", ["Not Now", "ليس الآن"])
+        for owner in [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app] {
+            let no = owner.buttons.matching(names).firstMatch
+            if no.exists, no.isHittable { no.tap(); _ = no.waitForNonExistence(timeout: 5); return true }
         }
+        return false
     }
     private func switchTo(_ c: City, _ role: String) -> XCUIApplication {
         let app = launch(c)
@@ -484,10 +489,23 @@ final class StillwarmUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.exists, "\(message): no bar at the bottom", file: file, line: line)
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)
     }
-    private func type(_ field: XCUIElement, _ text: String) {
+    private func type(_ app: XCUIApplication, _ field: XCUIElement, _ text: String) {
         for _ in 0..<4 where !hasFocus(field) { Thread.sleep(forTimeInterval: 0.5) }
-        for _ in 0..<3 where !hasFocus(field) { field.tap(); Thread.sleep(forTimeInterval: 0.5) }
+        for _ in 0..<3 where !hasFocus(field) {
+            if !field.isHittable { _ = closedPasswordSheet(app) }
+            field.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        // A keyboard that is still sliding in loses letters.
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        Thread.sleep(forTimeInterval: 1)
         field.typeText(text)
+        guard field.elementType != .secureTextField, !text.hasSuffix("\n") else { return }
+        for _ in 0..<3 {
+            guard let got = field.value as? String, got.count < text.count else { return }
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: got.count))
+            field.typeText(text)
+        }
     }
     private func hasFocus(_ field: XCUIElement) -> Bool { (field.value(forKey: "hasKeyboardFocus") as? Bool) == true }
     private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement {
@@ -513,6 +531,7 @@ final class StillwarmUITests: XCTestCase {
         for up in [true, false] {
             for _ in 0..<15 {
                 if e.exists && e.isHittable { return }
+                if closedPasswordSheet(app) { continue }
                 scroll(app, up: up)
             }
         }
