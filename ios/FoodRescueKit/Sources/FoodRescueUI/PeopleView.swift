@@ -6,28 +6,32 @@ import SwiftUI
 /// Roles, branches and the list of changes are managed in the web app.
 struct PeopleView: View {
     let model: AppModel
+    var isRoot = false
     @State private var isAdding = false
     @State private var chosen: Account?
 
     var body: some View {
         let w = model.words, f = model.formats
-        List {
-            if model.error != nil { Section { Notice(model: model) } }
-            ForEach(model.people) { person in
-                Button { model.secret = nil; model.error = nil; chosen = person } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(person.name + (person.you ? " (\(w("admin.you")))" : "")).foregroundStyle(person.closed ? Theme.soft : Theme.ink)
-                        Text([w("who.\(person.role.rawValue)"), branch(person.branch, w), person.closed ? w("admin.closed") : person.mustChange ? w("admin.waiting") : nil].compactMap { $0 }.joined(separator: f.separator))
-                            .font(.subheadline).foregroundStyle(Theme.soft)
+        Screen {
+            Text(w("admin.title.people")).title()
+            if model.error != nil { Notice(model: model) }
+            Card {
+                ForEach(model.people) { person in
+                    if person.id != model.people.first?.id { Rule() }
+                    Button { model.secret = nil; model.error = nil; chosen = person } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(person.name + (person.you ? " (\(w("admin.you")))" : "")).font(.row).foregroundStyle(person.closed ? Theme.soft : Theme.ink)
+                            Text([w("who.\(person.role.rawValue)"), branch(person.branch, w), person.closed ? w("admin.closed") : person.mustChange ? w("admin.waiting") : nil].compactMap { $0 }.joined(separator: f.separator))
+                                .font(.note).foregroundStyle(Theme.soft)
+                        }
+                        .multilineTextAlignment(.leading).padding(.horizontal, 20).padding(.vertical, 14).frame(maxWidth: .infinity, minHeight: 72, alignment: .leading).contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
+                    .disabled(person.you)
                 }
-                .disabled(person.you)
             }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle(w("admin.title.people"))
-        .toolbar { Button(w("admin.addPerson"), systemImage: "plus") { model.secret = nil; model.error = nil; isAdding = true } }
+        } foot: { Button(w("admin.addPerson")) { model.secret = nil; model.error = nil; isAdding = true }.buttonStyle(MainButton()) }
+        .plainBar(w("admin.title.people"))
         .task { await model.loadPeople() }
         .sheet(isPresented: $isAdding) { AddPersonView(model: model) }
         .sheet(item: $chosen) { PersonView(model: model, person: $0) }
@@ -40,7 +44,7 @@ struct SecretView: View {
     var body: some View {
         if let secret = model.secret {
             Section {
-                Text(secret.password).font(.title2.weight(.semibold)).monospaced().textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
+                Text(secret.password).font(.system(.title2, design: .monospaced)).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
             } header: { Text(model.words("admin.secret", secret.login)).foregroundStyle(Theme.soft) } footer: { Text(model.words("admin.secretHint")).foregroundStyle(Theme.soft) }
         }
     }
@@ -62,8 +66,8 @@ struct AddPersonView: View {
                 SecretView(model: model)
                 if model.secret == nil {
                     Section {
-                        TextField(w("admin.name"), text: $name)
-                        TextField(w("admin.login"), text: $login).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        TextField(w("admin.name"), text: $name, prompt: hint(w("admin.name"))).fieldSide(model.lang)
+                        TextField(w("admin.login"), text: $login, prompt: hint(w("admin.login"))).textInputAutocapitalization(.never).autocorrectionDisabled().fieldSide(model.lang)
                         Picker(w("admin.role"), selection: $role) { ForEach(Role.allCases, id: \.self) { Text(w("who.\($0.rawValue)")).tag($0) } }
                         Picker(w("admin.branch"), selection: $branch) {
                             ForEach(model.branches) { Text($0.code ?? $0.path).tag($0.path) }
@@ -74,6 +78,7 @@ struct AddPersonView: View {
                         .disabled(model.isBusy || name.isEmpty || login.isEmpty || branch.isEmpty)
                 }
             }
+            .calmList()
             .navigationTitle(w("admin.addPerson"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button(w("done")) { model.secret = nil; dismiss() } }
@@ -113,6 +118,7 @@ struct PersonView: View {
                 }
                 .disabled(model.isBusy)
             }
+            .calmList()
             .navigationTitle(current.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button(w("done")) { model.secret = nil; dismiss() } }

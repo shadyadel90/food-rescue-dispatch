@@ -2,7 +2,9 @@
 
 One SwiftUI app for bakers, dispatchers, charities, volunteers and admins, in Arabic and English, on the same API as the web app.
 
-**Nobody has compiled or run it yet.** It was written on a machine with no Swift compiler. The files were checked with a syntax parser, and Node tests check that every word exists in both languages and that the API still sends what the app reads. Expect to fix some compile errors first.
+The screens follow look 1, as the web app does: one thing on a screen, three places at the bottom, one question at a time. The app asks about every kind of food that the rules know, and for food that has to stay cold or hot it asks for the temperature. A person types it, and nothing fills it in for them.
+
+GitHub builds the app on a Mac for every change (`.github/workflows/phone.yml`) and walks through it on a simulated iPhone, in both languages. It has not been on a real iPhone yet, and VoiceOver has only been checked by Xcode's own audit. [The pictures](../docs/design/screenshots/iphone/README.md) come from that walk.
 
 ## First build, on a Mac with Xcode 16 or later
 

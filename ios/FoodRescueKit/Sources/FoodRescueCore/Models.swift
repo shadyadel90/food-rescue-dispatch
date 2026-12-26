@@ -54,12 +54,13 @@ public struct LineFacts: Codable, Sendable, Equatable, Identifiable {
     public var homeMade: Bool?
     public var spoilage: [String]?
     public var qualityInspection: QualityInspection?
-    // This app shows no field for these four yet. It sends back what somebody else has stated, so that an edit here does not lose it.
-    // A dispatcher's review is left out on purpose: facts that are stated again need a new one.
+    /// The next four are asked only for food that has to stay cold, frozen or hot. A person measures them. No reader ever fills in a temperature.
     public var keptAs: String?
     public var tempC: Double?
     public var tempAt: String?
     public var minutesOut: Int?
+    /// A dispatcher's look at food that no official rule clears.
+    public var review: QualityInspection?
     public var id: String { lineId }
 
     public static func empty(_ lineId: String = "l1") -> LineFacts { LineFacts(lineId: lineId, allergenCheckExhausted: false) }
@@ -92,6 +93,7 @@ public struct LineFacts: Codable, Sendable, Equatable, Identifiable {
         try c.encode(tempC, forKey: .tempC)
         try c.encode(tempAt, forKey: .tempAt)
         try c.encode(minutesOut, forKey: .minutesOut)
+        try c.encode(review, forKey: .review)
     }
 }
 
