@@ -439,7 +439,7 @@ final class StillwarmUITests: XCTestCase {
         XCTAssertTrue(branch.waitForExistence(timeout: 15), "Signing out did not show the sign-in form")
     }
     private func signIn(_ app: XCUIApplication, _ c: City, _ role: String) {
-        let branch = app.textFields["branch"], login = app.textFields["login"], secret = app.secureTextFields["password"]
+        let branch = app.textFields["branch"], login = app.textFields["login"], secret = el(app, "password")
         XCTAssertTrue(branch.waitForExistence(timeout: 10))
         // Return goes to the next field, and from the last one it signs in. With the keyboard open the next field can be under the button.
         type(app, branch, c.branch + "\n")

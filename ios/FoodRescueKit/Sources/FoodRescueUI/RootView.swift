@@ -82,15 +82,25 @@ public struct RootView: View {
     }
 }
 
-/// iOS offers to save a password after a sign-in. A test asks it not to, because on a slow Mac that sheet comes at any moment and
-/// covers the screen that is being looked at. An app from the store always lets it.
-@MainActor let savesPasswords: Bool = {
-    #if DEBUG
-    return !UserDefaults.standard.bool(forKey: "noPasswordSheet")
-    #else
-    return true
-    #endif
-}()
+/// iOS offers to save a password after a sign-in, and nothing but a plain field stops it. A test asks for the plain field, because on
+/// a slow Mac that sheet comes at any moment and covers the screen that is being looked at. An app from the store always hides what is typed.
+struct SecretField: View {
+    let name: String
+    @Binding var text: String
+    var prompt: Text
+    var type = UITextContentType.password
+
+    private var isHidden: Bool {
+        #if DEBUG
+        return !UserDefaults.standard.bool(forKey: "noPasswordSheet")
+        #else
+        return true
+        #endif
+    }
+    var body: some View {
+        if isHidden { SecureField(name, text: $text, prompt: prompt).textContentType(type) } else { TextField(name, text: $text, prompt: prompt).textInputAutocapitalization(.never).autocorrectionDisabled() }
+    }
+}
 
 struct SignInView: View {
     let model: AppModel
@@ -109,8 +119,8 @@ struct SignInView: View {
                 TextField(w("branch"), text: $branch, prompt: hint(w("branch"))).textContentType(.organizationName).fieldSide(model.lang).accessibilityIdentifier("branch").focused($typing, equals: .branch).submitLabel(.next).onSubmit { typing = .login }.box()
                 Text(w("branchHint")).font(.note).foregroundStyle(Theme.soft)
             }
-            Named(w("login")) { TextField(w("login"), text: $login, prompt: hint(w("login"))).textContentType(savesPasswords ? .username : nil).fieldSide(model.lang).accessibilityIdentifier("login").focused($typing, equals: .login).submitLabel(.next).onSubmit { typing = .password }.box() }
-            Named(w("password")) { SecureField(w("password"), text: $password, prompt: hint(w("password"))).textContentType(savesPasswords ? .password : .oneTimeCode).fieldSide(model.lang).accessibilityIdentifier("password").focused($typing, equals: .password).submitLabel(.go).onSubmit { signIn() }.box() }
+            Named(w("login")) { TextField(w("login"), text: $login, prompt: hint(w("login"))).textContentType(.username).fieldSide(model.lang).accessibilityIdentifier("login").focused($typing, equals: .login).submitLabel(.next).onSubmit { typing = .password }.box() }
+            Named(w("password")) { SecretField(name: w("password"), text: $password, prompt: hint(w("password"))).fieldSide(model.lang).accessibilityIdentifier("password").focused($typing, equals: .password).submitLabel(.go).onSubmit { signIn() }.box() }
             Languages(model: model)
         } foot: {
             Button(w("signIn")) { signIn() }
