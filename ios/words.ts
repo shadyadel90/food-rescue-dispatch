@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CATALOG, UNITS, type Lang } from '@frd/domain';
 import { ADMIN } from '../apps/web/src/admin-words.ts';
+import { CLOSING } from '../apps/web/src/closing-words.ts';
 import { WORDS } from '../apps/web/src/words.ts';
 import { SITE } from '../packages/ui/src/site-strings.ts';
 import { STRINGS } from '../packages/ui/src/strings.ts';
@@ -25,6 +26,7 @@ export function table(lang: Lang): Record<string, string> {
   put('', { name, who, legend, readback, right, stillNeed, confirm, notKnown, plain, today, yesterday, noLabel, unreadable, dontKnow, yes, no, ask, decision, decided, explain, passed, ruleName, changeFacts, whatNext, mouldAsk, mouldYes, mouldNo, changedAsk, changedOk, genericResolve, quality, qualityOk, qualityBad, approve, approveHint, accept, acceptPart, decline, accepting, travels, claim, distance, pickup, dropoff, closes, code, count, torn, doorSpoil, handover, wrong, locked, reissue, received, refuse: refused, receiptAsk, answerBoth, carried, noCount, less, oneMore, celsius, readWhen, justNow, outHint, noneOfThese, reviewAsk, reviewOk, reviewNo, reviewSave, reviewAll, reviewLine: s.reviewLine, bakedDay: s.bakedDay, bakedTime: s.bakedTime, over: done, errors, docket, history, events, label, labelKind, labelDay, line, dates: s.rules.dates, status: SITE[lang].desk.status, codeLocked: SITE[lang].desk.locked, codeWord: SITE[lang].codeWord, next: SITE[lang].next, previous: SITE[lang].previous, everyDetail: SITE[lang].all, askNo: SITE[lang].askNo, kind: SITE[lang].kind, tab: { home: s.views.home, give: s.views.run } } as unknown as Tree);
   // Some short names mean something else in the web app, so they get a name of their own here.
   const { ask: askLeft, received: totalsReceived, yes: _b, colleague: _c, ...rest } = w; put('', { ...rest, askLeft, totalsReceived, needsColleague: w.colleague } as unknown as Tree);
+  put('events', CLOSING[lang].events); // a run that a dispatcher ended in the web app shows in the phone's history too
   put('admin', a as unknown as Tree); put('rule', c.rule); put('item', c.item); put('unit', c.unit); put('keptAs', c.keptAs); put('filling', c.filling); put('allergen', c.allergen); put('field', c.field);
   for (const u of UNITS) { out[`unitOne.${u}`] = u; out[`unitFew.${u}`] = FEW[lang][u] ?? c.unit[u]; }
   put('', PHONE[lang]);
