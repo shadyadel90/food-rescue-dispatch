@@ -144,7 +144,7 @@ final class StillwarmUITests: XCTestCase {
             case "minutesOut": type(app, el(app, "minutesOut"), "0")
             case "made":
                 tap(app, "choice.0")
-                pick(app, "bakedTime", "half.22", "11:00")
+                pick(app, "bakedTime", "half.22", c.rtl ? "١١:٠٠ ص" : "11:00")
             case "date": pick(app, "label", "label.none", c.rtl ? "لا يوجد ملصق تاريخ" : "No date label")
             case "allergens":
                 tap(app, "allergen.gluten_wheat")
@@ -164,11 +164,14 @@ final class StillwarmUITests: XCTestCase {
     /// A choice from a menu, by its name in the code or, where the system drops that, by its words.
     private func pick(_ app: XCUIApplication, _ menu: String, _ id: String, _ words: String) {
         tap(app, menu)
-        let item = app.buttons.matching(identifier: id.isEmpty ? "-" : id).firstMatch
-        if item.waitForExistence(timeout: 2) { item.tap(); return }
-        let named = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-        XCTAssertTrue(named.waitForExistence(timeout: 3), "The menu \(menu) has no \(words)")
-        named.tap()
+        let item = app.buttons.matching(identifier: id.isEmpty ? "-" : id).firstMatch, named = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        _ = named.waitForExistence(timeout: 3)
+        // The hours of a day are longer than the screen, and only what shows of them is there.
+        for _ in 0..<10 {
+            for choice in [item, named] where choice.exists && choice.isHittable { choice.tap(); return }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.7)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTFail("The menu \(menu) has no \(words)")
     }
 
     // MARK: Food that is not bread
