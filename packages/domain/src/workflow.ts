@@ -1,3 +1,4 @@
+import { canArrive, rankDestinations, misfits, takesFood, type Destination, type SaidNo } from './destinations.ts';
 import { packForCountry } from './packs/index.ts';
 import { evaluateRules, kindOf, type RuleReport } from './rules.ts';
 import { KIND_OF, type Actor, type LineFacts, type Role, type Spoilage, type Warning, type WarningCode } from './types.ts';
@@ -13,7 +14,7 @@ export type CloseReason = (typeof CLOSE_REASONS)[number];
 export interface OfferEvent { seq: number; at: string; actor: Actor; type: string; from: Status; to: Status; attribution: 'HUMAN' | 'SYSTEM' | 'AI_AGENT' | 'AI_AGENT_ASSISTED'; detail: Record<string, unknown> }
 export interface Offer {
   id: string; clientKey: string; tenantId: string; regionId: string; countryCode: string; orgPath: string;
-  donorId: string; receiverId: string | null; timeZone: string; capturedAt: string; pickupWindowEnd: string | null;
+  donorId: string; /** Empty until the facts are confirmed, in an area with several destinations. */ receiverId: string | null; timeZone: string; capturedAt: string; pickupWindowEnd: string | null;
   status: Status;
   /** Proposed by a reader. Shown to a person, never given to the rules. */
   draftLines: LineFacts[];
@@ -22,6 +23,12 @@ export interface Offer {
   lines: LineFacts[];
   confirmedBy: { userId: string; at: string } | null;
   factsVersion: number;
+  /** The dispatcher who picked the destination. Left out when the system proposed it. */
+  pickedBy?: string;
+  /** The destinations that said no or did not answer. The next one is asked. */
+  declined?: SaidNo[];
+  /** Until when the destination may answer. Only set while another one is left to ask. */
+  answerBy?: string;
   warnings: Warning[];
   questionsAsked: number;
   ruleReport: RuleReport | null;
@@ -48,6 +55,8 @@ export type Command =
   | { type: 'raiseWarning'; code: WarningCode; lineId: string | null; params: Record<string, string | number> }
   | { type: 'resolveWarning'; warningId: string; finding?: Warning['finding'] }
   | { type: 'approve' }
+  | { type: 'setDestination'; destinationId: string }
+  | { type: 'noAnswer' }
   | { type: 'charityRespond'; answer: 'accept_all' | 'accept_part' | 'decline'; quantities?: Record<string, number> }
   | { type: 'claim'; codeHash: string }
   | { type: 'releaseClaim' }
@@ -63,6 +72,8 @@ export interface CommandContext {
   now: string;
   plan: { pickupAt: string; dropoffAt: string; receiverClosesAt: string | null };
   receiver: { id: string; nonprofit: boolean | null } | null;
+  /** Every destination of the area. When it is given, the plan and the receiver are read from here, by the offer's own `receiverId`. */
+  destinations?: readonly Destination[];
   /** Compares against the stored hash. The code itself never enters the offer. */
   verifyCode: (code: string, hash: string) => boolean;
   /** The highest version that already has a stored rule result. It can be ahead of the offer when a save broke after the result was stored. */
@@ -70,7 +81,7 @@ export interface CommandContext {
   /** The version of the facts on the person's screen. A judgement about older facts is refused. */
   seen?: number;
 }
-export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'same_person' | 'facts_changed' | 'already_claimed' | 'not_due' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer';
+export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'same_person' | 'facts_changed' | 'already_claimed' | 'not_due' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer' | 'destination_not_found' | 'destination_blocked' | 'destination_changed';
 export interface CommandError { code: CommandErrorCode; status: Status; detail?: Record<string, unknown> }
 /** A refusal still returns the offer, because some refusals change it, such as a counted wrong code. */
 export type CommandResult = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
@@ -84,6 +95,8 @@ const PERMIT: Record<Command['type'], { who: readonly Kind[]; when: readonly Sta
   raiseWarning: { who: ['model', 'system', 'donor', 'dispatcher', 'volunteer', 'charity'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
   resolveWarning: { who: ['donor', 'dispatcher'], when: ['NEEDS_INFO', 'READ_BACK', 'ON_HOLD'] },
   approve: { who: ['dispatcher'], when: ['IN_REVIEW'] },
+  setDestination: { who: ['dispatcher'], when: ['ON_HOLD', 'IN_REVIEW'] },
+  noAnswer: { who: ['system'], when: ['OFFERED'] },
   charityRespond: { who: ['charity'], when: ['OFFERED'] },
   claim: { who: ['volunteer'], when: ['ACCEPTED'] },
   releaseClaim: { who: ['volunteer', 'dispatcher', 'system'], when: ['CLAIMED'] },
@@ -96,7 +109,7 @@ const PERMIT: Record<Command['type'], { who: readonly Kind[]; when: readonly Sta
   cancel: { who: ['donor', 'dispatcher'], when: ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'IN_REVIEW', 'OFFERED', 'ACCEPTED', 'CLAIMED'] },
 };
 /** Commands that judge the facts, so they need the facts that stand now. */
-export const JUDGES: readonly Command['type'][] = ['confirmFacts', 'resolveWarning', 'approve'];
+export const JUDGES: readonly Command['type'][] = ['confirmFacts', 'resolveWarning', 'approve', 'setDestination'];
 export const MODEL_COMMANDS = (Object.keys(PERMIT) as Command['type'][]).filter((c) => PERMIT[c].who.includes('model'));
 
 export function createOffer(i: Pick<Offer, 'id' | 'clientKey' | 'tenantId' | 'regionId' | 'countryCode' | 'orgPath' | 'donorId' | 'receiverId' | 'timeZone' | 'capturedAt' | 'pickupWindowEnd'>): Offer {
@@ -126,6 +139,17 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
     return { ok: true, offer: o };
   };
   const check = () => runRules(o, ctx);
+  /** The destination said no or said nothing, so the next one is filled in and a dispatcher looks again. */
+  const passOn = (reason: SaidNo['reason'], type: string): CommandResult => {
+    const all = (ctx.destinations ?? []).filter((d) => !d.closed), was = o.receiverId;
+    if (all.length > 1 && was) o.declined = [...(o.declined ?? []), { destinationId: was, reason, at: ctx.now }];
+    const next = rankDestinations(o, all, packForCountry(o.countryCode)).find((x) => x.misfits.length === 0 && x.to.id !== was)?.to;
+    if (next) { goTo(o, next.id); check(); return done(type, { factsVersion: o.factsVersion, decision: o.ruleReport!.decision, destination: next.id }); }
+    if (reason === 'no') { delete o.answerBy; o.status = 'DECLINED'; return done(type); }
+    // Nobody is left to ask, so this one may still answer until the time of the food is over.
+    const waits = structuredClone(current); delete waits.answerBy; log(waits, from, type, actor, ctx.now, {});
+    return { ok: true, offer: waits };
+  };
 
   switch (cmd.type) {
     case 'recordExtraction': {
@@ -153,6 +177,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       // A line that was left out, or came back under another name, is a changed fact too.
       const dropped = kind === 'dispatcher' ? undefined : o.draftLines.filter((d) => !o.lines.some((l) => l.lineId === d.lineId)).map((d) => softened(d, null, o.countryCode)).find((x) => x !== null);
       if (dropped) addWarning(o, 'safety_fact_changed', null, { field: dropped }, 'system');
+      propose(o, ctx);
       check();
       return done('facts_confirmed', { factsVersion: o.factsVersion, decision: o.ruleReport!.decision, ...delta }, o.draftedBy !== null);
     }
@@ -172,19 +197,33 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
         }
       }
       w.resolvedBy = userId; w.finding = cmd.finding ?? 'corrected';
-      if (o.confirmedBy) check();
+      if (o.confirmedBy) { propose(o, ctx); check(); }
       return done('warning_resolved', { code: w.code, warning: w.code, finding: w.finding });
     }
     case 'approve': {
       if (needsColleague(o, userId)) return refuse('same_person');
-      check(); // the clock has moved since the last check
+      const was = o.receiverId;
+      propose(o, ctx); check(); // the clock has moved since the last check
       if (o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'approval_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
+      // The one on the screen would be closed by now. Whoever approves has to see the new one first.
+      if (o.receiverId !== was) { log(o, from, 'approval_refused', actor, ctx.now, { decision: o.ruleReport!.decision, destination: o.receiverId }); return refuse('destination_changed', o); }
       o.approval = { dispatcherId: userId, at: ctx.now, factsVersion: o.factsVersion };
       o.status = 'OFFERED';
+      const rest = rankDestinations(o, ctx.destinations ?? [], packForCountry(o.countryCode)).filter((x) => x.misfits.length === 0 && x.to.id !== o.receiverId);
+      if (rest.length > 0) o.answerBy = new Date(Date.parse(ctx.now) + ANSWER_MINUTES * 60_000).toISOString();
       return done('dispatch_approved', { factsVersion: o.factsVersion, lines: allowedLineIds(o) }, o.draftedBy !== null);
     }
+    case 'setDestination': {
+      const to = ctx.destinations?.find((d) => d.id === cmd.destinationId && !d.closed);
+      if (!to) return refuse('destination_not_found');
+      goTo(o, to.id); o.pickedBy = userId; check();
+      // A block is final. Picking the wrong place must not end food that could go to another one, so the offer stays as it was.
+      if (o.ruleReport!.decision === 'BLOCK') return refuse('destination_blocked');
+      return done('destination_set', { factsVersion: o.factsVersion, decision: o.ruleReport!.decision, destination: to.id });
+    }
+    case 'noAnswer': return passOn('no_answer', 'answer_overdue');
     case 'charityRespond': {
-      if (cmd.answer === 'decline') { o.status = 'DECLINED'; return done('charity_declined'); }
+      if (cmd.answer === 'decline') return passOn('no', 'charity_declined');
       const q: Record<string, number> = {};
       for (const id of allowedLineIds(o)) {
         const max = o.lines.find((l) => l.lineId === id)!.quantity!;
@@ -194,6 +233,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       }
       if (Object.keys(q).length === 0) return refuse('count_not_valid');
       o.charity = { userId, at: ctx.now, quantities: q };
+      delete o.answerBy;
       o.status = 'ACCEPTED';
       return done('charity_accepted', { quantities: q });
     }
@@ -262,14 +302,17 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
 
 /** How long a volunteer may hold a run before it goes back to the list. A demo choice. */
 export const CLAIM_MINUTES = 90;
+/** How long a destination has to answer while another one is left to ask. A demo choice. */
+export const ANSWER_MINUTES = 20;
 /** How long the charity has to sign before the dispatcher is asked to look. A demo choice about paperwork. It says nothing about how long food stays safe. */
 export const RECEIPT_MINUTES = 120;
 const receiptDue = (o: Offer): string => new Date(Date.parse(o.handover!.at!) + RECEIPT_MINUTES * 60_000).toISOString();
 /** What the timer should do next, and when. With no pickup window an offer lasts a day. */
-export function dueNext(o: Offer): { at: string; command: 'expire' | 'releaseClaim' | 'flagReceipt' } | null {
+export function dueNext(o: Offer): { at: string; command: 'expire' | 'releaseClaim' | 'flagReceipt' | 'noAnswer' } | null {
   if (FINAL.includes(o.status)) return null;
   if (o.status === 'PICKED_UP') return o.receiptOverdue ? null : { at: receiptDue(o), command: 'flagReceipt' };
   const end = o.pickupWindowEnd ?? new Date(Date.parse(o.capturedAt) + 86_400_000).toISOString();
+  if (o.status === 'OFFERED' && o.answerBy && Date.parse(o.answerBy) < Date.parse(end)) return { at: o.answerBy, command: 'noAnswer' };
   const back = o.status === 'CLAIMED' && o.claim ? new Date(Date.parse(o.claim.at) + CLAIM_MINUTES * 60_000).toISOString() : null;
   return back && Date.parse(back) < Date.parse(end) ? { at: back, command: 'releaseClaim' } : { at: end, command: 'expire' };
 }
@@ -290,12 +333,32 @@ export const allowedLineIds = (o: Offer): string[] => (o.ruleReport?.lines ?? []
 
 function runRules(o: Offer, ctx: CommandContext): void {
   o.factsVersion = Math.max(o.factsVersion, ctx.savedVersion ?? 0) + 1; // a version that has a stored result is never used for other facts
-  o.approval = null;
+  o.approval = null; delete o.answerBy;
+  const to = ctx.destinations?.find((d) => d.id === o.receiverId);
+  // A place that an admin has closed gets no new food. A run that is already on its way there goes on.
+  const receiver = !ctx.destinations ? ctx.receiver : to && (!to.closed || o.status === 'CLAIMED') ? { id: to.id, nonprofit: to.nonprofit } : null;
+  const plan = to ? { pickupAt: to.pickupAt, dropoffAt: to.dropoffAt, receiverOpensAt: to.opensAt, receiverClosesAt: to.closesAt } : ctx.plan;
   o.ruleReport = evaluateRules(o.lines, packForCountry(o.countryCode), {
-    now: ctx.now, capturedAt: o.capturedAt, timeZone: o.timeZone, pickupAt: ctx.plan.pickupAt, dropoffAt: ctx.plan.dropoffAt, receiverClosesAt: ctx.plan.receiverClosesAt,
-    pickupWindowEnd: o.pickupWindowEnd, openWarnings: o.warnings.filter((w) => w.resolvedBy === null), receiver: ctx.receiver, confirmedByHuman: o.confirmedBy !== null,
+    now: ctx.now, capturedAt: o.capturedAt, timeZone: o.timeZone, ...plan,
+    pickupWindowEnd: o.pickupWindowEnd, openWarnings: o.warnings.filter((w) => w.resolvedBy === null), receiver, confirmedByHuman: o.confirmedBy !== null,
   });
   o.status = o.ruleReport.decision === 'ALLOW' ? 'IN_REVIEW' : o.ruleReport.decision === 'HOLD' ? 'ON_HOLD' : 'BLOCKED';
+}
+/** A new destination starts with a clean page: what another one accepted, and the run there, belong to that one. */
+function goTo(o: Offer, id: string | null): void {
+  if (o.handover) o.codeTries = Math.max(o.codeTries ?? 0, o.handover.attempts);
+  o.receiverId = id; delete o.pickedBy; delete o.answerBy; o.charity = null; o.claim = null; o.handover = null;
+}
+/** Keeps the destination while it fits, and fills in the nearest one that does. Picks nothing when none fits, and the rules then hold the offer. */
+function propose(o: Offer, ctx: CommandContext): void {
+  if (!ctx.destinations) return;
+  const pack = packForCountry(o.countryCode), open = ctx.destinations.filter((d) => !d.closed), now = open.find((d) => d.id === o.receiverId);
+  // A dispatcher's pick stays, although it may not list this food, as long as the food can still arrive.
+  if (now && (o.pickedBy ? canArrive(now) : misfits(o, now, pack).length === 0)) return;
+  const next = rankDestinations(o, open, pack).find((x) => x.misfits.length === 0)?.to;
+  // With one destination there is nothing to choose, so the rules say what is wrong with it.
+  if (!next && now && open.length === 1 && takesFood(o.lines, now, pack)) return;
+  if ((next?.id ?? null) !== o.receiverId) goTo(o, next?.id ?? null);
 }
 /** Statuses from which nothing more happens. */
 export const CLOSED: readonly Status[] = ['BLOCKED', 'DECLINED', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'];

@@ -13,7 +13,7 @@ export type ReasonCode =
   | 'allergens_unknown' | 'allergens_still_unknown' | 'allergens_implausible' | 'already_served' | 'home_made' | 'packaging_damaged' | 'left_unattended'
   | 'too_warm' | 'too_cool' | 'out_too_long' | 'not_kept_safe' | 'temp_time_future' | 'temp_reading_old'
   | 'review_no_rule' | 'review_trip' | 'review_advice' | 'review_approval' | 'review_no_date' | 'review_not_sealed' | 'review_failed'
-  | 'dropoff_too_late' | 'pickup_too_late' | 'receiver_hours_unknown' | 'nonprofit_unknown';
+  | 'no_destination' | 'dropoff_too_late' | 'dropoff_too_early' | 'pickup_too_late' | 'receiver_hours_unknown' | 'nonprofit_unknown';
 
 export interface RuleResult { ruleId: RuleId; lineId: string | null; outcome: Decision | 'PASS'; reason: ReasonCode; params: Record<string, string | number> }
 export interface RuleContext {
@@ -23,6 +23,8 @@ export interface RuleContext {
   pickupAt: string;
   dropoffAt: string;
   pickupWindowEnd: string | null;
+  /** Left out or empty where the receiver is open from the start of the day. */
+  receiverOpensAt?: string | null;
   receiverClosesAt: string | null;
   openWarnings: readonly OpenWarning[];
   receiver: { id: string; nonprofit: boolean | null } | null;
@@ -175,8 +177,10 @@ function evaluateShared(lines: readonly LineFacts[], pack: PolicyPack, ctx: Rule
   if (ctx.confirmedByHuman !== true) add('R5', 'HOLD', 'not_confirmed');
   for (const w of ctx.openWarnings) if (w.lineId === null || !lines.some((l) => l.lineId === w.lineId)) add('R5', 'HOLD', 'open_warning', { warning: w.code });
 
-  if (ctx.receiverClosesAt === null) add('R10', 'HOLD', 'receiver_hours_unknown');
+  if (ctx.receiver === null) add('R10', 'HOLD', 'no_destination');
+  else if (ctx.receiverClosesAt === null) add('R10', 'HOLD', 'receiver_hours_unknown');
   else if (Date.parse(ctx.dropoffAt) > Date.parse(ctx.receiverClosesAt)) add('R10', 'BLOCK', 'dropoff_too_late');
+  else if (ctx.receiverOpensAt && Date.parse(ctx.dropoffAt) < Date.parse(ctx.receiverOpensAt)) add('R10', 'HOLD', 'dropoff_too_early');
   if (ctx.pickupWindowEnd !== null && Date.parse(ctx.pickupAt) > Date.parse(ctx.pickupWindowEnd)) add('R10', 'BLOCK', 'pickup_too_late');
   if (!out.some((r) => r.ruleId === 'R10')) add('R10', 'PASS', 'ok');
 
