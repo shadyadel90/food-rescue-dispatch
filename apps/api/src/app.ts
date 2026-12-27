@@ -7,13 +7,17 @@ import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Lo
 import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
+import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
 import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
 /** An answer that is not JSON. */
 class Raw { readonly type: string; readonly body: Buffer | string; readonly headers: Record<string, string>; constructor(type: string, body: Buffer | string, headers: Record<string, string> = {}) { this.type = type; this.body = body; this.headers = headers; } }
-interface Seen { route: string; who: Person | null; offer: string | null }
+/** Someone who has asked to join. No role that the rest of the app knows, so the compiler lets them reach nothing but `applicantRoute`. */
+interface Applicant extends Omit<Person, 'role'> { role: 'applicant' }
+type Who = (Person | Applicant) & { name: string; mustChange: boolean };
+interface Seen { route: string; who: Who | null; offer: string | null }
 class HttpError extends Error { readonly status: number; constructor(status: number, code: string) { super(code); this.status = status; } }
 export interface App extends Server { /** Moves what is due. Call it every half minute. */ sweep(): Promise<number> }
 
@@ -21,15 +25,15 @@ export function createApp(o: AppOptions): App {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true), log = o.log ?? (() => {});
   const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret);
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
-  const admin = new AdminService(o.pools.app, hasher, now);
+  const admin = new AdminService(o.pools.app, hasher, now), joining = new JoinService(o.pools.app, hasher, now, o.secret);
   const offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor });
 
   /** The token says who and where. The role and the branch are read from the database on every request. */
-  async function person(t: Record<string, string>): Promise<Person & { name: string; mustChange: boolean }> {
+  async function person(t: Record<string, string>): Promise<Who> {
     const wide = { tenantId: t['tenantId']!, regionId: t['regionId']!, countryCode: t['countryCode']!, orgPath: t['orgPath']!, userId: t['userId']! };
-    const p = await withScope(o.pools.app, wide, async (c) => (await c.query<{ role: Role; org_path: string; display_name: string; must_change: boolean }>('SELECT role, org_path::text, display_name, must_change FROM people WHERE id = $1 AND anonymized_at IS NULL AND closed_at IS NULL AND session_no::text = $2', [wide.userId, t['session'] ?? ''])).rows[0]);
+    const p = await withScope(o.pools.app, wide, async (c) => (await c.query<{ role: Role | 'applicant'; org_path: string; display_name: string; must_change: boolean }>('SELECT role, org_path::text, display_name, must_change FROM people WHERE id = $1 AND anonymized_at IS NULL AND closed_at IS NULL AND session_no::text = $2', [wide.userId, t['session'] ?? ''])).rows[0]);
     if (!p) throw new HttpError(401, 'sign_in_needed');
-    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, session: t['session']!, name: p.display_name, mustChange: p.must_change };
+    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, session: t['session']!, name: p.display_name, mustChange: p.must_change } as Who;
   }
   /** Ten wrong passwords for one login, then a wait. Each try is counted before its password is checked, in the database, so tries sent together, a restart or a second process win no more of them. */
   const LIMIT = 10, WAIT = '15 minutes';
@@ -62,6 +66,12 @@ export function createApp(o: AppOptions): App {
     const file = req.method === 'GET' ? o.web?.get(pathname) : undefined;
     if (file) { seen.route = `GET ${pathname}`; return [200, new Raw(file.type, file.body, WEB_HEADERS)]; }
     if (at === 'POST /v1/sessions') { seen.route = at; return [201, await signIn(await json(req))]; }
+    if (at === 'GET /v1/join/areas') { seen.route = at; return [200, { areas: await joining.areas() }]; }
+    if (at === 'POST /v1/join') {
+      seen.route = at; const p = parseJoin(await json(req)); if (!p) throw new HttpError(400, 'not_valid');
+      const r = await joining.apply(p); if (r !== 'ok') throw new HttpError(r === 'too_many_tries' ? 429 : 409, r);
+      return [201, { ok: true }]; // no id and no name: they sign in to see more
+    }
     const t = tokens.verify((req.headers.authorization ?? '').replace(/^Bearer /, ''));
     if (!t) throw new HttpError(401, 'sign_in_needed');
     // The whole request first, then who sent it. Someone who sends slowly must not outlast their account.
@@ -71,17 +81,13 @@ export function createApp(o: AppOptions): App {
     if (parts[1] === 'offers' && isUuid(parts[2] ?? '')) seen.offer = parts[2]!;
     if (ROUTES.has(at)) seen.route = at;
     if (who.mustChange && at !== 'GET /v1/me' && at !== 'POST /v1/me/password') throw new HttpError(403, 'password_change_needed');
+    if (who.role === 'applicant') return applicantRoute(at, who, body);
     if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, body);
     const lang = q.get('lang') === 'ar' ? 'ar' : q.get('lang') === 'en' ? 'en' : null;
     switch (at) {
       case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), reader: simulated() ? 'offline' : 'live' }];
-      case 'POST /v1/me/password': {
-        const p = parseOwnPassword(body());
-        if (!p) throw new HttpError(400, 'password_too_short');
-        const r = await admin.ownPassword(who, p.old, p.fresh);
-        if (r !== 'ok') throw new HttpError(409, r);
-        return [200, { ok: true }]; // the sessions from before have ended, so the person signs in again
-      }
+      case 'POST /v1/me/password': return ownPassword(who, body());
+      case 'GET /v1/me/training': case 'POST /v1/me/training': if (who.role !== 'volunteer') throw new HttpError(403, 'role_not_permitted'); return training(at, who, body);
       case 'GET /v1/offers': {
         const before = q.get('before');
         if (before !== null && !/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z_[0-9a-f-]{36}$/.test(before)) throw new HttpError(400, 'not_valid');
@@ -160,6 +166,32 @@ export function createApp(o: AppOptions): App {
       default: throw new HttpError(404, 'not_found');
     }
   }
+  async function ownPassword(who: Who, sent: unknown): Promise<[number, unknown]> {
+    const p = parseOwnPassword(sent);
+    if (!p) throw new HttpError(400, 'password_too_short');
+    const r = await admin.ownPassword(who, p.old, p.fresh);
+    if (r !== 'ok') throw new HttpError(409, r);
+    return [200, { ok: true }]; // the sessions from before have ended, so the person signs in again
+  }
+  /** Everything an applicant can reach. Any other request is refused here, before a line of the app runs for them, and row security shows them nothing either. */
+  async function applicantRoute(at: string, who: Applicant & { name: string; mustChange: boolean }, body: () => unknown): Promise<[number, unknown]> {
+    switch (at) {
+      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, mustChange: who.mustChange, now: new Date(now()).toISOString() }];
+      case 'POST /v1/me/password': return ownPassword(who, body());
+      case 'GET /v1/me/application': return [200, { application: await joining.mine(who.scope) }];
+      case 'GET /v1/me/training': case 'POST /v1/me/training': return training(at, who, body);
+      default: throw new HttpError(403, 'role_not_permitted');
+    }
+  }
+  /** For an applicant, and for a volunteer from before, who is shown the cards and not locked out. */
+  async function training(at: string, who: Who, body: () => unknown): Promise<[number, unknown]> {
+    const t = await joining.training(who.scope);
+    if (at.startsWith('GET')) return [200, t];
+    const p = parseAnswers(body());
+    if (!p) throw new HttpError(400, 'not_valid');
+    if (p.version !== t.training.version) throw new HttpError(409, 'training_changed');
+    return [200, await joining.answer(who.scope, p.answers)];
+  }
   /** One offer with everything its screen shows. */
   async function whole(who: Person, o: Offer, lang: Lang | null) {
     const people = o.status === 'RECEIVED' ? await offers.served(who, o.id) : null;
@@ -177,7 +209,7 @@ export function createApp(o: AppOptions): App {
     if (!ROUTES.has(at)) throw new HttpError(404, 'not_found');
     if (who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
     const need = <T>(x: T | null): T => { if (x === null) throw new HttpError(400, 'not_valid'); return x; }, found = (ok: boolean): [number, unknown] => { if (!ok) throw new HttpError(404, 'not_found'); return [200, { ok }]; };
-    if ((at.includes('/people/:id') || at.includes('/places/:id')) && !isUuid(id)) throw new HttpError(404, 'not_found');
+    if ((at.includes('/people/:id') || at.includes('/places/:id') || at.includes('/applications/:id')) && !isUuid(id)) throw new HttpError(404, 'not_found');
     if (at.includes('/branches/:id') && !isPath(id)) throw new HttpError(404, 'not_found');
     try {
       switch (at) {
@@ -188,6 +220,9 @@ export function createApp(o: AppOptions): App {
         case 'GET /v1/admin/branches': return [200, { branches: await admin.branches(who) }];
         case 'POST /v1/admin/branches': return [201, { path: await admin.addBranch(who, need(parseBranch(body()))) }];
         case 'PATCH /v1/admin/branches/:id': return found(await admin.changeBranch(who, id, need(parseBranchChange(body()))));
+        case 'POST /v1/admin/branches/:id/joining': return found(await joining.setOpen(who, id, need(parseOpen(body()))));
+        case 'GET /v1/admin/applications': return [200, { applications: await joining.list(who) }];
+        case 'POST /v1/admin/applications/:id': return found(await joining.decide(who, id, need(parseDecision(body()))));
         case 'GET /v1/admin/places': return [200, { places: await admin.places(who) }];
         case 'POST /v1/admin/places': return [201, { id: await admin.addPlace(who, need(parsePlace(body()))) }];
         case 'PATCH /v1/admin/places/:id': return found(await admin.changePlace(who, id, need(parsePlaceChange(body()))));
@@ -218,7 +253,7 @@ export function createApp(o: AppOptions): App {
 }
 /** The page may load its own files, talk to its own server, and nothing else. */
 const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** A charity does not see which other places were asked before it, or that they said no. */
 const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
 function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }

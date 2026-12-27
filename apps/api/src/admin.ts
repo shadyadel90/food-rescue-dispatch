@@ -1,13 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
-import { withScope } from '@frd/db';
+import { withScope, type Client } from '@frd/db';
 import { COUNTRY_PROFILES, type FoodKind, type PlaceType, type Role } from '@frd/domain';
 import type { PasswordHasher } from '@frd/platform';
 import type { Person } from './service.ts';
 import type { BranchInput, PersonChange, PersonInput, PlaceChange, PlaceInput } from './validate.ts';
 
 export interface Account { id: string; name: string; login: string | null; role: Role; branch: string; /** Where a donor or charity person belongs. */ place: string | null; closed: boolean; mustChange: boolean; you: boolean }
-export interface Branch { path: string; code: string | null; people: number; donor: Party | null; receiver: (Party & { closes: string | null; nonprofit: boolean | null }) | null }
+export interface Branch { path: string; code: string | null; people: number; donor: Party | null; receiver: (Party & { closes: string | null; nonprofit: boolean | null }) | null; /** Whether strangers can ask to join it. */ openToJoin: boolean }
 /** A source or a destination, with what an admin has said about it. */
 export interface AdminPlace { id: string; kind: 'donor' | 'receiver'; type: PlaceType; name: string; branch: string; lat: number; lng: number; accepts: FoodKind[]; opens: string | null; closes: string | null; nonprofit: boolean | null; closed: boolean; people: number }
 export interface Party { id: string; name: string; lat: number; lng: number }
@@ -16,14 +16,22 @@ export interface AdminEntry { at: string; action: string; actorId: string | null
 /** Readable aloud and long enough to resist guessing: 60 bits, with no letter that looks like a digit. */
 export const oneTimePassword = (): string => { const set = 'abcdefghjkmnpqrstuvwxyz23456789', b = randomBytes(12); return [...b].map((x, i) => `${i > 0 && i % 4 === 0 ? '-' : ''}${set[x % set.length]}`).join(''); };
 
+/** Also used by joining, where the place and the person who comes with it are saved together or not at all. */
+export async function insertPlace(c: Client, who: Person, p: PlaceInput): Promise<string> {
+  const s = who.scope, id = randomUUID();
+  if ((await c.query('SELECT 1 FROM org_nodes WHERE path = $1 AND in_org(path)', [p.branch])).rowCount === 0) throw new NoBranch();
+  await c.query('INSERT INTO parties (id, tenant_id, region_id, country_code, org_path, kind, name, lat, lng, cell, nonprofit, closes_local, currency, place_type, accepts, opens_local) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)', [id, s.tenantId, s.regionId, s.countryCode, p.branch, p.kind, p.name.trim(), p.lat, p.lng, p.branch, p.nonprofit, p.closes, COUNTRY_PROFILES[s.countryCode]!.currency, p.type, p.accepts, p.opens]);
+  return id;
+}
 /** What an admin does. Every query runs as that admin, so row security and the triggers in 011_admin.sql decide too. */
 export class AdminService {
   readonly #pool: Pool; readonly #hasher: PasswordHasher; readonly #now: () => number;
   constructor(pool: Pool, hasher: PasswordHasher, now: () => number) { this.#pool = pool; this.#hasher = hasher; this.#now = now; }
 
+  /** Applicants have a list of their own. The apps on the phones read this one, and do not know the role. */
   people(who: Person): Promise<Account[]> {
     return withScope(this.#pool, who.scope, async (c) => (await c.query<Account>(`SELECT id, display_name AS name, login, role, org_path::text AS branch, place_id AS place, closed_at IS NOT NULL AS closed, must_change AS "mustChange", id = $1 AS you
-      FROM people WHERE anonymized_at IS NULL ORDER BY closed_at IS NOT NULL, org_path, role, display_name LIMIT 500`, [who.scope.userId])).rows);
+      FROM people WHERE anonymized_at IS NULL AND role <> 'applicant' ORDER BY closed_at IS NOT NULL, org_path, role, display_name LIMIT 500`, [who.scope.userId])).rows);
   }
   /** The password is shown once, to the admin who passes it on. Only its hash is stored. */
   async addPerson(who: Person, p: PersonInput): Promise<{ id: string; password: string }> {
@@ -41,7 +49,7 @@ export class AdminService {
   }
 
   branches(who: Person): Promise<Branch[]> {
-    return withScope(this.#pool, who.scope, async (c) => (await c.query<Branch>(`SELECT n.path::text, n.code, (SELECT count(*)::int FROM people p WHERE p.org_path = n.path AND p.closed_at IS NULL AND p.anonymized_at IS NULL) AS people,
+    return withScope(this.#pool, who.scope, async (c) => (await c.query<Branch>(`SELECT n.path::text, n.code, n.open_to_join AS "openToJoin", (SELECT count(*)::int FROM people p WHERE p.org_path = n.path AND p.role <> 'applicant' AND p.closed_at IS NULL AND p.anonymized_at IS NULL) AS people,
         (SELECT jsonb_build_object('id', x.id, 'name', x.name, 'lat', x.lat, 'lng', x.lng) FROM parties x WHERE x.org_path = n.path AND x.kind = 'donor' AND x.closed_at IS NULL ORDER BY x.name, x.id LIMIT 1) AS donor,
         (SELECT jsonb_build_object('id', x.id, 'name', x.name, 'lat', x.lat, 'lng', x.lng, 'nonprofit', x.nonprofit, 'closes', to_char(x.closes_local, 'HH24:MI')) FROM parties x WHERE x.org_path = n.path AND x.kind = 'receiver' AND x.closed_at IS NULL ORDER BY x.name, x.id LIMIT 1) AS receiver
       FROM org_nodes n WHERE in_org(n.path) ORDER BY n.path`)).rows);
@@ -68,14 +76,7 @@ export class AdminService {
         (SELECT count(*)::int FROM people p WHERE p.place_id = x.id AND p.closed_at IS NULL AND p.anonymized_at IS NULL) AS people
       FROM parties x ORDER BY closed_at IS NOT NULL, org_path, kind, name, id LIMIT 500`)).rows);
   }
-  async addPlace(who: Person, p: PlaceInput): Promise<string> {
-    const s = who.scope, id = randomUUID();
-    await withScope(this.#pool, s, async (c) => {
-      if ((await c.query('SELECT 1 FROM org_nodes WHERE path = $1 AND in_org(path)', [p.branch])).rowCount === 0) throw new NoBranch();
-      await c.query('INSERT INTO parties (id, tenant_id, region_id, country_code, org_path, kind, name, lat, lng, cell, nonprofit, closes_local, currency, place_type, accepts, opens_local) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)', [id, s.tenantId, s.regionId, s.countryCode, p.branch, p.kind, p.name.trim(), p.lat, p.lng, p.branch, p.nonprofit, p.closes, COUNTRY_PROFILES[s.countryCode]!.currency, p.type, p.accepts, p.opens]);
-    });
-    return id;
-  }
+  addPlace(who: Person, p: PlaceInput): Promise<string> { return withScope(this.#pool, who.scope, (c) => insertPlace(c, who, p)); }
   /** A type of the other side is refused by the table, so a source never turns into a destination. */
   changePlace(who: Person, id: string, p: PlaceChange): Promise<boolean> {
     return withScope(this.#pool, who.scope, async (c) => (await c.query('UPDATE parties SET name = $2, lat = $3, lng = $4, nonprofit = $5, closes_local = $6, opens_local = $7, place_type = $8, accepts = $9, closed_at = CASE WHEN $10 THEN coalesce(closed_at, $11) END WHERE id = $1',
@@ -87,7 +88,7 @@ export class AdminService {
       AND (actor_id = $1 OR in_org((delta ->> 'branch')::ltree) OR EXISTS (SELECT 1 FROM people p WHERE p.id = (a.delta ->> 'person')::uuid)) ORDER BY seq DESC LIMIT 50`, [who.scope.userId])).rows);
   }
   /** The old password is asked for again, so an open screen is not enough to take an account over. */
-  async ownPassword(who: Person, old: string, fresh: string): Promise<'ok' | 'wrong_password' | 'same_password'> {
+  async ownPassword(who: Pick<Person, 'scope'>, old: string, fresh: string): Promise<'ok' | 'wrong_password' | 'same_password'> {
     const row = await withScope(this.#pool, who.scope, async (c) => (await c.query<{ password_hash: string | null }>('SELECT password_hash FROM people WHERE id = $1', [who.scope.userId])).rows[0]);
     if (!row?.password_hash || !(await this.#hasher.verify(row.password_hash, old))) return 'wrong_password';
     if (old === fresh) return 'same_password';
@@ -106,6 +107,6 @@ export function adminRefusal(e: unknown): string | null {
   const x = e as { code?: string; constraint?: string; message?: string };
   if (x.code === '23505') return x.constraint?.includes('login') ? 'login_taken' : 'branch_taken';
   if (x.code === '42501') return 'outside_your_area';
-  if (x.code === '23514') return /own role/.test(x.message ?? '') ? 'own_account' : /has to be left/.test(x.message ?? '') ? 'last_admin' : /not a place of this branch/.test(x.message ?? '') ? 'place_wrong' : 'not_valid';
+  if (x.code === '23514') return /own role/.test(x.message ?? '') ? 'own_account' : /has to be left/.test(x.message ?? '') ? 'last_admin' : /not a place of this branch/.test(x.message ?? '') ? 'place_wrong' : /passed the training/.test(x.message ?? '') ? 'training_needed' : /already decided|no longer an applicant/.test(x.message ?? '') ? 'already_decided' : 'not_valid';
   return null;
 }

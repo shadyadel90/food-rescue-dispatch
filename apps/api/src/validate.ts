@@ -79,6 +79,8 @@ export interface PlaceInput { kind: 'donor' | 'receiver'; type: PlaceType; name:
 export type PlaceChange = Omit<PlaceInput, 'kind' | 'branch'> & { closed: boolean };
 const ABOUT = { type: pick([...SOURCE_TYPES, ...DESTINATION_TYPES]), ...PLACE, accepts: list(FOOD_KINDS), opens: nul(text(5)), closes: nul(text(5)), nonprofit: nul(bool) };
 const HOUR = /^([01]\d|2[0-3]):[0-5]\d$/, isSource = (t: PlaceType) => (SOURCE_TYPES as readonly string[]).includes(t);
+/** The form of joining is built from the same parts, in join.ts. */
+export { ABOUT, bool, fitting, isSource, LOGIN, named, obj, pick, text };
 const fitting = (p: Omit<PlaceInput, 'kind' | 'branch'>) => named(p.name) && (isSource(p.type) ? p.accepts.length === 0 && p.opens === null && p.closes === null && p.nonprofit === null
   : p.closes !== null && HOUR.test(p.closes) && (p.opens === null || (HOUR.test(p.opens) && p.opens < p.closes)));
 export const parsePlace = (b: unknown): PlaceInput | null => { const p = b as PlaceInput; return validate(b, obj({ kind: pick(['donor', 'receiver']), branch: text(200), ...ABOUT })).length === 0 && PATH.test(p.branch) && fitting(p) && isSource(p.type) === (p.kind === 'donor') ? p : null; };
