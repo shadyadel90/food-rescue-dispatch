@@ -1,12 +1,20 @@
-import type { Command, FoodKind, Misfit, Offer, PlaceType, Role, Status } from '@frd/domain';
+import type { CardId, Command, FoodKind, Misfit, Offer, PlaceType, Role, Status, Training } from '@frd/domain';
 
 export interface Account { id: string; name: string; login: string | null; role: Role; branch: string; place: string | null; closed: boolean; mustChange: boolean; you: boolean }
 interface Party { id: string; name: string; lat: number; lng: number }
-export interface Branch { path: string; code: string | null; people: number; donor: Party | null; receiver: (Party & { closes: string | null; nonprofit: boolean | null }) | null }
+export interface Branch { path: string; code: string | null; people: number; donor: Party | null; receiver: (Party & { closes: string | null; nonprofit: boolean | null }) | null; openToJoin: boolean }
 export interface AdminPlace { id: string; kind: 'donor' | 'receiver'; type: PlaceType; name: string; branch: string; lat: number; lng: number; accepts: FoodKind[]; opens: string | null; closes: string | null; nonprofit: boolean | null; closed: boolean; people: number }
 export type PlaceBody = Omit<AdminPlace, 'id' | 'people' | 'closed' | 'kind' | 'branch'>;
 /** A place that a dispatcher can pick, and what speaks against it. */
 export interface Choice { id: string; name: string; type: PlaceType; meters: number; dropoffAt: string; closes: string | null; misfits: Misfit[]; current: boolean }
+export interface Area { code: string; country: string }
+export type Wants = 'volunteer' | 'source' | 'destination';
+export type Refusal = 'not_needed' | 'not_known' | 'twice' | 'other';
+/** What somebody wrote about a place. An admin makes the place. */
+export interface PlaceNote { type: PlaceType; name: string; where: string }
+export interface Application { area: string; wants: Wants; place: PlaceNote | null; at: string; state: 'waiting' | 'approved' | 'refused'; decidedAt: string | null; reason: Refusal | null }
+export interface AdminApplication extends Application { id: string; name: string; login: string | null; branch: string; trained: boolean }
+export type Decision = { decision: 'refuse'; reason: Refusal } | { decision: 'approve'; placeId?: string; place?: PlaceBody };
 export interface AdminEntry { at: string; action: string; actorId: string | null; delta: Record<string, unknown> }
 type BranchBody = { donor: Omit<Party, 'id'>; receiver: Omit<Party, 'id'> & { closes: string; nonprofit: boolean | null } };
 export interface Me { id: string; name: string; role: Role; country: string; branch: string; mustChange: boolean; parties: Record<string, string>; /** An admin has not said yet where this person belongs. */ noPlace?: true; now: string; place: { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number; /** Only where there are several destinations. */ several?: { type: PlaceType } }; reader: 'offline' | 'live' }
@@ -31,7 +39,12 @@ const json = async <T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   signIn: (branch: string, login: string, password: string) => json<{ token: string }>('POST', '/v1/sessions', { branch, login, password }),
-  me: () => json<Me>('GET', '/v1/me'),
+  me: () => json<Me | { role: 'applicant'; now: string }>('GET', '/v1/me'),
+  areas: async () => (await json<{ areas: Area[] }>('GET', '/v1/join/areas')).areas,
+  join: (p: { area: string; wants: Wants; name: string; login: string; password: string; place?: PlaceNote }) => json('POST', '/v1/join', p),
+  application: async () => (await json<{ application: Application }>('GET', '/v1/me/application')).application,
+  training: () => json<{ passed: boolean; training: Training }>('GET', '/v1/me/training'),
+  answer: (version: string, answers: Partial<Record<CardId, number>>) => json<{ passed: boolean; wrong: CardId[] }>('POST', '/v1/me/training', { version, answers }),
   list: (state: 'open' | 'closed', before?: string) => json<{ offers: Offer[]; next: string | null; now: string }>('GET', `/v1/offers?state=${state}${before ? `&before=${encodeURIComponent(before)}` : ''}`),
   one: async (id: string) => (await json<{ offer: Offer }>('GET', `/v1/offers/${id}`)).offer,
   submit: (clientKey: string, message: string) => json<{ offer: Offer | null }>('POST', '/v1/offers', { clientKey, message, photos: [] }),
@@ -52,6 +65,9 @@ export const api = {
   places: async () => (await json<{ places: AdminPlace[] }>('GET', '/v1/admin/places')).places,
   addPlace: async (p: PlaceBody & Pick<AdminPlace, 'kind' | 'branch'>) => (await json<{ id: string }>('POST', '/v1/admin/places', p)).id,
   changePlace: (id: string, p: PlaceBody & { closed: boolean }) => json('PATCH', `/v1/admin/places/${id}`, p),
+  applications: async () => (await json<{ applications: AdminApplication[] }>('GET', '/v1/admin/applications')).applications,
+  decide: (id: string, d: Decision) => json('POST', `/v1/admin/applications/${id}`, d),
+  setJoining: (path: string, open: boolean) => json('POST', `/v1/admin/branches/${path}/joining`, { open }),
   changes: async () => (await json<{ entries: AdminEntry[] }>('GET', '/v1/admin/log')).entries,
   csv: async () => (await ask('GET', '/v1/offers.csv?days=14')).blob(),
 };
