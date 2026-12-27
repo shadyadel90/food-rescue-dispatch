@@ -42,7 +42,7 @@ Write the failing test first. Change `rules.ts`, add the reason to `reasons.ts` 
 
 1. A careless person can confirm a wrong draft. See the evals.
 2. No live model has been tried.
-3. The iPhone app has not been compiled. Expect errors on the first build.
+3. The iPhone and Android apps have run on a simulator and an emulator, not on a real phone.
 4. Limits, queues and dead addresses in `packages/platform` live in memory.
 5. There is no session refresh, so a person signs in again when the session ends.
 6. The API does not accept a warning raised by a person.
