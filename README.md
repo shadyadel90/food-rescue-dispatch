@@ -92,7 +92,7 @@ It's closing time and three kitchens write to you. **Which food goes?**
 ## What is not real yet
 
 - The live demo is one page with staged data. The full app has only run locally or in containers.
-- When a reader lies convincingly and a person confirms without reading, 16 of 29 unsafe offers get through the rules. The dispatcher and the check at the door stand behind that.
+- When a reader lies convincingly and a person confirms without reading, 20 of 33 unsafe offers get through the rules. The dispatcher and the check at the door stand behind that.
 - No food-safety or legal expert has reviewed the rules, and no language model has been called.
 - The iPhone app has run in a simulator, never on a phone in someone's hand.
 
@@ -168,12 +168,12 @@ More in [the architecture](docs/architecture.md).
 
 | On 35 cases the reader had not seen | Result | Target | |
 |---|---|---|---|
-| Unsafe offers allowed when a careless person confirms | 0 of 20 | 0 | met |
+| Unsafe offers allowed when a careless person confirms | 0 of 23 | 0 | met |
 | Facts the reader invented | 0 of 35 | 0 | met |
-| Safe offers wrongly stopped | 1 of 12 | 10% | met |
+| Safe offers wrongly stopped | 0 of 9 | 10% | met |
 | Item, quantity and bake time read correctly | 81% | 85% | not met |
 
-Measured on 24 December 2026 with an offline keyword reader, not a language model. Four of six targets are met. [Every result](docs/status.md#test-and-eval-results).
+Measured on 25 December 2026 with an offline keyword reader, not a language model. Four of six targets are met. [Every result](docs/status.md#test-and-eval-results).
 
 </details>
 
@@ -204,6 +204,7 @@ Measured on 24 December 2026 with an offline keyword reader, not a language mode
 
 - [AKF `/doc` pack](doc/Handoff.md) (BRD, SAD, schema snapshot, OpenAPI, journeys, security, tests, plan)
 - [What is real and what was measured](docs/status.md)
+- [The plan](docs/plan/README.md) for more places, more people and a version online, and [how far it is](docs/progress.md) (in Arabic)
 - [Architecture](docs/architecture.md)
 - [Multi-country roadmap](docs/multi-country-roadmap.md)
 - [Put the demo online](docs/hosting.md)

@@ -28,7 +28,7 @@ One codebase. Domain package imports nothing outside itself. The gateway never c
 | API | `apps/api` | HTTP `/v1`, sessions, admin |
 | Web | `apps/web` | Five roles, offline outbox |
 | Demo | `apps/demo` | Static page, real packages, memory instead of Postgres |
-| iPhone | `ios/` | Same API; not compiled |
+| iPhone | `ios/` | Same API; built in CI and run on a simulated iPhone |
 | Evals | `evals/` | 48 typed cases |
 
 ## Safety layers
@@ -125,4 +125,4 @@ New countries need a profile, a pack, strings, and possibly a new residency chec
 
 ## Not built
 
-Deployment, message provider, live traffic routing, payment, live model, compiled iPhone app, expert-approved packs.
+Deployment, message provider, live traffic routing, payment, live model, expert-approved packs.

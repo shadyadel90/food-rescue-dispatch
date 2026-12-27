@@ -1,6 +1,6 @@
 # Decision records
 
-One page for each choice that would be hard to reverse. All were made on 23 December 2026, in sprints 1 and 2. A changed decision gets a new record that names the one it replaces.
+One page for each choice that would be hard to reverse. Each record has its own date. 0022 to 0028 were accepted on 27 December 2026 and are [planned, not built](../plan/README.md). A changed decision gets a new record that names the one it replaces.
 
 | | Decision |
 |---|---|
@@ -25,3 +25,10 @@ One page for each choice that would be hard to reverse. All were made on 23 Dece
 | [0019](0019-a-release-for-each-merge.md) | A release for each merge, and no deployment |
 | [0020](0020-seen-facts.md) | A judgement names the facts it was made on |
 | [0021](0021-every-kind-of-food.md) | Every kind of food, and a review where no official number was found |
+| [0022](0022-any-source-any-destination.md) | Any source, any destination |
+| [0023](0023-people-can-ask-to-join.md) | People can ask to join |
+| [0024](0024-a-code-at-both-doors.md) | A code at the door on both ends, and the food is judged when it arrives |
+| [0025](0025-one-overview.md) | One overview across areas and countries |
+| [0026](0026-hide-contact-details.md) | Hide contact details from readers, and any OpenAI-style service can read |
+| [0027](0027-one-small-place-to-run-it.md) | One small free place to run it, and a practice area |
+| [0028](0028-notes-wait-in-the-database.md) | Notes wait in the database until they are read |

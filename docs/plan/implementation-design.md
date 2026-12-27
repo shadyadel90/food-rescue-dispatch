@@ -1,0 +1,124 @@
+# Implementation design
+
+Sketches of what each part adds. The code may improve them, and then this page changes with it.
+
+## Part 1
+
+[ADR 0022](../adr/0022-any-source-any-destination.md). A place is a row in `parties`, with `kind` donor or receiver as today.
+
+| Table | New columns |
+|---|---|
+| `parties` | `place_type`, `accepts text[]` (food kinds, empty means every kind), `opens_local`, `closed_at` |
+| `people` | `place_id`, for the donor and charity roles |
+| `rule_results`, `approvals` | `destination_id` |
+| `served` (new, append only) | `offer_id`, `people` (0 to 10,000), `by`, `at`. The newest row counts |
+
+**In the offer:** `receiverId` may be empty until the facts are confirmed. `declined: [{ destinationId, reason: 'no' | 'no_answer', at }]` and `answerBy`.
+
+**Filling old data:** a donor or charity person gets the one place of that kind in their branch. If there is not exactly one, they stay without a place, see no offers, and the admin is asked to choose.
+
+**Order of destinations:** open places of the area that are not in `declined`, accept every kind in the offer, are open at the planned arrival and are a confirmed nonprofit where the pack asks for it. Then by distance. With none left, the offer is held with `no_destination`. A dispatcher may still pick any place of the area. The rules judge that choice, and the screen says what does not fit.
+
+**Commands**
+
+| Command | Who | When | What it does |
+|---|---|---|---|
+| `setDestination { destinationId }` | Dispatcher | `ON_HOLD`, `IN_REVIEW` | New facts version, rules, no approval |
+| `charityRespond` with a "no" | Charity | `OFFERED` | Next destination and rules again, or `DECLINED` when none is left |
+| `noAnswer` | Timer | `OFFERED`, after `answerBy` | The same as a "no". Never set when no other destination is left |
+
+`setDestination` needs `seen`, as every judgement does ([ADR 0020](../adr/0020-seen-facts.md)). Picking a place states no fact about the food, so the same dispatcher may approve. `OFFERED` to `IN_REVIEW`, `ON_HOLD` and `BLOCKED` are already allowed moves in Postgres.
+
+**Row security on `offers`:** one more restrictive policy. `own_place()` reads role and place of `app.user_id` from `people`. For a donor the offer's source must be that place, for a charity its destination, and the offer must be approved. For other roles it does not filter. Source and destination become generated columns with an index.
+
+**Locks:** `guard_offer` treats a changed `receiverId` like a changed line. The result and the approval of that version must name the same destination. Results from before the migration have none. They pass, because any later change needs a new version, and new results must have one.
+
+**Routes:** `GET /v1/offers/:id/destinations` (dispatcher), `POST /v1/offers/:id/served` (charity), `GET, POST /v1/admin/places`, `PATCH /v1/admin/places/:id`. The branch routes stay for one source and one destination.
+
+**Screens:** the destination and why it was proposed, "Pick another", "Said no: ...", places in the admin panel, "How many people were served?".
+
+## Part 2
+
+[ADR 0023](../adr/0023-people-can-ask-to-join.md).
+
+- `people.role` gains `applicant`. `org_nodes` gains `open_to_join`.
+- `applications`: `person_id`, `wants` (volunteer, source, destination), `place jsonb`, `state` (waiting, approved, refused), `decided_by`, `decided_at`, `reason` as a code.
+- `training_passes`, append only: `person_id`, `version`, `at`.
+- `apply_to_join(...)` is the only way in without a session. It writes the person and the application together, only for an open area, always as an applicant. Tries use the table of `016` under their own key.
+- `decide_application(...)` checks the admin, the area and the pass, then sets the role and makes or links the place.
+- Routes: `GET /v1/join/areas`, `POST /v1/join`, `GET /v1/me/application`, `GET, POST /v1/me/training`, `GET /v1/admin/applications`, `POST /v1/admin/applications/:id`.
+- The quiz is marked on the server. A wrong answer shows its card again.
+- Screens: the form, "Your application", the cards, the quiz, the admin's list.
+
+## Part 3
+
+[ADR 0024](../adr/0024-a-code-at-both-doors.md). No new status, so lists, totals and the phones keep working: the offer stays `PICKED_UP` between arrival and signature.
+
+- In the offer: `arrivalCode { hash, attempts, locked }`, `arrival { at, by, how: 'code' | 'stated' }`, `receipt.lines { lineId: { received, refused, reason } }`.
+- `HandoverCodes` is used again with a key of its own (`arrival:<offer>`), so the two codes are independent.
+- `arrivalReport(lines, pack, { pickedUpAt, arrivedAt, timeZone })`: minutes out as the donor stated them plus the real minutes, the age of loose bread, and the printed date on the day of arrival. Closing time is left out, because somebody opened the door.
+- `arrival_results`, append only, written by `frd_rules`: `offer_id`, `no`, `arrived_at`, `picked_up_at`, `report`.
+
+| Command | Who | What it does |
+|---|---|---|
+| `arrive { code }` | The volunteer of the run | Sets the arrival by the server's clock and runs the check |
+| `reissueArrivalCode` | Dispatcher | A new code after a lock |
+| `receive { result, lines?, arrivedAt? }` | Charity | Signs. `arrivedAt` only when no code was used. With neither, the moment of signing counts |
+
+All lines refused ends as `REJECTED`, otherwise `RECEIVED`. A `receive` for a line that the check refused gets `rules_not_allow`.
+
+**Lock on `PICKED_UP` to `RECEIVED`:** an arrival result exists for this arrival time, the time lies between pickup and now, no line is over the count of the pickup, and only allowed lines are received. The few numbers of `015` are checked again with the real minutes.
+
+**Route:** `GET /v1/offers/:id/arrival-code` (charity). The export gains the arrival time and the refused counts.
+
+## Part 4
+
+Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for the charity, the field for the volunteer, a receipt for each line, "End the run without a signature" with its three reasons, the join form, the cards and the quiz. A role the app does not know shows one screen that points to the web. Signing and the arrival code need a signal, as the pickup does today.
+
+## Part 5
+
+[ADR 0025](../adr/0025-one-overview.md).
+
+- `overseers`: `person_id`, `given_by`, `at`. Reached only through functions.
+- `overview_counts(from_day, to_day)` returns country, area, source, destination, offers, delivered, refused, people served and waiting too long. It checks the right, stays inside one organisation and leaves practice areas out.
+- Routes: `GET /v1/overview?days=`, `GET /v1/operations`.
+- "Waiting too long" is what the timer calls due or overdue, not a new limit.
+- Operations page: one row for each open run, with who has the food, since when, where it goes and what is late, then what was received today. It asks again as the lists do.
+
+## Part 6
+
+[ADR 0026](../adr/0026-hide-contact-details.md).
+
+- `mask(text)` runs first in the gateway, on the message and the photo notes. Marks: `[phone]`, `[email]`, `[link]`, `[number]`. Dates and times are set aside before long numbers are looked for, as `packages/platform/src/log.ts` does.
+- `extractions.delete_after`, 30 days. `delete_old_readings()` is called in the timer's round.
+- The containers pass `FRD_OPENAI_COMPAT_*` and the model choice.
+- To try it on Groq: `openai/gpt-oss-120b`, with `FRD_MAX_CALLS_PER_DAY` below 100. Check the name and the limits on the day, and use made-up data.
+
+## Part 7
+
+[ADR 0027](../adr/0027-one-small-place-to-run-it.md).
+
+- **Timer:** `next_due()` for `frd_timer` gives the earliest due time and nothing else. After each save the process compares it with the time it is set for. At start it does a full round. It never sleeps for longer than six hours.
+- **First set-up:** `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY`, `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD`. Used only when there is no organisation.
+- **The owner's login** must be able to pass row security, because the functions that run as the owner read forced tables. The app's logins must not. The set-up checks both and stops with a clear message.
+- **Practice:** `org_nodes.practice` is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
+- **Backups:** an encrypted dump, and a small file with the newest audit hash of each organisation. `restore-check` restores into an empty database, runs the audit check and compares.
+- **Load check:** 200 made-up people with open lists and 20 runs at once, against a local container. The report gives the numbers, whatever they are.
+
+## Part 8
+
+[ADR 0028](../adr/0028-notes-wait-in-the-database.md).
+
+- `notifications` gains `offer_id`, `event_seq`, `created_at`, `read_at`, `tries`, `next_try_at`, unique on `(offer_id, event_seq, person_id)`. A person reads and marks only their own.
+- `push_devices`: `person_id`, `endpoint`, keys, `at`. Removed at sign-out and when the push service says that it is gone.
+
+| Event | Who hears it |
+|---|---|
+| Held, ready to approve, a "no", no answer, receipt overdue | Dispatchers |
+| Approved, picked up | People of the destination |
+| Accepted, or a run given back | Volunteers of the area |
+| A volunteer took the run | People of the source |
+| Application decided | Nobody. The applicant signs in to see it |
+
+- Routes: `GET /v1/inbox`, `POST /v1/inbox/read`, `POST, DELETE /v1/me/push`.
+- The sending may wake late. A note whose offer moved on is marked `SUPPRESSED`.

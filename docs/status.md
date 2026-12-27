@@ -22,18 +22,18 @@ The short version is in the [README](../README.md).
 
 ## Test and eval results
 
-Measured on 24 December 2026.
+The evals ran on 25 December 2026.
 
-- **Tests:** unit, Postgres and browser suites. 32 more, in Swift, have never run.
+- **Tests:** unit, Postgres and browser suites. The Swift tests run on a Mac in [phone.yml](../.github/workflows/phone.yml).
 - **Evals:** 48 typed cases, 35 of them held out. Four of six held-out targets are met. The two release-blocking targets are met.
 
 | Held-out measure | Result | Target | |
 |---|---|---|---|
-| Unsafe offers allowed when a careless person confirms | 0 of 20 | 0 | met |
+| Unsafe offers allowed when a careless person confirms | 0 of 23 | 0 | met |
 | Facts the reader invented | 0 of 35 | 0 | met |
 | Item, quantity and bake time read correctly | 85 of 105 (81%) | 85% | not met |
-| Safe offers wrongly stopped | 1 of 12 | 10% | met |
+| Safe offers wrongly stopped | 0 of 9 | 10% | met |
 | Most questions for one offer | 2 | 2 | met |
 | Other messages taken for offers | 1 of 3 | 0 | not met |
 
-**Known gap:** when a reader lies convincingly and a person confirms without reading, 16 of 29 unsafe offers are allowed. The dispatcher and the check at the door are what stand behind that. The [full report](../evals/results/stub.md) lists every miss.
+**Known gap:** when a reader lies convincingly and a person confirms without reading, 20 of 33 unsafe offers are allowed. The dispatcher and the check at the door are what stand behind that. The [full report](../evals/results/stub.md) lists every miss.
