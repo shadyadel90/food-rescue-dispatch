@@ -75,7 +75,8 @@ test('no request can override a BLOCK or a HOLD', async () => {
 });
 test('roles are taken from the database, not from the request', async () => {
   const c = await offer('EG', T1); const id = c.body.offer.id; await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) });
-  for (const role of ['donor', 'volunteer', 'charity']) assert.equal((await cmd('EG', role, id, { type: 'approve' })).status, 403, role);
+  for (const role of ['donor', 'volunteer']) assert.equal((await cmd('EG', role, id, { type: 'approve' })).status, 403, role);
+  assert.equal((await cmd('EG', 'charity', id, { type: 'approve' })).status, 404, 'the database does not even show it to a charity before the approval');
   assert.equal((await cmd('EG', 'donor', id, { type: 'approve', actor: { role: 'dispatcher' } })).status, 400);
 });
 test('food that is not bread goes from a held offer, through a review and a second dispatcher, to the charity', async () => {
@@ -180,7 +181,8 @@ test('a save that breaks after the rule result was stored can simply be tried ag
 });
 test('one offer that cannot be moved does not hold up the others, and the fault is reported', async () => {
   const bad = (await offer('EG2', T1)).body.offer.id, good = (await offer('GB', '12 plain loaves, baked at 6am today, wrapped')).body.offer.id;
-  const party = async (to: string) => db.owner.query("UPDATE offers SET state = jsonb_set(state, '{receiverId}', to_jsonb($2::text)) WHERE id = $1", [bad, to]), was = (await db.owner.query("SELECT state ->> 'receiverId' AS r FROM offers WHERE id = $1", [bad])).rows[0].r;
+  // Postgres itself refuses this row now, so the lock is off while the test breaks it.
+  const party = async (to: string) => { await db.owner.query('ALTER TABLE offers DISABLE TRIGGER guard_offer'); await db.owner.query("UPDATE offers SET state = jsonb_set(state, '{receiverId}', to_jsonb($2::text)) WHERE id = $1", [bad, to]); await db.owner.query('ALTER TABLE offers ENABLE TRIGGER guard_offer'); }, was = (await db.owner.query("SELECT state ->> 'receiverId' AS r FROM offers WHERE id = $1", [bad])).rows[0].r;
   await party(randomUUID()); await db.owner.query("UPDATE offers SET due_at = '2026-12-01' WHERE id = $1", [bad]);
   try { lines.length = 0; clock = NOW + 26 * 3_600_000; await app.sweep(); assert.equal((await db.owner.query('SELECT status FROM offers WHERE id = $1', [good])).rows[0].status, 'EXPIRED'); assert.ok(lines.some((l) => l.includes('could not move') && l.includes(bad))); lines.length = 0; await app.sweep(); assert.equal(lines.filter((l) => l.includes('could not move')).length, 0); }
   finally { clock = NOW; await party(was); }
@@ -236,7 +238,7 @@ test('each role lists only what it needs, page by page', async () => {
   const id = (await offer('GB', '20 plain rolls, baked at 6am today, wrapped')).body.offer.id, list = async (role: string, more = '') => (await call('GET', `/v1/offers${more}`, await as('GB', role))).body as { offers: { id: string; status: string; events: unknown[] }[]; next: string | null };
   const has = async (role: string, x: string) => (await list(role)).offers.some((o) => o.id === x);
   assert.deepEqual(await Promise.all(['donor', 'dispatcher', 'admin', 'charity', 'volunteer'].map((r) => has(r, id))), [true, true, true, false, false]);
-  for (const role of ['charity', 'volunteer']) { assert.equal((await call('GET', `/v1/offers/${id}`, await as('GB', role))).status, 404); const r = await cmd('GB', role, id, { type: 'cancel' }); assert.equal(r.status, 403); assert.equal(r.body.offer, undefined); }
+  for (const role of ['charity', 'volunteer']) { assert.equal((await call('GET', `/v1/offers/${id}`, await as('GB', role))).status, 404); const r = await cmd('GB', role, id, { type: 'cancel' }); assert.equal(r.status, role === 'charity' ? 404 : 403); assert.equal(r.body.offer, undefined); }
   const run = await claimed('GB'); assert.equal((await status('GB', run)), 'ACCEPTED'); assert.equal(await has('volunteer', run), true); await cmd('GB', 'volunteer', run, { type: 'claim' }); assert.equal(await has('volunteer', run), true); assert.equal(await has('volunteer2', run), false); assert.equal(await has('charity', run), true);
   const late = await cmd('GB', 'volunteer2', run, { type: 'claim' }); assert.equal(late.body.error, 'already_claimed'); assert.equal(late.body.offer, undefined);
   assert.deepEqual((await list('dispatcher')).offers.find((o) => o.id === run)!.events, []);

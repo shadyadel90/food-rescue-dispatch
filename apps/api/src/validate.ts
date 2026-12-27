@@ -1,5 +1,5 @@
 import { validate, type JsonSchema } from '@frd/ai';
-import { ALLERGENS, CLOSE_REASONS, FILLINGS, ITEM_CODES, KEPT_AS, SPOILAGE, UNITS, type Command, type LineFacts, type PhotoObservation, type Role } from '@frd/domain';
+import { ALLERGENS, CLOSE_REASONS, DESTINATION_TYPES, FILLINGS, FOOD_KINDS, ITEM_CODES, KEPT_AS, SOURCE_TYPES, SPOILAGE, UNITS, type Command, type FoodKind, type LineFacts, type PhotoObservation, type PlaceType, type Role } from '@frd/domain';
 
 const obj = (properties: Record<string, JsonSchema>, optional: string[] = []): JsonSchema => ({ type: 'object', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
 const nul = (s: JsonSchema): JsonSchema => ({ anyOf: [s, { type: 'null' }] });
@@ -22,6 +22,7 @@ const COMMANDS: Partial<Record<Command['type'], JsonSchema>> = {
   resolveWarning: obj({ type: text(20), warningId: text(20), finding: pick(['confirmed', 'not_present', 'corrected']) }, ['finding']),
   approve: obj({ type: text(20) }), claim: obj({ type: text(20) }), releaseClaim: obj({ type: text(20) }), reissueCode: obj({ type: text(20) }), cancel: obj({ type: text(20) }),
   charityRespond: obj({ type: text(20), answer: pick(['accept_all', 'accept_part', 'decline']), quantities: { type: 'object' } }, ['quantities']),
+  setDestination: obj({ type: text(20), destinationId: text(40) }),
   handover: obj({ type: text(20), code: text(8), counts: { type: 'object' }, spoilage: list(SPOILAGE), packagingDamaged: bool }),
   receive: obj({ type: text(20), result: pick(['received', 'rejected']) }),
   closeUnconfirmed: obj({ type: text(20), reason: pick(CLOSE_REASONS) }),
@@ -53,6 +54,7 @@ export function parseCommand(b: unknown, by: { userId: string; role: string; at:
     const signed = (x: { ok: boolean; by?: string } | null | undefined) => (x && !x.by && by.role === 'dispatcher' ? { by: by.userId, at: by.at, ok: x.ok } : null);
     return { type, lines: lines.map((l) => ({ ...l, qualityInspection: signed(l.qualityInspection), review: signed(l.review) })) };
   }
+  if (type === 'setDestination' && !isUuid(plain['destinationId'] as string)) return null;
   if (type === 'claim' || type === 'reissueCode') return { type, codeHash: '' };
   return plain as unknown as Command;
 }
@@ -60,17 +62,29 @@ const OFFER = obj({ clientKey: text(80), message: text(4000), photos: { type: 'a
 export const parseOffer = (b: unknown): { clientKey: string; message: string; photos: PhotoObservation[] } | null => (validate(b, OFFER).length === 0 && (b as { clientKey: string }).clientKey.length >= 8 ? (b as { clientKey: string; message: string; photos: PhotoObservation[] }) : null);
 const ROLES = ['donor', 'dispatcher', 'volunteer', 'charity', 'admin'] as const, PATH = /^[A-Za-z0-9_]{1,40}(\.[A-Za-z0-9_]{1,40}){0,8}$/, LOGIN = /^[a-z0-9][a-z0-9._-]{2,39}$/i, CODE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const number = (minimum: number, maximum: number): JsonSchema => ({ type: 'number', minimum, maximum });
-export interface PersonInput { name: string; login: string; role: Role; branch: string }
-export interface PersonChange { name?: string; role?: Role; branch?: string; closed?: boolean }
+export interface PersonInput { name: string; login: string; role: Role; branch: string; /** For a donor or charity person: the place they belong to. */ place?: string }
+export interface PersonChange { name?: string; role?: Role; branch?: string; place?: string; closed?: boolean }
 export interface BranchInput { code: string; donor: { name: string; lat: number; lng: number }; receiver: { name: string; lat: number; lng: number; closes: string; nonprofit: boolean | null } }
 const named = (s: unknown) => typeof s === 'string' && s.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(s);
-const PERSON = obj({ name: text(80), login: text(40), role: pick(ROLES), branch: text(200) }), CHANGE = obj({ name: text(80), role: pick(ROLES), branch: text(200), closed: bool }, ['name', 'role', 'branch', 'closed']);
+const PERSON = obj({ name: text(80), login: text(40), role: pick(ROLES), branch: text(200), place: text(40) }, ['place']), CHANGE = obj({ name: text(80), role: pick(ROLES), branch: text(200), place: text(40), closed: bool }, ['name', 'role', 'branch', 'place', 'closed']);
+const placed = (p: { place?: string }) => p.place === undefined || isUuid(p.place);
 const PLACE = { name: text(120), lat: number(-90, 90), lng: number(-180, 180) }, SIDES = { donor: obj(PLACE), receiver: obj({ ...PLACE, closes: text(5), nonprofit: nul(bool) }) };
-export const parsePerson = (b: unknown): PersonInput | null => { const p = b as PersonInput; return validate(b, PERSON).length === 0 && named(p.name) && LOGIN.test(p.login) && PATH.test(p.branch) ? p : null; };
-export const parsePersonChange = (b: unknown): PersonChange | null => { const p = b as PersonChange; return validate(b, CHANGE).length === 0 && Object.keys(p).length > 0 && (p.name === undefined || named(p.name)) && (p.branch === undefined || PATH.test(p.branch)) ? p : null; };
+export const parsePerson = (b: unknown): PersonInput | null => { const p = b as PersonInput; return validate(b, PERSON).length === 0 && named(p.name) && LOGIN.test(p.login) && PATH.test(p.branch) && placed(p) ? p : null; };
+export const parsePersonChange = (b: unknown): PersonChange | null => { const p = b as PersonChange; return validate(b, CHANGE).length === 0 && Object.keys(p).length > 0 && (p.name === undefined || named(p.name)) && (p.branch === undefined || PATH.test(p.branch)) && placed(p) ? p : null; };
 const sides = (b: Omit<BranchInput, 'code'>) => named(b.donor.name) && named(b.receiver.name) && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.receiver.closes);
 export const parseBranch = (b: unknown): BranchInput | null => (validate(b, obj({ code: text(40), ...SIDES })).length === 0 && CODE.test((b as BranchInput).code) && sides(b as BranchInput) ? (b as BranchInput) : null);
 export const parseBranchChange = (b: unknown): Omit<BranchInput, 'code'> | null => (validate(b, obj(SIDES)).length === 0 && sides(b as BranchInput) ? (b as BranchInput) : null);
+/** A source has no hours and no list of foods. Only a destination is asked for them. */
+export interface PlaceInput { kind: 'donor' | 'receiver'; type: PlaceType; name: string; branch: string; lat: number; lng: number; accepts: FoodKind[]; opens: string | null; closes: string | null; nonprofit: boolean | null }
+export type PlaceChange = Omit<PlaceInput, 'kind' | 'branch'> & { closed: boolean };
+const ABOUT = { type: pick([...SOURCE_TYPES, ...DESTINATION_TYPES]), ...PLACE, accepts: list(FOOD_KINDS), opens: nul(text(5)), closes: nul(text(5)), nonprofit: nul(bool) };
+const HOUR = /^([01]\d|2[0-3]):[0-5]\d$/, isSource = (t: PlaceType) => (SOURCE_TYPES as readonly string[]).includes(t);
+const fitting = (p: Omit<PlaceInput, 'kind' | 'branch'>) => named(p.name) && (isSource(p.type) ? p.accepts.length === 0 && p.opens === null && p.closes === null && p.nonprofit === null
+  : p.closes !== null && HOUR.test(p.closes) && (p.opens === null || (HOUR.test(p.opens) && p.opens < p.closes)));
+export const parsePlace = (b: unknown): PlaceInput | null => { const p = b as PlaceInput; return validate(b, obj({ kind: pick(['donor', 'receiver']), branch: text(200), ...ABOUT })).length === 0 && PATH.test(p.branch) && fitting(p) && isSource(p.type) === (p.kind === 'donor') ? p : null; };
+export const parsePlaceChange = (b: unknown): PlaceChange | null => (validate(b, obj({ ...ABOUT, closed: bool })).length === 0 && fitting(b as PlaceChange) ? (b as PlaceChange) : null);
+/** A whole number and nothing else, so there is no box for a name. */
+export const parseServed = (b: unknown): number | null => (validate(b, obj({ people: { type: 'integer', minimum: 0, maximum: 10_000 } })).length === 0 ? (b as { people: number }).people : null);
 export const isPath = (s: string) => PATH.test(s);
 const OWN = obj({ old: text(200), fresh: text(200) });
 /** Twelve characters or more, and no rule about which. Length is what helps. */

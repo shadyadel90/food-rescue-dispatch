@@ -17,7 +17,7 @@ flowchart LR
 
 1. **The type of the data.** A reader writes to `draftLines`. The rules read only `lines`, which a person fills by confirming.
 2. **The workflow.** `applyCommand` holds one table of who may do what and in which status. No row lets a model confirm or approve. Approval runs the rules again with the current time.
-3. **The database.** A trigger refuses every step from the offer to the charity up to pickup unless there is an Allow result and a dispatcher's approval for the same facts. The app's own login cannot write a rule result.
+3. **The database.** A trigger refuses every step from the offer to the charity up to pickup unless there is an Allow result and a dispatcher's approval for the same facts and the same destination. The app's own login cannot write a rule result.
 
 A bug in one layer still meets the next. The tests attack each layer on its own.
 
@@ -37,7 +37,8 @@ stateDiagram-v2
   ON_HOLD --> IN_REVIEW: fact or check recorded
   IN_REVIEW --> OFFERED: dispatcher approves
   OFFERED --> ACCEPTED: charity accepts
-  OFFERED --> DECLINED
+  OFFERED --> IN_REVIEW: a no, or no answer, and another place is left
+  OFFERED --> DECLINED: a no, and none is left
   ACCEPTED --> CLAIMED: volunteer takes the run
   CLAIMED --> PICKED_UP: right code, food looks fine
   PICKED_UP --> RECEIVED

@@ -1,7 +1,7 @@
 import { COUNTRY_PROFILES, type CloseReason, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
 import { docket, edit, Fmt, listenToSteps, readBackText, reshapes, reviewed, STRINGS, western } from '@frd/ui';
-import type { Tab } from './admin-words.ts';
-import { ADMIN_ACTS, desk, load, submitted, TABS } from './admin.ts';
+import { ADMIN, type Tab } from './admin-words.ts';
+import { ADMIN_ACTS, desk, load, reshapesAdmin, submitted, TABS } from './admin.ts';
 import { api, ApiError, session, type Me } from './api.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
@@ -13,7 +13,7 @@ const params = new URLSearchParams(location.search), asked = { branch: params.ge
 const savedLang = localStorage.getItem('frd.lang');
 const st: State = {
   lang: savedLang === 'ar' || savedLang === 'en' ? savedLang : navigator.language.startsWith('ar') ? 'ar' : 'en', me: null, now: new Date().toISOString(), load: 'loading', trace: null, offline: !navigator.onLine, seenAt: '',
-  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, typed: {}, busy: false, note: null, error: null, queue: [], draft: '',
+  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, typed: {}, choices: null, busy: false, note: null, error: null, queue: [], draft: '',
 };
 let turn = 0; // goes up with each sign-in and sign-out, so an answer to the last person never reaches the next one
 let seen = 0; // the version of the facts that is drawn, which can be older than the one in st.offer
@@ -49,12 +49,12 @@ function say(e: unknown): void {
   st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${s.errors['other']}.${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
 }
 function leave(note: string | null): void {
-  turn++; session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], branches: [], log: [], at: null, secret: null, error: null, note: null });
+  turn++; session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], places: [], branches: [], log: [], at: null, secret: null, error: null, note: null });
   history.replaceState(null, '', location.pathname + location.search);
 }
 /** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
 function show(o: Offer | null): void {
-  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null }, typed: {} });
+  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null }, typed: {}, choices: null });
   const from = o ? (o.confirmedBy ? o.lines : o.draftLines) : [];
   st.form = structuredClone(from.length > 0 ? from : [EMPTY_LINE]) as LineFacts[];
   st.editing = !!o && st.me!.role === 'donor' && ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'].includes(o.status);
@@ -150,6 +150,9 @@ const ACTS: Record<string, (arg: string) => unknown> = {
   resolve: (a) => { const [id, finding] = a.split(':'); return send({ type: 'resolveWarning', warningId: id!, finding: finding as 'confirmed' }); },
   review: (a) => { const lines = reviewed(st.offer!, a, (ok) => ({ ok }) as NonNullable<LineFacts['qualityInspection']>); if (!lines) { st.error = STRINGS[st.lang].reviewAll; return; } return send({ type: 'confirmFacts', lines }); }, // the server adds the name and the time
   approve: () => send({ type: 'approve' }), accept: () => send({ type: 'charityRespond', answer: 'accept_all' }), 'accept-part': () => send({ type: 'charityRespond', answer: 'accept_part', quantities: counts('take') }), decline: () => send({ type: 'charityRespond', answer: 'decline' }),
+  choices: async () => { st.error = st.note = null; try { st.choices = await api.destinations(st.offer!.id); } catch (e) { say(e); } }, 'choices-stop': () => { st.choices = null; },
+  'send-to': (a) => send({ type: 'setDestination', destinationId: a }),
+  served: async () => { const n = western($('served')!.value); if (!/^\d+$/.test(n)) { st.error = STRINGS[st.lang].errors['not_valid']!; return; } st.busy = true; try { show(await api.served(st.offer!.id, Number(n))); st.error = null; st.note = ADMIN[st.lang].saved; } catch (e) { say(e); } st.busy = false; },
   claim: () => send({ type: 'claim' }), release: () => send({ type: 'releaseClaim' }), reissue: () => send({ type: 'reissueCode' }),
   handover: () => { const { torn, spoil } = st.door; if (torn === null || spoil === null) { st.error = STRINGS[st.lang].answerBoth; return; } return send({ type: 'handover', code: western($('code')!.value), counts: counts('got'), spoilage: spoil ? ['damage'] : [], packagingDamaged: torn }); },
   receive: (a) => send({ type: 'receive', result: a as 'received' }), ask: () => { st.asking = true; }, keep: () => { st.asking = false; }, withdraw: () => send({ type: 'cancel' }), 'end-run': (a) => send({ type: 'closeUnconfirmed', reason: a as CloseReason }),
@@ -168,10 +171,11 @@ document.addEventListener('click', async (e) => {
   if (['lang', 'csv', 'older'].includes(name)) document.querySelector<HTMLElement>(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true });
 });
 document.addEventListener('input', (e) => {
+  if (reshapesAdmin((e.target as Element).id)) { render((e.target as Element).id); return; }
   const el = e.target as HTMLInputElement | HTMLSelectElement, key = el.dataset['f'] ?? (/^l\d+\./.test(el.name) ? el.name : null);
   if (el.id === 'branch') asked.branch = el.value; else if (el.id === 'login') asked.login = el.value; else if (el.id === 'message') st.draft = el.value;
   else if (el.name === 'door.torn') { st.door.torn = el.value === 'true'; st.dirty = true; } else if (el.name === 'door.spoil') { st.door.spoil = el.value === 'true'; st.dirty = true; }
-  else if (/^(code|take-|got-)/.test(el.id)) { st.typed[el.id] = el.value; st.dirty = true; }
+  else if (/^(code|served|take-|got-)/.test(el.id)) { st.typed[el.id] = el.value; st.dirty = true; }
   else if (key && st.offer) {
     st.dirty = true; const page = view(st, st.offer); edit(page, key, el);
     if (reshapes(key)) { render(); $(el.id)?.focus({ preventScroll: true }); return; }

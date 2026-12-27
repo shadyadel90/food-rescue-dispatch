@@ -23,15 +23,15 @@ Sketches of what each part adds. The code may improve them, and then this page c
 
 | Command | Who | When | What it does |
 |---|---|---|---|
-| `setDestination { destinationId }` | Dispatcher | `ON_HOLD`, `IN_REVIEW` | New facts version, rules, no approval |
+| `setDestination { destinationId }` | Dispatcher | `ON_HOLD`, `IN_REVIEW` | New facts version, rules, no approval. Refused, with nothing changed, when the rules would block it |
 | `charityRespond` with a "no" | Charity | `OFFERED` | Next destination and rules again, or `DECLINED` when none is left |
-| `noAnswer` | Timer | `OFFERED`, after `answerBy` | The same as a "no". Never set when no other destination is left |
+| `noAnswer` | Timer | `OFFERED`, after `answerBy` | The same as a "no". Never set when no other destination is left. If none is left by then, the offer stays with this one |
 
 `setDestination` needs `seen`, as every judgement does ([ADR 0020](../adr/0020-seen-facts.md)). Picking a place states no fact about the food, so the same dispatcher may approve. `OFFERED` to `IN_REVIEW`, `ON_HOLD` and `BLOCKED` are already allowed moves in Postgres.
 
-**Row security on `offers`:** one more restrictive policy. `own_place()` reads role and place of `app.user_id` from `people`. For a donor the offer's source must be that place, for a charity its destination, and the offer must be approved. For other roles it does not filter. Source and destination become generated columns with an index.
+**Row security on `offers`:** one more restrictive policy. `own_place()` reads role and place of `app.user_id` from `people`. For a donor the offer's source must be that place, for a charity its destination, and the offer must be approved. For dispatchers, volunteers and admins it does not filter. Someone who is unknown, closed or without a place sees nothing. The nil id is the service itself. Source and destination become generated columns with an index.
 
-**Locks:** `guard_offer` treats a changed `receiverId` like a changed line. The result and the approval of that version must name the same destination. Results from before the migration have none. They pass, because any later change needs a new version, and new results must have one.
+**Locks:** `guard_offer` treats a changed `receiverId` like a changed line. The result and the approval of that version must name the same destination. Results from before the migration have none. They pass, because any later change needs a new version. Every new ALLOW has one: code that names none gets the destination that the offer has now, so the code from before still works.
 
 **Routes:** `GET /v1/offers/:id/destinations` (dispatcher), `POST /v1/offers/:id/served` (charity), `GET, POST /v1/admin/places`, `PATCH /v1/admin/places/:id`. The branch routes stay for one source and one destination.
 

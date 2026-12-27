@@ -1,15 +1,16 @@
 import { allowedLineIds, CLOSE_REASONS, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
 import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, resolver, reviewBox, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
-import type { Me } from './api.ts';
+import type { Choice, Me } from './api.ts';
 import { CLOSING } from './closing-words.ts';
+import { PLACES } from './place-words.ts';
 import { WORDS, type Words } from './words.ts';
 
 export interface State {
   lang: Lang; me: Me | null; now: string; load: 'loading' | 'ready' | 'failed'; trace: string | null; offline: boolean; seenAt: string;
   open: Offer[]; closed: Offer[]; next: string | null; totals: { day: string; status: Status; n: number }[] | null;
   id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean; ownPassword: boolean;
-  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
+  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; /** The places to choose from, once a dispatcher has asked for them. */ choices: Choice[] | null; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
 }
 export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
@@ -19,10 +20,12 @@ const DECIDED: Status[] = ['IN_REVIEW', 'ON_HOLD', 'BLOCKED'];
 const WHERE: Partial<Record<Status, IconName>> = { OFFERED: 'hand', ACCEPTED: 'clock', CLAIMED: 'store', PICKED_UP: 'bike', RECEIVED: 'check', DECLINED: 'circleX', REJECTED: 'circleX', EXPIRED: 'clock', CANCELLED: 'circleX' };
 
 /** Someone who works above the branches sees offers of several, and each has its own bakery, charity and times. */
+/** Nobody has proposed a place while the food is not known, so no name stands on the docket. With one destination the answer is clear from the start. */
+const nowhere = (st: State, o: Offer): string | null => (o.receiverId === null && placeOf(st, o).several ? PLACES[st.lang].notYet : null);
 const placeOf = (st: State, o: Offer): Me['place'] => (o as Offer & { place?: Me['place'] }).place ?? st.me!.place;
 export function view(st: State, o: Offer): Page {
   const p = placeOf(st, o), both = (x: string) => ({ ar: x, en: x });
-  return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(st.me!.parties[o.donorId ?? ''] ?? p.donor), receiver: both(st.me!.parties[o.receiverId ?? ''] ?? p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };
+  return { lang: st.lang, run: { place: { key: st.me!.country as PlaceKey, timeZone: p.timeZone, donor: both(st.me!.parties[o.donorId ?? ''] ?? p.donor), receiver: both(st.me!.parties[o.receiverId ?? ''] ?? nowhere(st, o) ?? p.receiver) }, no: 10_000 + (Number.parseInt(o.id.slice(0, 8), 16) % 90_000), now: st.now, form: o === st.offer ? st.form : o.confirmedBy ? o.lines : o.draftLines, questions: [], extraction: null, offer: o, editing: o === st.offer && st.editing } };
 }
 const title = (t: string) => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2>`;
 const typedCount = (st: State, id: string, max: number): number | null => { const t = st.typed[id]; return t === undefined ? max : /^\d+$/.test(western(t)) ? Number(western(t)) : null; };
@@ -50,7 +53,7 @@ export function passwordForm(st: State): string {
 export function top(st: State): string {
   const w = WORDS[st.lang], f = STR(st);
   return `<a class="skip" href="#main" data-skip>${f.skip}</a><span class="name">${f.name}</span>
-    ${st.me ? `<p class="me">${esc(st.me.role === 'donor' ? st.me.place.donor : st.me.role === 'charity' ? st.me.place.receiver : f.who[st.me.role])}</p>` : ''}
+    ${st.me ? `<p class="me">${esc(st.me.noPlace ? f.who[st.me.role] : st.me.role === 'donor' ? st.me.place.donor : st.me.role === 'charity' ? st.me.place.receiver : f.who[st.me.role])}</p>` : ''}
     <div class="lang" role="group" aria-label="${f.language}"><button type="button" data-act="lang" data-arg="ar" lang="ar" aria-pressed="${st.lang === 'ar'}">العربية</button><button type="button" data-act="lang" data-arg="en" lang="en" aria-pressed="${st.lang === 'en'}">English</button></div>
     ${st.me ? button('out', w.signOut) : ''}`;
 }
@@ -61,7 +64,7 @@ export function home(st: State): string {
   if (st.load === 'loading') return `<section class="wait" aria-busy="true"><h1>${w.title[role]}</h1><p>${w.loading}</p><div class="ghosts" aria-hidden="true">${'<i></i>'.repeat(4)}</div></section>`;
   if (st.load === 'failed') return `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p>${actions(button('retry', w.retry, 'main', 'restart'))}${st.trace ? `<p class="note">${w.trace} <bdi>${esc(st.trace.slice(0, 12))}</bdi></p>` : ''}</section>`;
   if (role === 'admin' && desk.tab !== 'offers') return adminPage(st.lang, st.me!);
-  return `<section class="app">${role === 'admin' ? tabs(st.lang) : ''}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${role === 'donor' ? compose(st, w) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
+  return `<section class="app">${role === 'admin' ? tabs(st.lang) : ''}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
 }
 function compose(st: State, w: Words): string {
   return `<section class="compose"><label for="message"><strong>${w.ask}</strong><span class="note" id="ask-hint">${w.askHint}</span></label>
@@ -90,13 +93,29 @@ function detail(st: State, w: Words): string {
     ${o.events.length > 0 ? `<details class="log"><summary>${f.s.history}${icon('chevron')}</summary><ol>${o.events.map((e) => `<li><time>${f.at(e.at, st.now)}</time><span>${esc(f.s.events[e.type] ?? CLOSING[st.lang].events[e.type] ?? e.type)}</span><span class="note">${e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who[e.actor.kind]}</span></li>`).join('')}</ol></details>` : ''}</section>`;
 }
 const travelling = (o: Offer, f: Fmt) => { const ids = o.charity ? Object.keys(o.charity.quantities) : allowedLineIds(o); return o.lines.filter((l) => ids.includes(l.lineId)).map((l) => ({ l, max: o.charity?.quantities[l.lineId] ?? l.quantity!, text: `${f.item(l)}${f.sep}${f.amount({ ...l, quantity: o.charity?.quantities[l.lineId] ?? l.quantity })}` })); };
+/** Where the food goes and why. Only where there is more than one place to choose from. */
+function towards(st: State, o: Offer, f: Fmt): string {
+  const w = PLACES[st.lang], p = placeOf(st, o), named = (id: string) => st.me!.parties[id] ?? '', said = (r: 'no' | 'no_answer') => (o.declined ?? []).filter((x) => x.reason === r).map((x) => named(x.destinationId)), far = (m: number) => formatDistance(m, st.me!.country, f.locale);
+  if (!p.several) return '';
+  const no = said('no'), quiet = said('no_answer');
+  return `<div class="towards"><h3>${w.goesTo}</h3>${o.receiverId === null ? `<p>${w.notYet}</p>` : `<p><strong>${esc(p.receiver)}</strong><span class="note">${w.types[p.several.type]}${f.sep}${far(p.meters)}</span></p><p class="note">${o.pickedBy ? w.picked : w.proposed}</p>`}
+    ${no.length > 0 ? `<p class="note">${esc(w.saidNo(f.list(no)))}</p>` : ''}${quiet.length > 0 ? `<p class="note">${esc(w.noAnswer(f.list(quiet)))}</p>` : ''}
+    ${st.choices ? `<ul class="choices">${st.choices.map((c) => `<li><button type="button" data-act="send-to" data-arg="${esc(c.id)}" ${c.current ? 'aria-pressed="true"' : 'aria-pressed="false"'}><strong>${esc(c.name)}</strong><span class="note">${w.types[c.type]}${f.sep}${far(c.meters)}</span><span class="note">${c.current ? `${w.now}${f.sep}` : ''}${c.misfits.length > 0 ? c.misfits.map((x) => w.misfit[x]).join(f.sep) : w.fits}</span></button></li>`).join('')}</ul>${button('choices-stop', WORDS[st.lang].keep)}` : actions(button('choices', o.receiverId === null ? w.choose : w.another, 'quiet', 'hand'))}</div>`;
+}
+/** How many people the food reached: the destination writes it, the desk reads it. */
+function served(st: State, o: Offer, f: Fmt): string {
+  const w = PLACES[st.lang], n = (o as Offer & { served?: number }).served, is = n === undefined ? '' : `<p>${w.servedIs(f.n(n))}</p>`;
+  if (o.status !== 'RECEIVED' || st.me!.role !== 'charity') return is;
+  const t = st.typed['served'], value = t === undefined ? n ?? null : /^\d+$/.test(western(t)) ? Number(western(t)) : null;
+  return `<div class="served">${is}<label class="field" for="served">${w.served}</label>${numberBox('served', value, f, 'aria-describedby="served-hint"').replace('maxlength="4"', 'maxlength="5"')}<p class="note" id="served-hint">${w.servedHint}</p>${actions(button('served', w.servedSave, 'quiet', 'check'))}</div>`;
+}
 const plan = (rows: [string, string][]) => `<dl class="plan">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 
 function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
   const { role, id: me } = st.me!, { s } = f, desk = SITE[st.lang].desk, off = st.offline;
   const wait = (text: string, more = '') => `${title(desk.status[o.status])}<p>${text}</p>${more}`;
   const withdraw = role === 'donor' || role === 'dispatcher' ? (st.asking ? `<div class="sure"><p>${w.withdrawSure}</p>${button('withdraw', w.yes)}${button('keep', w.keep)}</div>` : `<p class="aside">${button('ask', w.withdraw)}</p>`) : '';
-  if (CLOSED.includes(o.status)) return o.status === 'BLOCKED' ? ruling(o, f) : wait(o.closure ? CLOSING[st.lang].ended : s.done[o.status] ?? '', o.closure ? `<p class="note">${CLOSING[st.lang].reasons[o.closure.reason]}</p>` : '');
+  if (CLOSED.includes(o.status)) return o.status === 'BLOCKED' ? ruling(o, f) : wait(o.closure ? CLOSING[st.lang].ended : s.done[o.status] ?? '', o.closure ? `<p class="note">${CLOSING[st.lang].reasons[o.closure.reason]}</p>` : served(st, o, f));
   if (st.editing) return facts(st, page, f, w);
 
   if (DRAFT.includes(o.status)) return role === 'dispatcher' ? wait(w.waits.donor, `${actions(button('edit', w.state, 'quiet', 'clipboard'))}<p class="note">${w.stateHint}</p>${withdraw}`) : wait(w.waits.donor);
@@ -104,12 +123,12 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
     const open = o.warnings.filter((x) => x.resolvedBy === null);
     if (role === 'admin') return ruling(o, f);
     if (role === 'donor') return `${ruling(o, f)}${o.status === 'IN_REVIEW' ? `<p>${w.waits.dispatcher}</p>` : ''}${actions(button('edit', s.changeFacts, o.status === 'ON_HOLD' ? 'main' : 'quiet', 'clipboard'))}${withdraw}`;
-    if (o.status === 'ON_HOLD') return `${ruling(o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${reviewBox(o, f)}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
+    if (o.status === 'ON_HOLD') return `${ruling(o, f)}${towards(st, o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${reviewBox(o, f)}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
     const p = placeOf(st, o);
-    return `${ruling(o, f)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st, o)]])}
+    return `${ruling(o, f)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st, o)]])}${towards(st, o, f)}
       ${needsColleague(o, me) ? `<p class="hold">${w.colleague}</p>` : `<p>${s.approveHint}</p>${actions(button('approve', s.approve, 'main', 'check'), button('edit', s.changeFacts))}`}${withdraw}`;
   }
-  if (o.status === 'OFFERED') return role !== 'charity' ? wait(w.waits.charity, withdraw) : `${title(s.accepting)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.docket.allergens, [...new Set(travelling(o, f).map((x) => esc(f.allergens(x.l))))].join('<br>')], [s.dropoff, f.at(placeOf(st, o).dropoffAt, st.now)]])}
+  if (o.status === 'OFFERED') return role !== 'charity' ? wait(w.waits.charity, withdraw) : `${title(s.accepting)}${o.answerBy ? `<p class="hold">${PLACES[st.lang].answerBy(f.time(o.answerBy))}</p>` : ''}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.docket.allergens, [...new Set(travelling(o, f).map((x) => esc(f.allergens(x.l))))].join('<br>')], [s.dropoff, f.at(placeOf(st, o).dropoffAt, st.now)]])}
     <div class="counts">${travelling(o, f).map((x) => `<div><label for="take-${x.l.lineId}">${esc(f.item(x.l))}</label>${stepper(`take-${x.l.lineId}`, typedCount(st, `take-${x.l.lineId}`, x.max), x.max, f)}</div>`).join('')}</div>${actions(takeButton(travelling(o, f).every((x) => typedCount(st, `take-${x.l.lineId}`, x.max) === x.max), f), button('decline', s.decline))}`;
   if (o.status === 'ACCEPTED') {
     const p = placeOf(st, o);

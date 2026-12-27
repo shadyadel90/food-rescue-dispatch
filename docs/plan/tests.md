@@ -9,6 +9,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 | Rules, foods and reviews | `packages/domain/test/rules.test.ts`, `food.test.ts` |
 | States, two people, code tries, timer | `packages/domain/test/workflow.test.ts` |
 | Locks, scopes, audit chain, admin | `packages/db/test/*.test.ts` |
+| Many places: the order, a pick, a "no", no answer, who sees what, people served | `packages/domain/test/destinations.test.ts`, `packages/db/test/places.test.ts`, `apps/api/test/places.test.ts` |
 | Whole path, roles, broken saves, caps | `apps/api/test/api.test.ts` |
 | Reader, evidence, hidden orders | `packages/ai/test/*.test.ts`, `evals/` |
 | Screens, keyboard, right to left, offline | `apps/web/e2e/web.e2e.ts` |
@@ -16,7 +17,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 
 ## New cases
 
-**Part 1** ([ADR 0022](../adr/0022-any-source-any-destination.md))
+**Part 1** ([ADR 0022](../adr/0022-any-source-any-destination.md)). All eight are built.
 1. The nearest place is closed on arrival, the next does not accept milk: the third is proposed.
 2. The dispatcher picks another place after an approval was possible: new version, no approval, rules run again.
 3. A "no": the offer is with the dispatcher and the next place is filled in. The last "no" ends it.

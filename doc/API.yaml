@@ -127,7 +127,7 @@ paths:
         '201': { description: Created }
         '200': { description: Replay of the same clientKey, or not an offer }
         '403': { $ref: '#/components/responses/Role' }
-        '409': { description: no_branch }
+        '409': { description: no_branch or no_place }
   /v1/offers.csv:
     get:
       tags: [offers]
@@ -293,6 +293,64 @@ paths:
       responses:
         '200': { description: ok }
         '404': { $ref: '#/components/responses/NotFound' }
+  /v1/admin/places:
+    get:
+      tags: [admin]
+      summary: Sources and destinations in the admin's area
+      responses:
+        '200': { description: Places }
+    post:
+      tags: [admin]
+      summary: Add a source or a destination
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaceInput' }
+      responses:
+        '201': { description: id }
+        '409': { description: outside_your_area }
+  /v1/admin/places/{id}:
+    patch:
+      tags: [admin]
+      summary: Change, close or open a place
+      description: The body of PlaceInput without kind and branch, plus closed.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: ok }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/offers/{id}/destinations:
+    get:
+      tags: [offers]
+      summary: Open destinations, best first, for the dispatcher
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200': { description: Destinations with what speaks against each }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/offers/{id}/served:
+    post:
+      tags: [offers]
+      summary: How many people were served, by the destination that signed
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [people]
+              properties:
+                people: { type: integer, minimum: 0, maximum: 10000 }
+      responses:
+        '201': { description: The offer }
+        '409': { description: wrong_status }
   /v1/admin/log:
     get:
       tags: [admin]
@@ -381,11 +439,12 @@ components:
       properties:
         type:
           type: string
-          enum: [confirmFacts, resolveWarning, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, receive, closeUnconfirmed]
+          enum: [confirmFacts, resolveWarning, setDestination, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, receive, closeUnconfirmed]
         seen:
           type: integer
           minimum: 0
-          description: Required for confirmFacts, resolveWarning and approve
+          description: Required for confirmFacts, resolveWarning, setDestination and approve
+        destinationId: { type: string, format: uuid, description: Required for setDestination }
         reason:
           type: string
           enum: [no_answer, not_delivered, other]
@@ -399,6 +458,7 @@ components:
         login: { type: string, maxLength: 40 }
         role: { type: string, enum: [donor, dispatcher, volunteer, charity, admin] }
         branch: { type: string, maxLength: 200 }
+        place: { type: string, format: uuid, description: The place of a donor or charity person }
     PersonChange:
       type: object
       additionalProperties: false
@@ -406,7 +466,23 @@ components:
         name: { type: string }
         role: { type: string }
         branch: { type: string }
+        place: { type: string, format: uuid }
         closed: { type: boolean }
+    PlaceInput:
+      type: object
+      additionalProperties: false
+      required: [kind, branch, type, name, lat, lng, accepts, opens, closes, nonprofit]
+      properties:
+        kind: { type: string, enum: [donor, receiver] }
+        branch: { type: string }
+        type: { type: string, enum: [restaurant, bakery, shop, hotel, caterer, event_kitchen, other, charity, community_kitchen, public_fridge, distributor] }
+        name: { type: string, maxLength: 120 }
+        lat: { type: number }
+        lng: { type: number }
+        accepts: { type: array, items: { type: string }, description: Kinds of food. Empty means every kind }
+        opens: { type: [string, 'null'] }
+        closes: { type: [string, 'null'], description: Required for a receiver }
+        nonprofit: { type: [boolean, 'null'] }
     BranchSides:
       type: object
       additionalProperties: false

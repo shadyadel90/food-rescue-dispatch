@@ -1,6 +1,7 @@
 export * from './types.ts';
 export * from './packs/index.ts';
 export * from './rules.ts';
+export * from './destinations.ts';
 export * from './time.ts';
 export * from './extraction.ts';
 export * from './reconcile.ts';
