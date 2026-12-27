@@ -5,7 +5,7 @@ import { withScope, type DbScope } from '../src/index.ts';
 import { freshDb, newOffer, seed, type Db, type Seeded } from './helpers.ts';
 
 let db: Db, a: Seeded, b: Seeded, region2: Seeded, branch2: Seeded, offerA: string;
-const TABLES = ['org_nodes', 'people', 'parties', 'offers', 'rule_results', 'approvals', 'offer_events', 'extractions', 'llm_costs', 'media_objects', 'notifications', 'tenants', 'regions'];
+const TABLES = ['org_nodes', 'people', 'parties', 'offers', 'rule_results', 'approvals', 'offer_events', 'extractions', 'llm_costs', 'media_objects', 'notifications', 'served', 'tenants', 'regions'];
 before(async () => {
   db = await freshDb();
   a = await seed(db); b = await seed(db, { country: 'GB' });
@@ -34,7 +34,7 @@ test('cross-scope writes are refused: insert, move and update', async () => {
   await assert.rejects(withScope(db.app, a.scope, (c) => c.query('UPDATE offers SET tenant_id=$2 WHERE id=$1', [offerA, b.scope.tenantId])));
 });
 test('a region cannot be paired with a country it is not in', async () => {
-  const s = { ...a.scope, countryCode: 'GB', orgPath: 'gb' };
+  const s = { ...a.scope, countryCode: 'GB', orgPath: 'gb', userId: '00000000-0000-0000-0000-000000000000' }; // a person would be stopped before the foreign key is asked
   await assert.rejects(newOffer(db, s), /foreign key/);
 });
 test('every table with a tenant has forced row security and a policy', async () => {

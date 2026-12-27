@@ -9,6 +9,15 @@ const PLACES = {
   DE: { country: 'DE', region: 'Berlin', zone: 'Europe/Berlin', locale: 'en-GB', residency: 'eu-central', path: 'de.berlin.kreuzberg', donor: ['Lindenkrume Bakery', 52.4996, 13.4181], receiver: ['Tisch am Ufer', 52.5089, 13.4402], closes: '20:00', currency: 'EUR' },
   US: { country: 'US', region: 'Austin', zone: 'America/Chicago', locale: 'en-US', residency: 'us-east', path: 'us.austin.east', donor: ['Juniper Street Bagels', 30.2621, -97.7201], receiver: ['Eastside Table', 30.2702, -97.7034], closes: '20:00', currency: 'USD' },
 } as const;
+/** The Egyptian area has several of each, so that a "no" has somewhere to go. Each place has a person who signs in with the short name and -eg. */
+const MORE = {
+  sources: [['restaurant', 'restaurant', 'مطعم النوّة', 31.2318, 29.9524], ['hotel', 'hotel', 'فندق باب البحر', 31.2101, 29.9187], ['caterer', 'caterer', 'ولائم الفنار', 31.206, 29.953]],
+  destinations: [
+    ['kitchen', 'community_kitchen', 'مطبخ اللمّة', 31.208, 29.925, true, ['dry_bakery', 'produce', 'dairy_eggs', 'meat_fish', 'packaged', 'frozen'], '08:00', '20:00'],
+    ['fridge', 'public_fridge', 'ثلاجة شارع النخيل', 31.233, 29.948, null, ['dry_bakery', 'produce', 'packaged', 'drinks'], null, '23:59'],
+    ['distributor', 'distributor', 'قافلة السكّة', 31.205, 29.96, null, ['prepared', 'dry_bakery', 'packaged', 'drinks'], '10:00', '23:00'],
+  ],
+} as const;
 export interface DemoPlace { tenantId: string; regionId: string; countryCode: string }
 export type DemoIds = Record<'EG' | 'GB' | 'DE' | 'US' | 'EG2', DemoPlace>;
 
@@ -17,8 +26,16 @@ export async function seedDemo(owner: Pool, password: string): Promise<DemoIds> 
   const add = async (key: keyof DemoIds, p: (typeof PLACES)[keyof typeof PLACES], ids: DemoPlace, path: string) => {
     const v = [ids.tenantId, ids.regionId, p.country];
     await owner.query('INSERT INTO org_nodes VALUES ($1,$2,$3,$4,$5,$6)', [...v, path, path, path.endsWith('smouha') ? 'smouha' : p.region.toLowerCase()]);
-    for (const [login, role] of [['donor', 'donor'], ['dispatcher', 'dispatcher'], ['dispatcher2', 'dispatcher'], ['volunteer', 'volunteer'], ['volunteer2', 'volunteer'], ['charity', 'charity'], ['admin', 'admin']] as const) await owner.query('INSERT INTO people (id, tenant_id, region_id, country_code, org_path, role, login, display_name, password_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [randomUUID(), ...v, role === 'admin' && key !== 'EG2' ? path.split('.').slice(0, 2).join('.') : path, role, `${login}-${key.toLowerCase()}`, `Demo ${login.replace('2', ' 2')}`, hash]);
-    for (const [kind, [name, lat, lng], nonprofit, closes] of [['donor', p.donor, null, null], ['receiver', p.receiver, true, p.closes]] as const) await owner.query('INSERT INTO parties (id, tenant_id, region_id, country_code, org_path, kind, name, lat, lng, cell, nonprofit, closes_local, currency) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [randomUUID(), ...v, path, kind, name, lat, lng, path, nonprofit, closes, p.currency]);
+    const party = async (kind: 'donor' | 'receiver', type: string, name: string, lat: number, lng: number, nonprofit: boolean | null, closes: string | null, accepts: readonly string[] = [], opens: string | null = null) => {
+      const id = randomUUID(); await owner.query('INSERT INTO parties (id, tenant_id, region_id, country_code, org_path, kind, name, lat, lng, cell, nonprofit, closes_local, currency, place_type, accepts, opens_local) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)', [id, ...v, path, kind, name, lat, lng, path, nonprofit, closes, p.currency, type, accepts, opens]); return id;
+    };
+    const person = (login: string, role: string, name: string, place: string | null, at = path) => owner.query('INSERT INTO people (id, tenant_id, region_id, country_code, org_path, role, login, display_name, password_hash, place_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [randomUUID(), ...v, at, role, `${login}-${key.toLowerCase()}`, name, hash, place]);
+    const places: Record<string, string> = { donor: await party('donor', 'bakery', p.donor[0], p.donor[1], p.donor[2], null, null), charity: await party('receiver', 'charity', p.receiver[0], p.receiver[1], p.receiver[2], true, p.closes) };
+    for (const [login, role] of [['donor', 'donor'], ['dispatcher', 'dispatcher'], ['dispatcher2', 'dispatcher'], ['volunteer', 'volunteer'], ['volunteer2', 'volunteer'], ['charity', 'charity'], ['admin', 'admin']] as const) await person(login, role, `Demo ${login.replace('2', ' 2')}`, places[role] ?? null, role === 'admin' && key !== 'EG2' ? path.split('.').slice(0, 2).join('.') : path);
+    if (key === 'EG') {
+      for (const [login, type, name, lat, lng] of MORE.sources) await person(login, 'donor', `Demo ${login}`, await party('donor', type, name, lat, lng, null, null));
+      for (const [login, type, name, lat, lng, nonprofit, accepts, opens, closes] of MORE.destinations) await person(login, 'charity', `Demo ${login}`, await party('receiver', type, name, lat, lng, nonprofit, closes, accepts, opens));
+    }
     out[key] = ids;
   };
   for (const [key, p] of Object.entries(PLACES) as [Exclude<keyof DemoIds, 'EG2'>, (typeof PLACES)[keyof typeof PLACES]][]) {

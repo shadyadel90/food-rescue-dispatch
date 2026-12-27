@@ -13,15 +13,19 @@
 | `PATCH /v1/admin/people/:id` | Admin | Changes name, role or branch. Closes or opens the account |
 | `POST /v1/admin/people/:id/password` | Admin | Makes a new password and shows it once |
 | `GET, POST /v1/admin/branches` | Admin | Lists branches, adds one with its bakery and charity |
-| `PATCH /v1/admin/branches/:path` | Admin | Changes the bakery and the charity |
+| `PATCH /v1/admin/branches/:path` | Admin | Changes the bakery and the charity, where there is one of each |
+| `GET, POST /v1/admin/places` | Admin | Lists sources and destinations, adds one |
+| `PATCH /v1/admin/places/:id` | Admin | Changes a place, closes or opens it |
 | `GET /v1/admin/log` | Admin | The last 50 changes by admins |
 | `GET /v1/offers` | Signed in | What this role needs to see, 50 at a time. `state=closed` for the rest |
 | `GET /v1/totals` | Dispatcher, admin | Offers of each day, by how they ended |
 | `GET /v1/offers.csv` | Dispatcher, admin | One row for each item, for a spreadsheet |
-| `POST /v1/offers` | Baker, dispatcher | Reads a message into a draft. The same key twice is one offer |
+| `POST /v1/offers` | Donor, for their own place. Dispatcher, where there is one source | Reads a message into a draft. The same key twice is one offer |
 | `GET /v1/offers/:id` | People in the same scope | Shows an offer. With `lang=ar` or `lang=en`, the rule results also come as sentences |
 | `GET /v1/offers/:id/handover-code` | Baker | Shows the code for the volunteer |
 | `POST /v1/offers/:id/commands` | By role | Moves the offer, through `applyCommand` |
+| `GET /v1/offers/:id/destinations` | Dispatcher | Every open destination, best first, and what speaks against it |
+| `POST /v1/offers/:id/served` | Charity | How many people were served. A number only |
 | `GET /v1/offers/:id/audit` | Dispatcher, admin | Every decision and refused attempt on an offer |
 | `GET /v1/quota` | Dispatcher, admin | Today's reader calls and cost |
 | `GET /v1/policy-pack` | Signed in | The rules for the person's country |
