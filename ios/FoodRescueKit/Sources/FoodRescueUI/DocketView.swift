@@ -13,16 +13,16 @@ struct DocketView: View {
 
     var body: some View {
         let w = model.words, f = model.formats, inked = form == nil && offer.confirmedBy != nil, lines = form ?? offer.shown
-        VStack(alignment: .leading, spacing: 14) {
-            Text(w("docket.title")).font(.headline)
-            Fact(name: w("docket.from"), value: model.donor(offer))
-            Fact(name: w("docket.to"), value: model.receiver(offer))
-            Divider()
-            if lines.isEmpty { Text(w("docket.empty")).foregroundStyle(Theme.soft) }
+        VStack(alignment: .leading, spacing: 16) {
+            row(w("docket.from"), model.donor(offer), true)
+            row(w("docket.to"), model.receiver(offer), true)
+            Theme.line.frame(height: 1)
+            if lines.isEmpty { Text(w("docket.empty")).font(.row).foregroundStyle(Theme.soft) }
             ForEach(lines) { line in
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 12) {
                     row(w("docket.items"), line.itemCode == nil && line.quantity == nil ? w("notKnown") : f.item(line) + f.separator + f.amount(line), inked)
-                    row(w("docket.baked"), line.bakedAt.map { f.dayAndTime($0, now: model.now) } ?? w("notKnown"), inked)
+                    if line.keptAs != nil { row(w("docket.kept"), f.kept(line), inked) }
+                    if line.bakedAt != nil || line.questions().contains(.made) { row(w("docket.baked"), line.bakedAt.map { f.dayAndTime($0, now: model.now) } ?? w("notKnown"), inked) }
                     row(w("docket.date"), f.printed(line), inked)
                     row(w("docket.allergens"), f.allergens(line), inked)
                     if inked, let taken = offer.charity?.quantities[line.lineId] {
@@ -30,7 +30,7 @@ struct DocketView: View {
                     }
                 }
             }
-            Divider()
+            Theme.line.frame(height: 1)
             ForEach(Self.signs, id: \.0) { sign in
                 let (key, type) = sign
                 HStack {
@@ -40,25 +40,18 @@ struct DocketView: View {
                         Text(w("who.\(event.actor.role?.rawValue ?? event.actor.kind)") + f.separator + f.time(date))
                     }
                 }
-                .font(.subheadline)
+                .font(.note)
                 .accessibilityElement(children: .combine)
             }
             if inked, let decision = offer.ruleReport?.decision {
-                Label(w("decision.\(decision.rawValue)"), systemImage: Theme.symbol(decision))
-                    .font(.title3.weight(.bold)).foregroundStyle(Theme.color(decision))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.color(decision), lineWidth: 2))
-                    .rotationEffect(.degrees(-4))
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                Label(w("decision.\(decision.rawValue)"), systemImage: Theme.symbol(decision)).font(.rowStrong).foregroundStyle(Theme.color(decision))
             }
         }
-        .padding(18)
-        .background(Theme.paper, in: .rect(cornerRadius: 4))
     }
     private func row(_ name: String, _ value: String, _ inked: Bool) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(.footnote).foregroundStyle(Theme.soft)
-            Text(value).fontWeight(inked ? .medium : .regular).foregroundStyle(inked ? Theme.ink : Theme.soft)
+            Text(name).font(.note).foregroundStyle(Theme.soft)
+            Text(value).font(.row).foregroundStyle(inked ? Theme.ink : Theme.soft)
         }
         .accessibilityElement(children: .combine)
         .accessibilityHint(model.words(inked ? "legend.ink" : "legend.pencil"))

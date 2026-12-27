@@ -21,7 +21,7 @@ let package = Package(
             dependencies: ["FoodRescueCore", .product(name: "SQLCipher", package: "SQLCipher.swift")],
             cSettings: [.define("SQLITE_HAS_CODEC", to: nil)]
         ),
-        .target(name: "FoodRescueUI", dependencies: ["FoodRescueCore"]),
+        .target(name: "FoodRescueUI", dependencies: ["FoodRescueCore"], resources: [.process("Resources")]),
         .testTarget(name: "FoodRescueCoreTests", dependencies: ["FoodRescueCore"], resources: [.copy("Fixtures")]),
     ],
     swiftLanguageModes: [.v6]

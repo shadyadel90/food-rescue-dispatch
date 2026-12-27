@@ -16,7 +16,7 @@ The short version is in the [README](../README.md).
 | Voice and photos | Typed transcripts and staged photo notes. No speech or image recognition |
 | Audit trail | Real. The database writes it, and a changed or missing entry is found |
 | Admin panel | Real: people, branches, roles and every change made to them |
-| iPhone app for five roles | Written in Swift, **not compiled and not run**. It needs a Mac |
+| iPhone app for five roles | Real. Built on every change, and run on a simulated iPhone with the API, in both languages. Not on a real iPhone, and in no store |
 | Android app for five roles | Real. Built on every change, and run on an emulator with the sample and with the API. Not on a real phone, and in no store |
 | Food-safety and legal review | **Not done.** Needed in each country before a pilot |
 

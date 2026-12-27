@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { ALLERGENS, FILLINGS, ITEM_CODES, STATUSES, UNITS } from '@frd/domain';
+import { ALLERGENS, factsNeeded, FILLINGS, FOOD_KINDS, ITEM_CODES, KEPT_AS, KIND_OF, packForCountry, STATUSES, UNITS, type LineFacts } from '@frd/domain';
 import { table, wordsFile } from './words.ts';
 
 const root = new URL('./', import.meta.url), read = (f: string) => readFileSync(new URL(f, root), 'utf8');
@@ -23,9 +23,21 @@ test('every word that a screen asks for exists', () => {
   for (const { f, text } of swift) for (const [, key] of text.matchAll(/\.wait\("([^"]+)"\)/g)) assert.ok(key! in en, `${f}: "${key}"`);
 });
 test('the lists of codes in Swift are the lists of the rules', () => {
-  const form = swift.find(({ f }) => f.endsWith('FactsForm.swift'))!.text, listed = (name: string) => [...form.match(new RegExp(`static let ${name} = \\[(.*)\\]`))![1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(listed('items'), [...ITEM_CODES]); assert.deepEqual(listed('units'), [...UNITS]); assert.deepEqual(listed('fillings'), [...FILLINGS]); assert.deepEqual(listed('allergens'), [...ALLERGENS]);
+  const food = swift.find(({ f }) => f.endsWith('Food.swift'))!.text, listed = (name: string) => [...food.match(new RegExp(`static let ${name}(?:: [^=]*)? = \\[(.*)\\]`))![1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(listed('units'), [...UNITS]); assert.deepEqual(listed('fillings'), [...FILLINGS]); assert.deepEqual(listed('allergens'), [...ALLERGENS]); assert.deepEqual(listed('keptAs'), [...KEPT_AS]);
+  // Every food, in the kind that the rules put it in. `dryBakery` in Swift is "dry_bakery" in the rules.
+  const code = Object.fromEntries([...food.slice(food.indexOf('enum FoodKind'), food.indexOf('enum Food {')).match(/case (.*)/)![1]!.matchAll(/(\w+)(?: = "(\w+)")?/g)].map((m) => [m[1]!, m[2] ?? m[1]!]));
+  const kinds = [...food.matchAll(/^ +\(\.(\w+), \[(.*)\]\),$/gm)].map((m) => [code[m[1]!], [...m[2]!.matchAll(/"([^"]+)"/g)].map((x) => x[1]!)] as const);
+  assert.deepEqual(kinds.map(([k]) => k), [...FOOD_KINDS]); assert.deepEqual(kinds.flatMap(([, xs]) => xs), [...ITEM_CODES]);
+  for (const [k, xs] of kinds) for (const x of xs) assert.equal(KIND_OF[x as keyof typeof KIND_OF], k, x);
   const models = swift.find(({ f }) => f.endsWith('Models.swift'))!.text, block = models.slice(models.indexOf('enum Status'), models.indexOf('isClosed')); assert.deepEqual([...block.matchAll(/"([A-Z_]+)"/g)].map((m) => m[1]), [...STATUSES]);
+});
+test('the phone asks about the temperature for exactly the foods that the rules want it for', () => {
+  const food = swift.find(({ f }) => f.endsWith('Food.swift'))!.text, measured = [...food.match(/static let measured: Set<FoodKind> = \[(.*)\]/)![1]!.matchAll(/\.(\w+)/g)].map((m) => m[1]!.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
+  for (const country of ['EG', 'GB', 'DE', 'US']) {
+    const pack = packForCountry(country); assert.deepEqual([...pack.riskyFillings], [...FILLINGS]); // the phone treats every filling as one that has to stay cold
+    for (const itemCode of ITEM_CODES) assert.equal(factsNeeded({ itemCode, fillings: [], needsChilling: false } as Pick<LineFacts, 'itemCode' | 'fillings' | 'needsChilling'>, pack).includes('tempC'), measured.includes(KIND_OF[itemCode]), `${country} ${itemCode}`);
+  }
 });
 test('no screen has a sentence written into it, so nothing stays in English on an Arabic phone', () => {
   for (const { f, text } of swift.filter((x) => x.f.includes('FoodRescueUI'))) for (const [, s] of text.matchAll(/(?:Text|Button|Label|Toggle|TextField|Section|navigationTitle)\("([^"\\]*[A-Za-z]{2,}[^"\\]*)"/g)) assert.fail(`${f}: "${s}"`);

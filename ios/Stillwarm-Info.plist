@@ -12,6 +12,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>UIDesignRequiresCompatibility</key>
+	<true/>
 	<key>StillwarmServer</key>
 	<string>$(STILLWARM_SERVER)</string>
 </dict>

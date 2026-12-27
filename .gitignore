@@ -10,3 +10,4 @@ android/.gradle/
 android/.kotlin/
 android/**/build/
 android/local.properties
+docs/design/screenshots/iphone/*.png
