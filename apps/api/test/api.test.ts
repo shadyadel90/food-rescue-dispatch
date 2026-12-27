@@ -360,6 +360,14 @@ test('opening an account and making its owner an admin in one step writes both, 
   assert.equal((await call('PATCH', `/v1/admin/people/${x.id}`, boss, { closed: false, role: 'admin' })).status, 200); const { entries } = (await call('GET', '/v1/admin/log', boss)).body;
   assert.equal(entries[0].action, 'account_opened'); assert.deepEqual(entries[0].delta.changed.role, ['volunteer', 'admin']); assert.doesNotMatch(JSON.stringify((await call('GET', '/v1/admin/log', below)).body), new RegExp(x.id)); await call('PATCH', `/v1/admin/people/${x.id}`, boss, { closed: true });
 });
+test('an open screen gives ten tries at the old password, and no more', async () => {
+  const x = await joins('GB', 'volunteer', 'gb.london.hackney'), right = 'a longer password', set = (old: string, fresh = 'another long password') => call('POST', '/v1/me/password', x.token, { old, fresh });
+  for (let i = 0; i < 9; i++) assert.equal((await set('wrong')).body.error, 'wrong_password');
+  assert.equal((await set(right, right)).body.error, 'same_password', 'the right one clears the count');
+  for (let i = 0; i < 10; i++) assert.equal((await set('wrong')).status, 409);
+  assert.deepEqual(await set(right), { status: 429, body: { error: 'too_many_tries' } }); assert.equal((await x.inn(right)).status, 201, 'signing in has its own count');
+  try { clock = NOW + 16 * 60_000; assert.equal((await set(right)).status, 200); } finally { clock = NOW; }
+});
 test('a message whose reading broke is read again when it is sent again', async () => {
   const clientKey = randomUUID(), whole = gateway; gateway = { extract: async () => { throw new Error('the process stopped'); } } as unknown as Gateway;
   try { assert.equal((await offer('GB', '30 plain loaves, baked at 6 this morning, wrapped', { clientKey })).status, 500); } finally { gateway = whole; }
