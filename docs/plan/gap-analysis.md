@@ -7,14 +7,14 @@ What was asked for on 27 December 2026 against commit `5420d6e`. Security work i
 | Asked | Today | Part |
 |---|---|---|
 | Who delivers? | **Have.** A volunteer takes a free run | |
-| Training for them | **Missing** | 2, [ADR 0023](../adr/0023-people-can-ask-to-join.md) |
+| Training for them | **Have** on the web: five cards and a quiz before the approval. Demo text, no expert has approved it. **Missing** on the phones | 2, 4, [ADR 0023](../adr/0023-people-can-ask-to-join.md) |
 | A view of operations, and who the food reached | **Partly.** Lists, totals and the receiving place, for one area, and how many people were served. Not who has it now | 5, [ADR 0025](../adr/0025-one-overview.md) |
 | Food leaves the source safe | **Have**, by demo rules: facts, rules, two people, a check at pickup. No expert has approved them | Owner |
 | Food is still safe on arrival | **Missing** | 3, [ADR 0024](../adr/0024-a-code-at-both-doors.md) |
 | Any place that produces food | **Have.** Seven kinds of source, as many as needed in one area | 1, [ADR 0022](../adr/0022-any-source-any-destination.md) |
 | A charity, or someone who hands food to families | **Have.** Charity, community kitchen, public fridge, distributor. No name of a family is stored | 1, [ADR 0022](../adr/0022-any-source-any-destination.md) |
 | The four digit code: who makes it, and where it is | **Have** at the pickup. The server makes it, the donor sees it, the database keeps a keyed hash. **Missing** at the destination | 3, [ADR 0024](../adr/0024-a-code-at-both-doors.md) |
-| Joining | **Missing.** An admin adds people | 2, [ADR 0023](../adr/0023-people-can-ask-to-join.md) |
+| Joining | **Have** on the web, for volunteers, sources and destinations. An admin decides. **Missing** on the phones | 2, 4, [ADR 0023](../adr/0023-people-can-ask-to-join.md) |
 | Signing in and out, on web and phones | **Have** | |
 | A language model, free or not | **Partly.** Adapters are written, none was ever called. The offline reader works for free | 6, [ADR 0026](../adr/0026-hide-contact-details.md) |
 | Somebody can really try it | **Partly.** A demo page, and the full app on one computer | 7, [ADR 0027](../adr/0027-one-small-place-to-run-it.md) |

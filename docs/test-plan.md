@@ -58,6 +58,7 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Sample data shows only what could happen | `sample.test.ts` |
 | Each role sees only the offers it needs | `api.test.ts`: `each role lists only what it needs…` |
 | Five people can move an offer from message to receipt in the app | `web.e2e.ts`: `london, at desks…`, `alexandria, on phones…` |
+| An applicant sees and does nothing, and only an admin of the area gives a role, to a volunteer after the quiz | `joining.test.ts`, all seven tests. `join.test.ts`, all eight. `web.e2e.ts`: `somebody asks to join…`, `a kitchen asks to join…` |
 | Only an admin manages people and branches | `admin.test.ts`, all six tests. `api.test.ts`: `everyone who is not an admin is refused every admin request`. `web.e2e.ts`: `nobody else sees the admin pages…` |
 | A closed account cannot finish a request it had begun | `api.test.ts`: `a closed account cannot finish…` |
 | An admin's new password wins over a change under way | `api.test.ts`: `an admin’s new password always wins…` |
