@@ -36,13 +36,14 @@ npm run android:assets
 
 ## Where to start
 
-Part 4. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
+Part 4. Part 5 is already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
 
 Things that are easy to miss:
 - `rule_results` is saved in a transaction of its own, so a version can be taken although the offer never reached it.
 - `guard_offer` and `audit_admin` were replaced in `017`, `audit_keep` in `019`, and `guard_rule_result` in `015`. Start from the newest copy. `own_side` was replaced in `018`.
 - Row security on `offers` asks who `app.user_id` is. A made-up id sees nothing, so a test needs a real row in `people`.
 - What row security reads on `offers` has to stay in the index `offers_newest`, or the totals get slow.
+- `overview_counts` in `020` repeats the closed states and reads `offers_newest` without opening the table. A new status needs a new copy of it, and `speed.test.ts` compares the two.
 - `audit_keep` drops every field that it does not list. The newest list is in `019`.
 - A new table needs the policy `not_applicant` of `018`. The test in `joining.test.ts` walks every table that the API may read, and fails without it.
 - A new table that hangs on an offer needs the policy `own_offer` of `019`. For `offer_events` it holds for writing too, so a move writes its history before it hands the offer to another place.

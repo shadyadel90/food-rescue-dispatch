@@ -67,7 +67,9 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | An admin's new password wins over a change under way | `api.test.ts`: `an admin’s new password always wins…` |
 | Nothing of one person reaches the next on the same screen | `web.e2e.ts`: `a list that arrives after signing out…` |
 | A closed account or a new password ends every session | `api.test.ts`: `an admin adds a person, who has to choose a password…`. `web.e2e.ts`: `an admin adds a volunteer…` |
-| Lists and totals read only the rows they need | `speed.test.ts`, all six tests |
+| The overview is counts only, for one organisation, and only for an account with the right | `packages/db/test/overview.test.ts`, all eight tests. `apps/api/test/overview.test.ts`: `the overview adds up over two countries…`. `web.e2e.ts`: `the overview adds up…` |
+| An area sees who has its food, and names only of people it may see | `apps/api/test/overview.test.ts`: `an area sees who has the food…`, `a name that row security hides…`. `web.e2e.ts`: `a dispatcher sees who has the food now…` |
+| Lists, totals and the overview read only the rows they need | `speed.test.ts`, all eight tests |
 | An offer written offline is sent once, and is never lost | `web.e2e.ts`: `an offer written without a connection…`, `two signs of a returning connection…` |
 | A message whose reading broke can be sent again | `api.test.ts`: `a message whose reading broke…` |
 | The page works from the keyboard, at 320 pixels and with wider text | `web.e2e.ts`: `the whole approval works from the keyboard…`, `the smallest screens…` |

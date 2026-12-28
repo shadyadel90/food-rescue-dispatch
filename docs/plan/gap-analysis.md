@@ -8,7 +8,7 @@ What was asked for on 27 December 2026 against commit `5420d6e`. Security work i
 |---|---|---|
 | Who delivers? | **Have.** A volunteer takes a free run | |
 | Training for them | **Have** on the web: five cards and a quiz before the approval. Demo text, no expert has approved it. **Missing** on the phones | 2, 4, [ADR 0023](../adr/0023-people-can-ask-to-join.md) |
-| A view of operations, and who the food reached | **Partly.** Lists, totals and the receiving place, for one area, and how many people were served. Not who has it now | 5, [ADR 0025](../adr/0025-one-overview.md) |
+| A view of operations, and who the food reached | **Have** on the web: who has the food now, who received it today and what is late, for one area. How many people were served, where it was written | 5, [ADR 0025](../adr/0025-one-overview.md) |
 | Food leaves the source safe | **Have**, by demo rules: facts, rules, two people, a check at pickup. No expert has approved them | Owner |
 | Food is still safe on arrival | **Have**, by demo rules: the real time on the way is judged, and late food cannot be signed for. Nobody measures the food again. The phones sign, and have no arrival code yet | 3, 4, [ADR 0024](../adr/0024-a-code-at-both-doors.md) |
 | Any place that produces food | **Have.** Seven kinds of source, as many as needed in one area | 1, [ADR 0022](../adr/0022-any-source-any-destination.md) |
@@ -18,7 +18,7 @@ What was asked for on 27 December 2026 against commit `5420d6e`. Security work i
 | Signing in and out, on web and phones | **Have** | |
 | A language model, free or not | **Partly.** Adapters are written, none was ever called. The offline reader works for free | 6, [ADR 0026](../adr/0026-hide-contact-details.md) |
 | Somebody can really try it | **Partly.** A demo page, and the full app on one computer | 7, [ADR 0027](../adr/0027-one-small-place-to-run-it.md) |
-| More than one country | **Have** in the rules, for four countries. **Missing** as one view | 5, [ADR 0025](../adr/0025-one-overview.md) |
+| More than one country | **Have** in the rules, for four countries, and as one page of counts for one organisation. Countries in separate databases are not added up | 5, [ADR 0025](../adr/0025-one-overview.md) |
 | Fast queries | **Have.** [Measured](../query-speed.md) on 100,160 made-up offers. Many people at once: not measured | 7 |
 | The three apps | **Have.** The phones lack the end of an unsigned run | 4 |
 | People hear that it is their turn | **Missing** | 8, [ADR 0028](../adr/0028-notes-wait-in-the-database.md) |

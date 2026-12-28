@@ -26,6 +26,17 @@ Local use only. Nothing is deployed.
 
 `FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY` limit the API for each tenant in one region. Without them the limits are 200 calls and 1 US dollar a day. Each call is booked at its worst-case cost and corrected afterwards, so a burst can be refused a little early.
 
+## Give somebody the overview
+
+The overview shows counts for every area and country of an organisation. With the owner's login, for an account that exists:
+
+```sql
+INSERT INTO overseers (person_id) SELECT id FROM people WHERE login = 'the-login' AND tenant_id = 'the-organisation';
+DELETE FROM overseers WHERE person_id = (SELECT id FROM people WHERE login = 'the-login' AND tenant_id = 'the-organisation');
+```
+
+The second line takes it back. The person sees the page after they load the app again. If an admin sets a new password for them, the right ends and has to be given again. A change with the owner's login is not in the trail.
+
 ## Find one request in the log
 
 Every answer has an `x-trace-id` header. Search the log for it. A person who reports a fault can read it from the error, and it says nothing about them.

@@ -84,11 +84,13 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 
 [ADR 0025](../adr/0025-one-overview.md).
 
-- `overseers`: `person_id`, `given_by`, `at`. Reached only through functions.
-- `overview_counts(from_day, to_day)` returns country, area, source, destination, offers, delivered, refused, people served and waiting too long. It checks the right, stays inside one organisation and leaves practice areas out.
-- Routes: `GET /v1/overview?days=`, `GET /v1/operations`.
+- `overseers`: `person_id`, `given_by`, `at`. Reached only through functions. `overview_org()` answers with the organisation of a person who has the right, `set_overview(who, allowed)` gives and takes it, and both changes are in the trail. No route calls `set_overview` yet.
+- A password that somebody else sets ends the right, unless that somebody has it too.
+- `overview_counts(from_day, to_day, late)` returns country, area, source, destination, offers, delivered, refused, people served and waiting too long. It checks the right, stays inside one organisation and leaves practice areas out. For that, `org_nodes.practice` is already there. An area is a branch, and days are the days of its city.
+- Refused is `BLOCKED`, `DECLINED` and `REJECTED`. An offer that ran out or was withdrawn counts only under offers. People served is empty where nobody wrote a number.
+- Routes: `GET /v1/overview?days=`, `GET /v1/operations`. `GET /v1/me` says `overview: true` to whoever has the right, and leaves the field out for everybody else.
 - "Waiting too long" is what the timer calls due or overdue, not a new limit.
-- Operations page: one row for each open run, with who has the food, since when, where it goes and what is late, then what was received today. It asks again as the lists do.
+- Operations page: one row for each open run, with who has the food, since when, where it goes and what is late, then what was received today. It asks again as the lists do. The 200 newest open offers are shown, and a receipt is looked for among the offers of the last week. Names come through row security. Whoever may not see a person reads only "Volunteer".
 
 ## Part 6
 
@@ -106,7 +108,7 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 - **Timer:** `next_due()` for `frd_timer` gives the earliest due time and nothing else. After each save the process compares it with the time it is set for. At start it does a full round. It never sleeps for longer than six hours.
 - **First set-up:** `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY`, `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD`. Used only when there is no organisation.
 - **The owner's login** must be able to pass row security, because the functions that run as the owner read forced tables. The app's logins must not. The set-up checks both and stops with a clear message.
-- **Practice:** `org_nodes.practice` is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
+- **Practice:** `org_nodes.practice`, from `020`, is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
 - **Backups:** an encrypted dump, and a small file with the newest audit hash of each organisation. `restore-check` restores into an empty database, runs the audit check and compares.
 - **Load check:** 200 made-up people with open lists and 20 runs at once, against a local container. The report gives the numbers, whatever they are.
 

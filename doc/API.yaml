@@ -151,6 +151,22 @@ paths:
       responses:
         '200': { description: Totals }
         '403': { $ref: '#/components/responses/Role' }
+  /v1/operations:
+    get:
+      tags: [offers]
+      summary: Who has the food now, who received it today and what is late, dispatcher or admin
+      responses:
+        '200': { description: Open and received offers of the area }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/overview:
+    get:
+      tags: [offers]
+      summary: Counts over all areas and countries of the organisation, for an account with the overview
+      parameters:
+        - $ref: '#/components/parameters/Days'
+      responses:
+        '200': { description: Counts by country, area, source and destination }
+        '403': { $ref: '#/components/responses/Role' }
   /v1/offers/{id}:
     get:
       tags: [offers]
