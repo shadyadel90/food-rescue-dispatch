@@ -33,6 +33,7 @@ export function createApp(o: AppOptions): App {
   }
   /** Ten wrong passwords for one login, then a wait. Each try is counted before its password is checked, in the database, so tries sent together, a restart or a second process win no more of them. */
   const LIMIT = 10, WAIT = '15 minutes';
+  const takeTry = async (key: Buffer) => { if (!(await o.pools.app.query<{ ok: boolean }>('SELECT take_sign_in_try($1, $2, $3, $4) AS ok', [key, new Date(now()), LIMIT, WAIT])).rows[0]!.ok) throw new HttpError(429, 'too_many_tries'); };
   const endTry = (key: Buffer, signedIn: boolean) => o.pools.app.query('SELECT end_sign_in_try($1, $2)', [key, signedIn]);
   async function signIn(body: unknown) {
     const b = parseBranchSession(body), at = b && (await o.pools.app.query<{ tenant_id: string; region_id: string; country_code: string }>('SELECT * FROM branch_for_sign_in($1)', [b.branch.trim().toLowerCase()])).rows[0];
@@ -40,7 +41,7 @@ export function createApp(o: AppOptions): App {
     const s = b ? { tenantId: at?.tenant_id ?? NOBODY, regionId: at?.region_id ?? NOBODY, countryCode: at?.country_code ?? 'XX', login: b.login.trim().toLowerCase(), password: b.password } : parseSession(body);
     if (!s) throw new HttpError(400, 'not_valid');
     const key = createHmac('sha256', o.secret).update(`sign-in ${s.tenantId} ${s.login}`).digest();
-    if (!(await o.pools.app.query<{ ok: boolean }>('SELECT take_sign_in_try($1, $2, $3, $4) AS ok', [key, new Date(now()), LIMIT, WAIT])).rows[0]!.ok) throw new HttpError(429, 'too_many_tries');
+    await takeTry(key);
     // A try that ends in a fault, such as a full queue, was never checked, so it does not count.
     const p = await checkPassword(s).catch(async (e: unknown) => { await endTry(key, false).catch(() => {}); throw e; });
     if (!p) throw new HttpError(401, 'sign_in_failed');
@@ -78,7 +79,11 @@ export function createApp(o: AppOptions): App {
       case 'POST /v1/me/password': {
         const p = parseOwnPassword(body());
         if (!p) throw new HttpError(400, 'password_too_short');
-        const r = await admin.ownPassword(who, p.old, p.fresh);
+        // Whoever finds a screen open could guess here as well, so these tries have a count of their own.
+        const key = createHmac('sha256', o.secret).update(`own password ${who.scope.userId}`).digest();
+        await takeTry(key);
+        const r = await admin.ownPassword(who, p.old, p.fresh).catch(async (e: unknown) => { await endTry(key, false).catch(() => {}); throw e; });
+        if (r !== 'wrong_password') await endTry(key, true);
         if (r !== 'ok') throw new HttpError(409, r);
         return [200, { ok: true }]; // the sessions from before have ended, so the person signs in again
       }
