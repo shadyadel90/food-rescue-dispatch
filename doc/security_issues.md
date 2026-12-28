@@ -92,7 +92,7 @@ Tokens are not stored by the API in `localStorage`. The web app keeps UI state; 
 
 - Limits and queues in `packages/platform` live in memory.
 - No deployment, backups, or monitoring.
-- iPhone app not compiled.
+- The iPhone app has run on a simulated iPhone only.
 - Privacy review not done.
 - Admin log is `LIMIT 50`, newest first, not a full cursor API.
 

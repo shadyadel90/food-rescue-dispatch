@@ -20,6 +20,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `014_late_receipts.sql` | A run that nobody signed for can end, with a reason and by a dispatcher |
 | `015_every_kind_of_food.sql` | Which facts each kind of food needs before an ALLOW is stored, and the few official numbers that clear food with no review |
 | `016_sign_in_limit.sql` | Tries to sign in, counted before the password is checked, and kept over a restart |
+| `017_places.sql` | Many sources and destinations in one branch, the place of a person, row security by place, the destination in results and approvals, people served |
 
 | Login | May write |
 |---|---|

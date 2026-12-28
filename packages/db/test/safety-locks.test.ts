@@ -47,7 +47,7 @@ test('a run without a receipt ends only with a reason and a dispatcher', async (
   for (const s of ['OFFERED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP']) await setFacts(db, a.scope, id, s, 1, [LINE]);
   const end = (closure: object | null, s = a.scope) => setFacts(db, s, id, 'CANCELLED', 1, [LINE], { closure });
   await assert.rejects(end(null), /ends with a reason/); await assert.rejects(end({ userId: a.dispatcher, reason: 'whatever' }), /ends with a reason/);
-  await assert.rejects(end({ userId: a.donorPerson, reason: 'no_answer' }), /only a dispatcher/); await assert.rejects(end({ userId: a.donorPerson, reason: 'no_answer' }, { ...a.scope, userId: a.donorPerson }), /only a dispatcher/);
+  await assert.rejects(end({ userId: a.volunteer, reason: 'no_answer' }), /only a dispatcher/); await assert.rejects(end({ userId: a.volunteer, reason: 'no_answer' }, { ...a.scope, userId: a.volunteer }), /only a dispatcher/);
   await end({ userId: a.dispatcher, reason: 'no_answer' });
 });
 test('food that is not bread is stored as ALLOW only with a temperature, and with an official number or a review', async () => {

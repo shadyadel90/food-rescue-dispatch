@@ -16,7 +16,7 @@ const SAY: Record<Key, Record<'plain' | 'filled', ((n: number) => string)[]>> = 
   DE: { plain: [(n) => `We have about ${n} plain rolls, baked at 6 this morning, wrapped`, (n) => `${n} plain croissants, baked at 6am today, wrapped`], filled: [(n) => `We have ${n} cream cakes, baked at 8am today`] },
   US: { plain: [(n) => `${n} plain bagels, baked this morning at 5:30, wrapped`, (n) => `${n} plain rolls, baked at 6am today, packed`], filled: [(n) => `We have ${n} cream cakes, baked at 6am today`] },
 };
-type Food = { item: ItemCode; say: (n: number) => string; count: number; until: Until; ends: Status; facts: Partial<LineFacts> | ((...c: Clock) => Partial<LineFacts>); /** The second dispatcher looks at it first. */ review?: boolean };
+type Food = { item: ItemCode; say: (n: number) => string; count: number; until: Until; ends: Status; facts: Partial<LineFacts> | ((...c: Clock) => Partial<LineFacts>); /** The second dispatcher looks at it first. */ review?: boolean; /** Who writes, when it is not the bakery. */ from?: string; /** The first place says no before the rest happens. */ no?: true; /** It happened yesterday. */ earlier?: true; served?: number };
 type Clock = [ago: (minutes: number) => string, day: (n: number) => string];
 const cold = (tempC: number, minutesOut: number, kind: 'use_by' | 'best_before' = 'use_by') => (...[ago, day]: Clock): Partial<LineFacts> => ({ keptAs: 'chilled', tempC, tempAt: ago(10), minutesOut, needsChilling: true, bakedAt: ago(300), printedDate: { kind, date: day(2) } });
 const hot = (tempC: number) => (...[ago]: Clock): Partial<LineFacts> => ({ keptAs: 'hot', tempC, tempAt: ago(5), minutesOut: 0, bakedAt: ago(90) });
@@ -28,6 +28,10 @@ const FOODS: Record<Key, Food[]> = {
     { item: 'cooked_meal', say: (n) => `عندي ${n} علبة كشري سخنين`, count: 25, until: 'stated', ends: 'ON_HOLD', facts: hot(68) },
     { item: 'cooked_meal', say: (n) => `عندي ${n} علبة وجبات سخنة`, count: 30, until: 'approved', ends: 'OFFERED', facts: hot(72), review: true },
     { item: 'fruit', say: (n) => `عندي ${n} كيلو موز`, count: 12, until: 'stated', ends: 'ON_HOLD', facts: {} },
+    { from: 'restaurant', item: 'cooked_meal', say: (n) => `فاضل عندنا ${n} علبة رز ودجاج سخنة`, count: 35, until: 'approved', ends: 'OFFERED', facts: hot(70), review: true },
+    { from: 'hotel', item: 'dairy', say: (n) => `عندنا ${n} علبة زبادي من التلاجة`, count: 30, until: 'accepted', ends: 'ACCEPTED', facts: cold(4, 0), review: true },
+    { from: 'caterer', item: 'cooked_meal', say: (n) => `فاضل من الفرح ${n} علبة أكل سخنة`, count: 45, until: 'settled', ends: 'IN_REVIEW', facts: hot(66), review: true, no: true },
+    { from: 'caterer', item: 'cooked_meal', say: (n) => `فاضل من الحفلة ${n} علبة أكل سخنة`, count: 50, until: 'received', ends: 'RECEIVED', facts: hot(71), review: true, earlier: true, served: 46 },
   ],
   GB: [
     { item: 'cooked_meal', say: (n) => `${n} boxes of curry, chilled`, count: 14, until: 'settled', ends: 'IN_REVIEW', facts: cold(4, 15) },
@@ -63,10 +67,13 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
   const gateway = new Gateway({ providers: [new MockProvider()], cache: null, clock: () => clock, quota: all });
   const offers = new OfferService({ pools: o.pools, codes: new HandoverCodes(o.secret), now: () => clock, gateway, quotaFor: () => all });
   const logins = new Map((await o.owner.query<{ login: string; id: string; org_path: string }>('SELECT login, id, org_path::text FROM people')).rows.map((p) => [p.login, p]));
+  /** The person at a destination, by the id of the place. */
+  const takers = new Map((await o.owner.query<{ id: string; org_path: string; place_id: string }>("SELECT id, org_path::text, place_id FROM people WHERE role = 'charity' AND place_id IS NOT NULL")).rows.map((p) => [p.place_id, p]));
   const out: Record<string, Record<string, number>> = {};
   let n = 0;
 
   for (const key of Object.keys(ZONE) as Key[]) {
+    const writer = (login: string): Person => { const p = logins.get(`${login}-${key.toLowerCase()}`)!; return { role: 'donor', scope: { ...o.demo[key], orgPath: p.org_path, userId: p.id } }; };
     const who = (role: Role, second = false): Person => { const p = logins.get(`${role}${second ? '2' : ''}-${key.toLowerCase()}`)!; return { role, scope: { ...o.demo[key], orgPath: p.org_path, userId: p.id } }; };
     const step = async (id: string, by: Person, cmd: Command, minutes: number): Promise<Offer> => {
       clock += minutes * 60_000;
@@ -74,6 +81,18 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       if (!r?.ok) throw new Error(`${key}: ${cmd.type} was refused, ${r ? r.error.code : 'not found'}`);
       return r.offer;
     };
+    const taker = (f: Offer): Person => { const p = takers.get(f.receiverId!)!; return { role: 'charity', scope: { ...o.demo[key], orgPath: p.org_path, userId: p.id } }; };
+    /** From the yes of the destination to the signature. */
+    const carry = async (f: Offer, until: Until): Promise<Offer> => {
+      const by = taker(f), id = f.id;
+      f = await step(id, by, { type: 'charityRespond', answer: 'accept_all' }, 8);
+      if (until !== 'accepted') f = await step(id, who('volunteer'), { type: 'claim', codeHash: '' }, 4);
+      if (['picked', 'received', 'refused'].includes(until)) f = await step(id, who('volunteer'), { type: 'handover', code: offers.revealCode(f)!, counts: { ...f.charity!.quantities }, spoilage: [], packagingDamaged: false }, 25);
+      if (until === 'received' || until === 'refused') f = await step(id, by, { type: 'receive', result: until === 'received' ? 'received' : 'rejected' }, 21);
+      return f;
+    };
+    /** Where there is another place, a "no" is not the end. The dispatcher looks again, and the next one takes it. */
+    const sayNo = async (f: Offer): Promise<Offer> => step(f.id, taker(f), { type: 'charityRespond', answer: 'decline' }, 9);
     const one = async (kind: Kind, count: number, wanted: Until, at: number): Promise<void> => {
       const until = kind === 'old' && key === 'EG' ? 'stated' : wanted; // the Egyptian pack blocks a passed date, so nobody can settle it
       clock = at; n += 1;
@@ -82,7 +101,7 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       const photo = (p: Partial<PhotoObservation>): PhotoObservation[] => [{ photoId: 'p1', kind: 'label', text: null, readable: true, count: null, suspectedSpoilage: [], ...p }];
       const photos = kind === 'count' ? photo({ kind: 'product', count: count - 12 }) : kind === 'expired' ? photo({ text: `USE BY ${yesterday}` }) : kind === 'old' ? photo({ text: `BEST BEFORE ${yesterday}` }) : [];
       const made = await offers.submit(who('donor'), { clientKey: `sample-${key}-${n}`, message, photos });
-      if (made === 'no_branch') throw new Error(`${key} is not a branch`);
+      if (typeof made === 'string') throw new Error(`${key} is not a branch`);
       let f = made.offer!; const id = f.id;
       if (until !== 'draft') {
         const lines = f.draftLines.map((l): LineFacts => ({ ...l, unit: l.unit ?? 'piece', quantity: l.quantity ?? count, fillings: l.fillings ?? [], allergens: kind === 'unknown' ? null : l.allergens ?? ['gluten_wheat'], allergenCheckExhausted: kind === 'unknown', packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, needsChilling: l.needsChilling ?? kind === 'filled', spoilage: [], ...(kind === 'filled' ? { keptAs: 'chilled', tempC: 12, tempAt: new Date(clock).toISOString(), minutesOut: 0 } : {}) }));
@@ -94,27 +113,24 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       if (kind === 'old' && further) { const by = who('dispatcher', true); f = await step(id, by, { type: 'confirmFacts', lines: f.lines.map((l) => ({ ...l, qualityInspection: { by: by.scope.userId, at: new Date(clock).toISOString(), ok: true } })) }, 6); }
       if (further && until !== 'settled') {
         f = await step(id, who('dispatcher'), { type: 'approve' }, 5);
-        if (until === 'declined') f = await step(id, who('charity'), { type: 'charityRespond', answer: 'decline' }, 9);
-        else if (until !== 'approved') {
-          f = await step(id, who('charity'), { type: 'charityRespond', answer: 'accept_all' }, 8);
-          if (until !== 'accepted') f = await step(id, who('volunteer'), { type: 'claim', codeHash: '' }, 4);
-          if (['picked', 'received', 'refused'].includes(until)) f = await step(id, who('volunteer'), { type: 'handover', code: offers.revealCode(f)!, counts: { ...f.charity!.quantities }, spoilage: [], packagingDamaged: false }, 25);
-          if (until === 'received' || until === 'refused') f = await step(id, who('charity'), { type: 'receive', result: until === 'received' ? 'received' : 'rejected' }, 21);
-        }
+        if (until === 'declined') { f = await sayNo(f); if (f.status === 'IN_REVIEW') f = await carry(await step(id, who('dispatcher'), { type: 'approve' }, 5), 'received'); }
+        else if (until !== 'approved') f = await carry(f, until);
       }
       (out[key] ??= {})[f.status] = (out[key]![f.status] ?? 0) + 1;
     };
     /** Food that is not bread. The donor types the facts, because no reader fills in a temperature. */
     const other = async (x: Food, at: number): Promise<void> => {
       clock = at; n += 1;
-      const made = await offers.submit(who('donor'), { clientKey: `sample-${key}-${n}`, message: x.say(x.count), photos: [] });
-      if (made === 'no_branch') throw new Error(`${key} is not a branch`);
+      const donor = x.from ? writer(x.from) : who('donor'), made = await offers.submit(donor, { clientKey: `sample-${key}-${n}`, message: x.say(x.count), photos: [] });
+      if (typeof made === 'string') throw new Error(`${key} is not a branch`);
       const id = made.offer!.id, ago = (m: number) => new Date(at - m * 60_000).toISOString(), day = (d: number) => addDays(localParts(ago(0), ZONE[key]).date, d);
       const line: LineFacts = { ...blank, itemCode: x.item, quantity: x.count, ...(typeof x.facts === 'function' ? x.facts(ago, day) : x.facts) };
-      let f = await step(id, who('donor'), { type: 'confirmFacts', lines: [line] }, 3);
+      let f = await step(id, donor, { type: 'confirmFacts', lines: [line] }, 3);
       if (x.review) { const by = who('dispatcher', true); f = await step(id, by, { type: 'confirmFacts', lines: f.lines.map((l) => ({ ...l, review: { by: by.scope.userId, at: new Date(clock).toISOString(), ok: true } })) }, 4); }
-      if (x.until === 'approved' || x.until === 'accepted') f = await step(id, who('dispatcher'), { type: 'approve' }, 4);
-      if (x.until === 'accepted') f = await step(id, who('charity'), { type: 'charityRespond', answer: 'accept_all' }, 5);
+      if (x.no) f = await sayNo(await step(id, who('dispatcher'), { type: 'approve' }, 4));
+      if (['approved', 'accepted', 'received'].includes(x.until)) f = await step(id, who('dispatcher'), { type: 'approve' }, 4);
+      if (['accepted', 'received'].includes(x.until)) f = await carry(f, x.until);
+      if (x.served !== undefined) await offers.countServed(taker(f), id, x.served);
       if (f.status !== x.ends) throw new Error(`${key}: ${x.item} ended as ${f.status} and not as ${x.ends}`);
       (out[key] ??= {})[f.status] = (out[key]![f.status] ?? 0) + 1;
     };
@@ -127,7 +143,7 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
     const start = o.now - 80 * 60_000, here = localParts(new Date(start).toISOString(), ZONE[key]), mins = here.hour * 60 + here.minute;
     const base = mins >= 390 && mins <= 1020 ? start : Date.parse(zonedToUtc(mins > 1020 ? here.date : localParts(new Date(start - 86_400_000).toISOString(), ZONE[key]).date, 15, 0, ZONE[key]));
     for (const [i, [kind, count, until]] of TODAY.entries()) await one(kind, count, until, base + i * 60_000);
-    for (const [i, food] of FOODS[key].entries()) await other(food, base + (TODAY.length + i) * 60_000);
+    for (const [i, food] of FOODS[key].entries()) await other(food, food.earlier ? Date.parse(zonedToUtc(localParts(new Date(base - 86_400_000).toISOString(), ZONE[key]).date, 13, 20, ZONE[key])) : base + (TODAY.length + i) * 60_000);
   }
   return out;
 }

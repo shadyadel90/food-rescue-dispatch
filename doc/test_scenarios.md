@@ -12,7 +12,7 @@ Status: **pass** means a named automated test exists and is in CI. **manual** me
 | DB / API | `npm run test:db` | 93 |
 | E2E | `npm run test:e2e` | 54 |
 | Evals | `npm run evals` | 48 cases |
-| iOS Swift | `swift test` on a Mac | 32 written, never run |
+| iOS Swift | `swift test` on a Mac | run by `phone.yml` |
 | iOS words / fixtures | Node tests in `ios/*.test.ts` | in unit |
 
 ## Rules R1–R11 and J1
@@ -85,8 +85,8 @@ Held-out cases stay unused for tuning. [evals/README.md](../evals/README.md)
 
 | TC | Scenario | Status |
 |---|---|---|
-| TC-IOS-01 | `swift test` FoodRescueKit | **manual**, never run here |
-| TC-IOS-02 | UI walk of five roles | **manual** |
+| TC-IOS-01 | `swift test` FoodRescueKit | pass, in `phone.yml` |
+| TC-IOS-02 | UI walk of five roles | pass, in `phone.yml` |
 | TC-IOS-03 | Words and fixture shape | Node unit, pass |
 
 ## Security

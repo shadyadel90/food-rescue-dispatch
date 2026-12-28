@@ -7,7 +7,7 @@ import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Lo
 import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
-import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parseCommand, parseOffer, parseSession } from './validate.ts';
+import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
@@ -33,6 +33,7 @@ export function createApp(o: AppOptions): App {
   }
   /** Ten wrong passwords for one login, then a wait. Each try is counted before its password is checked, in the database, so tries sent together, a restart or a second process win no more of them. */
   const LIMIT = 10, WAIT = '15 minutes';
+  const takeTry = async (key: Buffer) => { if (!(await o.pools.app.query<{ ok: boolean }>('SELECT take_sign_in_try($1, $2, $3, $4) AS ok', [key, new Date(now()), LIMIT, WAIT])).rows[0]!.ok) throw new HttpError(429, 'too_many_tries'); };
   const endTry = (key: Buffer, signedIn: boolean) => o.pools.app.query('SELECT end_sign_in_try($1, $2)', [key, signedIn]);
   async function signIn(body: unknown) {
     const b = parseBranchSession(body), at = b && (await o.pools.app.query<{ tenant_id: string; region_id: string; country_code: string }>('SELECT * FROM branch_for_sign_in($1)', [b.branch.trim().toLowerCase()])).rows[0];
@@ -40,7 +41,7 @@ export function createApp(o: AppOptions): App {
     const s = b ? { tenantId: at?.tenant_id ?? NOBODY, regionId: at?.region_id ?? NOBODY, countryCode: at?.country_code ?? 'XX', login: b.login.trim().toLowerCase(), password: b.password } : parseSession(body);
     if (!s) throw new HttpError(400, 'not_valid');
     const key = createHmac('sha256', o.secret).update(`sign-in ${s.tenantId} ${s.login}`).digest();
-    if (!(await o.pools.app.query<{ ok: boolean }>('SELECT take_sign_in_try($1, $2, $3, $4) AS ok', [key, new Date(now()), LIMIT, WAIT])).rows[0]!.ok) throw new HttpError(429, 'too_many_tries');
+    await takeTry(key);
     // A try that ends in a fault, such as a full queue, was never checked, so it does not count.
     const p = await checkPassword(s).catch(async (e: unknown) => { await endTry(key, false).catch(() => {}); throw e; });
     if (!p) throw new HttpError(401, 'sign_in_failed');
@@ -74,11 +75,15 @@ export function createApp(o: AppOptions): App {
     if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, body);
     const lang = q.get('lang') === 'ar' ? 'ar' : q.get('lang') === 'en' ? 'en' : null;
     switch (at) {
-      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), reader: simulated() ? 'offline' : 'live' }];
+      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), reader: simulated() ? 'offline' : 'live' }];
       case 'POST /v1/me/password': {
         const p = parseOwnPassword(body());
         if (!p) throw new HttpError(400, 'password_too_short');
-        const r = await admin.ownPassword(who, p.old, p.fresh);
+        // Whoever finds a screen open could guess here as well, so these tries have a count of their own.
+        const key = createHmac('sha256', o.secret).update(`own password ${who.scope.userId}`).digest();
+        await takeTry(key);
+        const r = await admin.ownPassword(who, p.old, p.fresh).catch(async (e: unknown) => { await endTry(key, false).catch(() => {}); throw e; });
+        if (r !== 'wrong_password') await endTry(key, true);
         if (r !== 'ok') throw new HttpError(409, r);
         return [200, { ok: true }]; // the sessions from before have ended, so the person signs in again
       }
@@ -86,7 +91,7 @@ export function createApp(o: AppOptions): App {
         const before = q.get('before');
         if (before !== null && !/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z_[0-9a-f-]{36}$/.test(before)) throw new HttpError(400, 'not_valid');
         const r = await offers.list(who, q.get('state') !== 'closed', before);
-        return [200, { offers: r.offers.map((x) => view(x)), next: r.next, now: new Date(now()).toISOString() }];
+        return [200, { offers: r.offers.map((x) => view(who.role, x)), next: r.next, now: new Date(now()).toISOString() }];
       }
       case 'GET /v1/totals': case 'GET /v1/offers.csv': {
         if (who.role !== 'dispatcher' && who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
@@ -101,10 +106,24 @@ export function createApp(o: AppOptions): App {
         const input = parseOffer(body());
         if (!input) throw new HttpError(400, 'not_valid');
         const r = await offers.submit(who, input);
-        if (r === 'no_branch') throw new HttpError(409, 'no_branch');
-        return [r.created ? 201 : 200, { offer: r.offer && view(r.offer), trace: r.trace, ...(r.offer ? {} : { reason: 'not_an_offer' }) }];
+        if (typeof r === 'string') throw new HttpError(409, r);
+        return [r.created ? 201 : 200, { offer: r.offer && view(who.role, r.offer), trace: r.trace, ...(r.offer ? {} : { reason: 'not_an_offer' }) }];
       }
-      case 'GET /v1/offers/:id': { const offer = await mine(who, parts[2]!); return [200, { offer: view(offer, lang, await offers.place(who, offer)) }]; }
+      case 'GET /v1/offers/:id': { const offer = await mine(who, parts[2]!); return [200, { offer: await whole(who, offer, lang) }]; }
+      case 'GET /v1/offers/:id/destinations': {
+        const offer = await mine(who, parts[2]!);
+        if (who.role !== 'dispatcher') throw new HttpError(403, 'role_not_permitted');
+        return [200, { destinations: await offers.destinations(who, offer) }];
+      }
+      case 'POST /v1/offers/:id/served': {
+        const offer = await mine(who, parts[2]!);
+        if (who.role !== 'charity') throw new HttpError(403, 'role_not_permitted');
+        const n = parseServed(body());
+        if (n === null) throw new HttpError(400, 'not_valid');
+        if (offer.status !== 'RECEIVED') throw new HttpError(409, 'wrong_status');
+        await offers.countServed(who, offer.id, n);
+        return [201, { offer: await whole(who, offer, lang) }];
+      }
       case 'GET /v1/offers/:id/handover-code': {
         const offer = await mine(who, parts[2]!);
         if (who.role !== 'donor') throw new HttpError(403, 'role_not_permitted');
@@ -131,10 +150,11 @@ export function createApp(o: AppOptions): App {
         if (cmd.type !== 'claim' && !canSee(offer, who.role, who.scope.userId)) { await offers.refused(who, parts[2]!, cmd.type, 'role_not_permitted'); throw new HttpError(403, 'role_not_permitted'); }
         const r = await offers.command(who, parts[2]!, cmd, seen);
         if (!r) throw new HttpError(404, 'not_found');
-        const place = canSee(r.offer, who.role, who.scope.userId) ? await offers.place(who, r.offer) : undefined;
-        if (r.ok) return [200, { offer: view(r.offer, lang, place) }];
+        const seesIt = canSee(r.offer, who.role, who.scope.userId);
+        // A charity that said no is done with it. Where the food goes next is not theirs to see, so they get what they knew, closed.
+        if (r.ok) return [200, { offer: seesIt || who.role !== 'charity' ? await whole(who, r.offer, lang) : view('charity', { ...offer, status: 'DECLINED' }, lang, await offers.place(who)) }];
         await offers.refused(who, parts[2]!, cmd.type, r.error.code);
-        return [r.error.code === 'role_not_permitted' ? 403 : 409, { error: r.error.code, detail: r.error.detail ?? {}, ...(canSee(r.offer, who.role, who.scope.userId) ? { offer: view(r.offer, lang, place) } : {}) }];
+        return [r.error.code === 'role_not_permitted' ? 403 : 409, { error: r.error.code, detail: r.error.detail ?? {}, ...(seesIt ? { offer: await whole(who, r.offer, lang) } : {}) }];
       }
       case 'GET /v1/quota': {
         if (who.role !== 'admin' && who.role !== 'dispatcher') throw new HttpError(403, 'role_not_permitted');
@@ -144,6 +164,11 @@ export function createApp(o: AppOptions): App {
       case 'GET /v1/policy-pack': return [200, { pack: packForCountry(who.scope.countryCode) }];
       default: throw new HttpError(404, 'not_found');
     }
+  }
+  /** One offer with everything its screen shows. */
+  async function whole(who: Person, o: Offer, lang: Lang | null) {
+    const people = o.status === 'RECEIVED' ? await offers.served(who, o.id) : null;
+    return { ...view(who.role, o, lang, await offers.place(who, o)), ...(people === null ? {} : { served: people }) };
   }
   /** Up is not the same as able to work. A container that is not ready gets no traffic, and is not restarted. */
   async function ready(): Promise<[number, unknown]> {
@@ -157,7 +182,7 @@ export function createApp(o: AppOptions): App {
     if (!ROUTES.has(at)) throw new HttpError(404, 'not_found');
     if (who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
     const need = <T>(x: T | null): T => { if (x === null) throw new HttpError(400, 'not_valid'); return x; }, found = (ok: boolean): [number, unknown] => { if (!ok) throw new HttpError(404, 'not_found'); return [200, { ok }]; };
-    if (at.includes('/people/:id') && !isUuid(id)) throw new HttpError(404, 'not_found');
+    if ((at.includes('/people/:id') || at.includes('/places/:id')) && !isUuid(id)) throw new HttpError(404, 'not_found');
     if (at.includes('/branches/:id') && !isPath(id)) throw new HttpError(404, 'not_found');
     try {
       switch (at) {
@@ -168,6 +193,9 @@ export function createApp(o: AppOptions): App {
         case 'GET /v1/admin/branches': return [200, { branches: await admin.branches(who) }];
         case 'POST /v1/admin/branches': return [201, { path: await admin.addBranch(who, need(parseBranch(body()))) }];
         case 'PATCH /v1/admin/branches/:id': return found(await admin.changeBranch(who, id, need(parseBranchChange(body()))));
+        case 'GET /v1/admin/places': return [200, { places: await admin.places(who) }];
+        case 'POST /v1/admin/places': return [201, { id: await admin.addPlace(who, need(parsePlace(body()))) }];
+        case 'PATCH /v1/admin/places/:id': return found(await admin.changePlace(who, id, need(parsePlaceChange(body()))));
         default: return [200, { entries: await admin.log(who) }];
       }
     } catch (e) { const word = adminRefusal(e); if (word) throw new HttpError(word === 'not_valid' ? 400 : 409, word); throw e; }
@@ -195,10 +223,13 @@ export function createApp(o: AppOptions): App {
 }
 /** The page may load its own files, talk to its own server, and nothing else. */
 const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+/** A charity does not see which other places were asked before it, or that they said no. */
+const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
+function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }
 /** The code hash is never sent out, not even to the volunteer. */
 /** With a language, the rule results and warnings also come as sentences, so the iPhone app explains a rule in the same words. */
-function view(o: Offer, lang: Lang | null = null, place?: Place) { const { handover, codeTries: _, ...rest } = o; return { ...rest, ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }
+function view(role: Role, o: Offer, lang: Lang | null = null, place?: Place) { const { handover, codeTries: _, ...all } = o, rest = role === 'charity' ? ownPart(all) : all; return { ...rest, ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }
 function send(res: ServerResponse, status: number, body: unknown): void {
   if (body instanceof Raw) { res.writeHead(status, { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-type': body.type, ...body.headers }).end(body.body); return; }
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(body)); }

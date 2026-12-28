@@ -16,6 +16,7 @@ before(async () => {
   await bulkOffers(db.owner, 20_000);
   const c = await db.owner.connect(); await c.query("SET session_replication_role = 'replica'");
   await c.query("UPDATE offers SET state = jsonb_set(state, '{claim}', jsonb_build_object('volunteerId', $1::text)) WHERE id IN (SELECT id FROM offers WHERE org_path = 'gb.london.b3' AND status = 'RECEIVED' LIMIT 3)", [RARE]); await c.query("SET session_replication_role = 'origin'"); await c.query('ANALYZE offers'); c.release();
+  await db.owner.query("INSERT INTO people (id, tenant_id, region_id, country_code, org_path, role, login, display_name) SELECT $1, tenant_id, region_id, country_code, org_path, 'volunteer', 'rare-gb', 'Demo' FROM people WHERE login = 'volunteer-gb'", [RARE]);
   const none = () => new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 });
   service = new OfferService({ pools: { app: watch(db.app, seen), rules: db.rules, ai: db.ai, timer: watch(db.timer, seen) }, codes: new HandoverCodes('s'.repeat(40)), now: () => Date.now(), gateway: new Gateway({ providers: [new MockProvider()], cache: null, clock: () => Date.now(), quota: none() }), quotaFor: none });
 });

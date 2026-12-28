@@ -30,7 +30,7 @@ Bakeries close with unsold bread. Charities need food that is still safe to hand
 
 - Four demo packs: Egypt, European Union, United Kingdom, United States. See [docs/policy-packs.md](../docs/policy-packs.md).
 - Web app and HTTP API on Postgres, local or containers. Nothing is deployed.
-- One-page public demo. iPhone app written, not compiled.
+- One-page public demo. The iPhone and Android apps are built in CI and run on a simulator and an emulator, not on a real phone.
 - Arabic and English. Offline keyword reader when no model key is set.
 
 ## Out of scope

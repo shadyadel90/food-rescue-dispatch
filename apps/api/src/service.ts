@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { fits, type Booking, type ExtractResult, type ExtractionInput, type QuotaStore, type QuotaUsage, type Scope } from '@frd/ai';
-import { addDays, applyCommand, canSee, CLOSED, COUNTRY_PROFILES, createOffer, dueNext, lateWarnings, localParts, nextQuestions, planRun, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Offer, type PhotoObservation, type Role, type Status } from '@frd/domain';
+import { addDays, applyCommand, canSee, CLOSED, COUNTRY_PROFILES, createOffer, dueNext, haversineMeters, lateWarnings, localParts, nextQuestions, packForCountry, planRun, rankDestinations, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Destination, type FoodKind, type Misfit, type Offer, type PhotoObservation, type PlaceType, type Role, type Status } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
@@ -9,7 +9,11 @@ export interface Pools { app: Pool; rules: Pool; ai: Pool; timer: Pool }
 export interface Person { scope: DbScope; role: Role; /** Goes up when the account, role or password changes. */ session?: string }
 /** The account was closed or changed while the request was on its way. */
 export class SignedOutError extends Error {}
-export interface Place { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number }
+export interface Place { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number;
+  /** Only in an area with several destinations: what kind of place it is. */
+  several?: { type: PlaceType } }
+/** A place that a dispatcher can pick, and what speaks against it. */
+export interface Choice { id: string; name: string; type: PlaceType; meters: number; dropoffAt: string; closes: string | null; misfits: Misfit[]; current: boolean }
 export type Extractor = { extract(i: ExtractionInput, s: Scope, q: QuotaStore): Promise<ExtractResult> };
 const scopeValues = (s: DbScope) => [s.tenantId, s.regionId, s.countryCode];
 
@@ -32,9 +36,12 @@ export class PgQuotaStore implements QuotaStore {
 
 export const NOBODY = '00000000-0000-0000-0000-000000000000';
 export interface AuditEntry { seq: number; at: string; action: string; actorKind: string; actorRole: string | null; actorId: string | null; delta: Record<string, unknown>; hash: string }
-interface Site { time_zone: string; path: string; donor: { id: string; name: string; lat: number; lng: number }; receiver: { id: string; name: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null } }
+interface Party { id: string; name: string; kind: 'donor' | 'receiver'; type: PlaceType | null; lat: number; lng: number; nonprofit: boolean | null; accepts: FoodKind[]; opens: string | null; closes: string | null; closed: boolean; path: string }
+interface Site { time_zone: string; path: string; /** The place that the person belongs to. */ own: Party | null; donor: Party | null; receiver: Party | null; sources: Party[]; receivers: Party[] }
 /** Written into the query, not sent beside it: Postgres can only see that the small index of open offers fits when the states stand there. */
 const SHUT = CLOSED.map((s) => `'${s}'`).join(', ');
+/** Row security already keeps other places out. Said again here for the long list, so that Postgres walks the index of the place and not the whole area. */
+const OWN: Partial<Record<Role, string>> = { donor: 'AND source_id = (SELECT own_place_id()) ', charity: 'AND destination_id = (SELECT own_place_id()) ' };
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
@@ -45,7 +52,7 @@ export class OfferService {
 
   /** Newest first. The page after this one starts at `next`. Events stay out, because a list does not show them. */
   async list(who: Person, open: boolean, before: string | null, limit = 50): Promise<{ offers: Offer[]; next: string | null }> {
-    const [at, id] = before?.split('_') ?? [], own = who.role === 'volunteer' ? (open ? "AND (status = 'ACCEPTED' OR volunteer_id = $4)" : 'AND volunteer_id = $4') : `${who.role === 'charity' ? 'AND approved ' : ''}AND $4::text IS NOT NULL`;
+    const [at, id] = before?.split('_') ?? [], own = who.role === 'volunteer' ? (open ? "AND (status = 'ACCEPTED' OR volunteer_id = $4)" : 'AND volunteer_id = $4') : `${who.role === 'charity' ? 'AND approved ' : ''}${open ? '' : OWN[who.role] ?? ''}AND $4::text IS NOT NULL`;
     const rows = await withScope(this.#p.app, who.scope, async (c) => {
       // Behind row security Postgres guesses that almost nothing passes the branch check, so it would read the whole area and sort it. This makes it walk the index and stop at the page.
       await c.query('SET LOCAL enable_sort = off');
@@ -57,36 +64,51 @@ export class OfferService {
   /** How many offers of each day ended in which way, by the days of the city. */
   async totals(who: Person, days: number): Promise<{ day: string; status: Status; n: number }[]> {
     return withScope(this.#p.app, who.scope, async (c) => {
-      const zone = (await this.#site(c)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
+      const zone = (await this.#site(c, who.scope.userId)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
       return (await c.query<{ day: string; status: Status; n: number }>(`SELECT to_char(created_at AT TIME ZONE $1, 'YYYY-MM-DD') AS day, status, count(*)::int AS n FROM offers WHERE created_at >= $2 AND counted GROUP BY 1, 2 ORDER BY 1, 2`, [zone, from])).rows;
     });
   }
   /** Every line of every offer in those days, for a spreadsheet. Codes and numbers only, no names. */
   async export(who: Person, days: number): Promise<{ timeZone: string; offers: Offer[] }> {
     return withScope(this.#p.app, who.scope, async (c) => {
-      const zone = (await this.#site(c)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
+      const zone = (await this.#site(c, who.scope.userId)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
       return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND counted ORDER BY created_at, id LIMIT 20000`, [from])).rows.map((r) => r.state) };
     });
   }
   /** Names for the dockets. An admin can see offers of several branches. */
   async parties(who: Person): Promise<Record<string, string>> { return withScope(this.#p.app, who.scope, async (c) => Object.fromEntries((await c.query<{ id: string; name: string }>('SELECT id, name FROM parties')).rows.map((r) => [r.id, r.name]))); }
-  /** The bakery and the charity of an offer, or of the person's own branch. */
+  /** The source and the destination of an offer, or of the person's own area. An offer that has no destination yet has an empty name. */
   async place(who: Person, o?: Offer): Promise<Place> {
-    const s = await withScope(this.#p.app, who.scope, (c) => this.#site(c, o));
-    return { timeZone: s.time_zone, donor: s.donor.name, receiver: s.receiver.name, closes: s.receiver.closes, ...planRun(this.#iso(), s.donor, s.receiver) };
+    const s = await withScope(this.#p.app, who.scope, (c) => this.#site(c, who.scope.userId, o)), from = s.donor ?? s.receiver ?? { lat: 0, lng: 0 }, to = s.receiver ?? from;
+    return { timeZone: s.time_zone, donor: s.donor?.name ?? '', receiver: s.receiver?.name ?? '', closes: s.receiver?.closes ?? null, ...planRun(this.#iso(), from, to), ...(s.receivers.filter((x) => !x.closed).length > 1 ? { several: { type: s.receiver?.type ?? 'charity' } } : {}) };
   }
+  /** A donor or charity person without a place sees nothing, so the screen has to say who can help. */
+  async hasPlace(who: Person): Promise<boolean> {
+    if (who.role !== 'donor' && who.role !== 'charity') return true;
+    return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ ok: boolean }>('SELECT own_place_id() IS NOT NULL AS ok')).rows[0]!.ok);
+  }
+  /** Every open destination of the area, best first, for the dispatcher who wants another one. */
+  async destinations(who: Person, o: Offer): Promise<Choice[]> {
+    const s = await withScope(this.#p.app, who.scope, (c) => this.#site(c, who.scope.userId, o)), at = new Map(s.receivers.map((x) => [x.id, x]));
+    return rankDestinations(o, this.#trips(s, o), packForCountry(o.countryCode)).map(({ to, misfits }) => { const p = at.get(to.id)!; return { id: p.id, name: p.name, type: p.type ?? 'charity', meters: to.meters, dropoffAt: to.dropoffAt, closes: p.closes, misfits, current: p.id === o.receiverId }; });
+  }
+  /** How many people the food reached. A number and nothing else. */
+  async served(who: Person, id: string): Promise<number | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ people: number }>('SELECT people FROM served WHERE offer_id = $1 ORDER BY id DESC LIMIT 1', [id])).rows[0]?.people ?? null); }
+  async countServed(who: Person, id: string, people: number): Promise<void> { await withScope(this.#p.app, who.scope, async (c) => { await this.#stillIn(c, who); await c.query('INSERT INTO served (offer_id, tenant_id, region_id, country_code, people, by, at) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, ...scopeValues(who.scope), people, who.scope.userId, this.#iso()]); }); }
 
-  async submit(who: Person, input: { clientKey: string; message: string; photos: PhotoObservation[] }): Promise<{ created: boolean; offer: Offer | null; trace: ExtractResult['trace'] | null } | 'no_branch'> {
+  async submit(who: Person, input: { clientKey: string; message: string; photos: PhotoObservation[] }): Promise<{ created: boolean; offer: Offer | null; trace: ExtractResult['trace'] | null } | 'no_branch' | 'no_place'> {
     const s = who.scope, capturedAt = this.#iso();
     const first = await withScope(this.#p.app, s, async (c) => {
       await this.#stillIn(c, who);
-      const site = await this.#site(c); if (site.path !== s.orgPath) return null; // an offer belongs to one branch, and this person works above the branches
-      const o = createOffer({ id: randomUUID(), clientKey: input.clientKey, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: s.orgPath, donorId: site.donor.id, receiverId: site.receiver.id, timeZone: site.time_zone, capturedAt, pickupWindowEnd: null });
+      const site = await this.#site(c, s.userId); if (site.path !== s.orgPath && !(who.role === 'donor' && !site.own)) return 'no_branch' as const; // an offer belongs to one branch, and this person works above the branches
+      // The food comes from the place of whoever writes. A dispatcher has none, so this works for them only where there is one source.
+      const from = who.role === 'donor' ? site.own : site.sources.length === 1 ? site.sources[0]! : null; if (!from || from.closed) return 'no_place' as const;
+      const o = createOffer({ id: randomUUID(), clientKey: input.clientKey, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: s.orgPath, donorId: from.id, receiverId: site.receivers.length === 1 ? site.receivers[0]!.id : null, timeZone: site.time_zone, capturedAt, pickupWindowEnd: null });
       const r = await c.query('INSERT INTO offers (id, tenant_id, region_id, country_code, org_path, client_key, status, state, due_at, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (tenant_id, client_key) DO NOTHING', [o.id, ...scopeValues(s), s.orgPath, o.clientKey, o.status, o, dueNext(o)?.at ?? null, capturedAt]);
       if (r.rowCount === 1) return { created: true, offer: o };
       return { created: false, offer: (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE client_key = $1', [input.clientKey])).rows[0]?.state ?? null };
     });
-    if (!first) return 'no_branch';
+    if (typeof first === 'string') return first;
     // An offer that is still empty lost its reader half way, for example to a restart. The same message sent again is read again.
     if (!first.offer || (!first.created && (first.offer.status !== 'CAPTURED' || this.#reading.has(first.offer.id)))) return { ...first, trace: null };
     this.#reading.add(first.offer.id);
@@ -143,11 +165,15 @@ export class OfferService {
       if (who) await this.#stillIn(c, who);
       const row = (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1 FOR NO KEY UPDATE', [id])).rows[0];
       if (!row) return null;
-      const before = row.state, r = applyCommand(before, cmd, actor, { ...(await this.#context(c, before)), ...(seen === undefined ? {} : { seen }) }), o = r.offer;
+      const before = row.state, r = applyCommand(before, cmd, actor, { ...(await this.#context(c, s, before)), ...(seen === undefined ? {} : { seen }) }), o = r.offer;
       if (o === before) return r;
-      if (o.factsVersion !== before.factsVersion) await withScope(this.#p.rules, s, (x) => x.query('INSERT INTO rule_results (offer_id, tenant_id, region_id, country_code, facts_version, facts, decision, report, pack_id, pack_version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [id, ...scopeValues(s), o.factsVersion, JSON.stringify(o.lines), o.ruleReport!.decision, o.ruleReport, o.ruleReport!.packId, o.ruleReport!.packVersion]));
-      if (o.approval && o.approval.factsVersion === o.factsVersion && before.approval === null) await c.query('INSERT INTO approvals (offer_id, tenant_id, region_id, country_code, facts_version, dispatcher_id) VALUES ($1,$2,$3,$4,$5,$6)', [id, ...scopeValues(s), o.factsVersion, o.approval.dispatcherId]);
+      if (o.factsVersion !== before.factsVersion) await withScope(this.#p.rules, s, (x) => x.query('INSERT INTO rule_results (offer_id, tenant_id, region_id, country_code, facts_version, facts, decision, report, pack_id, pack_version, destination_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [id, ...scopeValues(s), o.factsVersion, JSON.stringify(o.lines), o.ruleReport!.decision, o.ruleReport, o.ruleReport!.packId, o.ruleReport!.packVersion, o.receiverId]));
+      if (o.approval && o.approval.factsVersion === o.factsVersion && before.approval === null) await c.query('INSERT INTO approvals (offer_id, tenant_id, region_id, country_code, facts_version, dispatcher_id, destination_id) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, ...scopeValues(s), o.factsVersion, o.approval.dispatcherId, o.receiverId]);
+      // A charity that says no hands the offer on, and row security lets nobody write a row that is no longer theirs. So the service itself saves this one row, after the workflow has decided it. The event below names the person.
+      const handsOn = who?.role === 'charity' && o.receiverId !== before.receiverId, as = (userId: string) => c.query("SELECT set_config('app.user_id', $1, true)", [userId]);
+      if (handsOn) await as(NOBODY);
       await c.query('UPDATE offers SET status = $2, facts_version = $3, state = $4, due_at = $5 WHERE id = $1', [id, o.status, o.factsVersion, o, dueNext(o)?.at ?? null]);
+      if (handsOn) await as(s.userId);
       for (const e of o.events.slice(before.events.length)) await c.query('INSERT INTO offer_events (offer_id, seq, tenant_id, region_id, country_code, at, type, from_status, to_status, actor_kind, actor, attribution, detail) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [id, e.seq, ...scopeValues(s), e.at, e.type, e.from, e.to, e.actor.kind, e.actor, e.attribution, e.detail]);
       return r;
     });
@@ -156,24 +182,35 @@ export class OfferService {
   async #stillIn(c: Client, who: Person): Promise<void> {
     if (who.session !== undefined && (await c.query('SELECT 1 FROM people WHERE id = $1 AND closed_at IS NULL AND anonymized_at IS NULL AND session_no::text = $2', [who.scope.userId, who.session])).rowCount === 0) throw new SignedOutError();
   }
-  async #context(c: Client, o: Offer): Promise<CommandContext> {
-    const site = await this.#site(c, o), now = this.#iso();
+  async #context(c: Client, s: DbScope, o: Offer): Promise<CommandContext> {
+    const site = await this.#site(c, s.userId, o), now = this.#iso(), destinations = this.#trips(site, o);
     // A rule result is stored in a transaction of its own. If the save after it broke, its version is taken although the offer never reached it.
     const savedVersion = (await c.query<{ v: number }>('SELECT coalesce(max(facts_version), 0)::int AS v FROM rule_results WHERE offer_id = $1', [o.id])).rows[0]!.v;
-    // After approval the plan stays what the dispatcher saw. A pickup already under way is measured from now.
-    const plan = planRun(now, site.donor, site.receiver);
-    const pickupAt = o.status === 'CLAIMED' ? now : plan.pickupAt;
-    const dropoffAt = new Date(Date.parse(pickupAt) + (Date.parse(plan.dropoffAt) - Date.parse(plan.pickupAt))).toISOString();
-    const [h, m] = (site.receiver.closes ?? '').split(':').map(Number);
-    return { now, savedVersion, plan: { pickupAt, dropoffAt, receiverClosesAt: site.receiver.closes === null ? null : zonedToUtc(localParts(now, o.timeZone).date, h!, m!, o.timeZone) }, receiver: { id: site.receiver.id, nonprofit: site.receiver.nonprofit }, verifyCode: (code, hash) => this.#codes.verify(o.id, code, hash) };
+    const plan = planRun(now, site.donor!, site.receiver ?? site.donor!); // only used while there is no destination
+    return { now, savedVersion, destinations, plan: { pickupAt: plan.pickupAt, dropoffAt: plan.dropoffAt, receiverClosesAt: null }, receiver: null, verifyCode: (code, hash) => this.#codes.verify(o.id, code, hash) };
   }
-  /** One bakery and one charity for each branch. An offer names its own, because someone who works above the branches sees several. */
-  async #site(c: Client, o?: Offer): Promise<Site> {
-    const zone = (await c.query<{ time_zone: string }>('SELECT time_zone FROM regions')).rows[0]!;
-    const p = (await c.query<{ id: string; name: string; kind: string; lat: number; lng: number; nonprofit: boolean | null; closes: string | null; path: string }>("SELECT id, name, kind, lat, lng, nonprofit, to_char(closes_local, 'HH24:MI') AS closes, org_path::text AS path FROM parties ORDER BY nlevel(org_path), org_path, name")).rows;
-    const donor = p.find((x) => (o ? x.id === o.donorId : x.kind === 'donor')), receiver = p.find((x) => (o ? x.id === o.receiverId : x.kind === 'receiver' && x.path === donor?.path));
-    if (!donor || !receiver) throw new Error('This branch has no donor or no receiver');
-    return { time_zone: zone.time_zone, path: donor.path, donor, receiver };
+  /** The trip to every destination of the area. After approval the plan stays what the dispatcher saw. A pickup already under way is measured from now. */
+  #trips(site: Site, o: Offer): Destination[] {
+    const now = this.#iso(), today = localParts(now, o.timeZone).date, clock = (t: string | null) => { if (t === null) return null; const [h, m] = t.split(':').map(Number); return zonedToUtc(today, h!, m!, o.timeZone); };
+    return site.receivers.map((r) => {
+      const plan = planRun(now, site.donor!, r), pickupAt = o.status === 'CLAIMED' ? now : plan.pickupAt;
+      return { id: r.id, nonprofit: r.nonprofit, accepts: r.accepts, closed: r.closed, opensAt: clock(r.opens), closesAt: clock(r.closes), pickupAt, dropoffAt: new Date(Date.parse(pickupAt) + Date.parse(plan.dropoffAt) - Date.parse(plan.pickupAt)).toISOString(), meters: plan.meters };
+    });
+  }
+  /** The places of one area. An offer names its own, because someone who works above the areas sees several. Without an offer it is the area of the person, and their own place in it. */
+  async #site(c: Client, who: string, o?: Offer): Promise<Site> {
+    const { time_zone } = (await c.query<{ time_zone: string }>('SELECT time_zone FROM regions')).rows[0]!;
+    const all = (await c.query<Party & { own: boolean }>(`SELECT id, name, kind, place_type AS type, lat, lng, nonprofit, accepts, to_char(opens_local, 'HH24:MI') AS opens, to_char(closes_local, 'HH24:MI') AS closes, closed_at IS NOT NULL AS closed, org_path::text AS path, id = (SELECT place_id FROM people WHERE id = $1) AS own
+      FROM parties ORDER BY nlevel(org_path), org_path, name, id`, [who])).rows;
+    const own = all.find((x) => x.own) ?? null;
+    if (o) {
+      const donor = all.find((x) => x.id === o.donorId), receiver = o.receiverId === null ? null : all.find((x) => x.id === o.receiverId);
+      if (!donor || receiver === undefined) throw new Error('A place of this offer is not there');
+      return { time_zone, path: donor.path, own, donor, receiver, sources: [], receivers: all.filter((x) => x.kind === 'receiver' && x.path === donor.path) };
+    }
+    const path = own?.path ?? all[0]?.path ?? '', here = all.filter((x) => x.path === path && !x.closed), sources = here.filter((x) => x.kind === 'donor'), receivers = here.filter((x) => x.kind === 'receiver');
+    const donor = own?.kind === 'donor' ? own : sources[0] ?? null, near = donor && [...receivers].sort((a, b) => haversineMeters(donor, a) - haversineMeters(donor, b))[0];
+    return { time_zone, path, own, donor, receiver: own?.kind === 'receiver' ? own : near ?? receivers[0] ?? null, sources, receivers };
   }
   #iso(): string { return new Date(this.#now()).toISOString(); }
 }
