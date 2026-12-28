@@ -23,6 +23,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `017_places.sql` | Many sources and destinations in one branch, the place of a person, row security by place, the destination in results and approvals, people served |
 | `018_joining.sql` | People who ask to join: a role that sees nothing, requests, training passes, and an approval that only an admin of the area can give |
 | `019_arrival.sql` | The result of the check on arrival, the lock on a receipt, and row security by offer for its history, results, approvals, readings and trail |
+| `020_overview.sql` | The right to see counts over all areas and countries of an organisation, the one function that gives them, and a mark for practice areas |
 
 | Login | May write |
 |---|---|
