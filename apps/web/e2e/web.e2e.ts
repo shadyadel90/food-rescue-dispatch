@@ -70,9 +70,12 @@ for (const [branch, cc, phone, message, dir] of [['london', 'gb', false, '30 pla
     await donor.p.reload(); await donor.p.waitForSelector('.phone output:not(:empty)'); const code = western((await donor.p.textContent('.phone output'))!); assert.match(code, /^\d{4}$/);
     await volunteer.p.fill('#code', code === '1111' ? '2222' : '1111'); await act(volunteer.p, 'handover'); await volunteer.p.waitForSelector('.error');
     await volunteer.p.check('input[name="door.torn"][value="false"]'); await volunteer.p.check('input[name="door.spoil"][value="false"]'); await volunteer.p.fill('#code', code === '1111' ? '2222' : '1111'); await act(volunteer.p, 'handover'); await volunteer.p.waitForSelector('#left'); assert.equal(await volunteer.p.evaluate(() => document.activeElement?.id), 'code');
-    await volunteer.p.fill('#code', code); await act(volunteer.p, 'handover'); await heading(volunteer.p, /Going to the charity|في الطريق/); assert.equal(await status(id), 'PICKED_UP');
-    await charity.p.reload(); await charity.p.waitForSelector('[data-act="receive"]'); await act(charity.p, 'receive', 'received'); await heading(charity.p, /Received|تم الاستلام/); assert.equal(await status(id), 'RECEIVED');
-    assert.equal(await charity.p.locator('.signs .ink').count(), 6); assert.match(western((await charity.p.textContent('#docket'))!), /25/);
+    await volunteer.p.fill('#code', code); await act(volunteer.p, 'handover'); await heading(volunteer.p, /at the door|تصل إلى الباب/); assert.equal(await status(id), 'PICKED_UP'); await fits(volunteer.p, 'the arrival');
+    await charity.p.reload(); await charity.p.waitForSelector('.phone output:not(:empty)'); assert.equal(await charity.p.locator('[data-act="receive"]').count(), 0, 'the code comes first'); await fits(charity.p, 'the arrival code'); const second = western((await charity.p.textContent('.phone output'))!); assert.match(second, /^\d{4}$/);
+    assert.doesNotMatch(western((await volunteer.p.textContent('main'))!), new RegExp(second), 'the volunteer has to be told'); await volunteer.p.fill('#arrival-code', second === '1111' ? '2222' : '1111'); await act(volunteer.p, 'arrive'); await volunteer.p.waitForSelector('#left'); assert.equal(await volunteer.p.evaluate(() => document.activeElement?.id), 'arrival-code');
+    await volunteer.p.fill('#arrival-code', cc === 'eg' ? second.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!) : second); await volunteer.p.press('#arrival-code', 'Enter'); await volunteer.p.waitForSelector('text=/came in time|الوقت المناسب/');
+    await charity.p.reload(); await charity.p.waitForSelector('[data-act="receive"]'); await fits(charity.p, 'the receipt'); await act(charity.p, 'receive', 'received'); await heading(charity.p, /Received|تم الاستلام/); assert.equal(await status(id), 'RECEIVED');
+    assert.equal(await charity.p.locator('.signs .ink').count(), 7); assert.match(western((await charity.p.textContent('#docket'))!), /25/);
     for (const s of [donor, dispatcher, charity, volunteer]) assert.deepEqual(s.faults, []);
   });
 
@@ -180,7 +183,7 @@ test('a wrong code leaves the counts that the volunteer typed', async () => {
   await p.fill('[id^="got-"]', '3'); await p.check('input[name="door.torn"][value="false"]'); await act(p, 'lang', 'ar'); await p.waitForSelector('html[lang="ar"]'); assert.equal(western(await p.inputValue('[id^="got-"]')), '3', 'the other language keeps it'); await act(p, 'lang', 'en');
   await p.check('input[name="door.spoil"][value="false"]'); const donor = await signIn('london', 'donor-gb'); await go(donor.p, id); await donor.p.waitForSelector('.phone output:not(:empty)'); const code = (await donor.p.textContent('.phone output'))!;
   await p.fill('#code', code === '1111' ? '2222' : '1111'); await act(p, 'handover'); await p.waitForSelector('#left'); assert.equal(await p.inputValue('[id^="got-"]'), '3'); assert.equal(await p.inputValue('#code'), '');
-  await p.fill('#code', code); await act(p, 'handover'); await heading(p, /Going to the charity/); assert.deepEqual(Object.values((await db.owner.query("SELECT state -> 'handover' -> 'counts' AS c FROM offers WHERE id = $1", [id])).rows[0].c), [3]);
+  await p.fill('#code', code); await act(p, 'handover'); await heading(p, /at the door/); assert.deepEqual(Object.values((await db.owner.query("SELECT state -> 'handover' -> 'counts' AS c FROM offers WHERE id = $1", [id])).rows[0].c), [3]);
 });
 test('two signs of a returning connection send each waiting offer once and lose none', async () => {
   const { p } = await signIn('london', 'donor-gb'), ctx = p.context(), sent: string[] = [], waiting = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('frd.outbox')).flatMap(([, v]) => JSON.parse(v) as { message: string }[]).map((x) => x.message.slice(0, 2)));
@@ -242,6 +245,36 @@ test('an admin adds a destination, gives a person to it, and closes it again', a
   await p.click('.tabs a[href="#places"]'); await p.click('.slip:has-text("Invented Larder")'); await act(p, 'admin-ask'); await act(p, 'place-close'); await p.waitForSelector('[data-act="place-open"]'); assert.ok((await db.owner.query('SELECT closed_at FROM parties WHERE id = $1', [row.id])).rows[0].closed_at);
   await p.click('.tabs a[href="#changes"]'); await p.waitForSelector('text=open to closed'); assert.deepEqual(s.faults, []);
   const ar = await signIn('alexandria', 'admin-eg', { lang: 'ar', phone: true }); await ar.p.click('.tabs a[href="#places"]'); await ar.p.waitForSelector('.manage .slip'); await fits(ar.p, 'places on a phone'); await ar.p.click('.slip:has-text("قافلة السكّة")'); await ar.p.waitForSelector('#place'); await fits(ar.p, 'one place on a phone'); await scan(ar.p, 'one place, in Arabic'); assert.deepEqual(ar.faults, []);
+});
+test('late food has no box to sign for it, the bread beside it is received, and a stated time is checked first', async () => {
+  const call = async (path: string, token: string | null, body?: object) => (await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })).json() as Promise<any>;
+  const by = Object.fromEntries(await Promise.all(['donor', 'dispatcher', 'charity', 'volunteer'].map(async (r) => [r, (await call('/v1/sessions', null, { branch: 'london', login: `${r}-gb`, password: 'demo-password' })).token as string])));
+  const run = async (): Promise<string> => {
+    const { offer } = await call('/v1/offers', by['donor']!, { clientKey: crypto.randomUUID(), message: '20 plain loaves, baked at 6am today, wrapped', photos: [] }), id = offer.id as string, noon = new Date(now()).toISOString();
+    const step = async (r: string, c: object) => { const { v } = (await db.owner.query<{ v: number }>('SELECT facts_version::int AS v FROM offers WHERE id = $1', [id])).rows[0]!, a = await call(`/v1/offers/${id}/commands`, by[r]!, { ...c, seen: v }); assert.ok(a.offer && !a.error, JSON.stringify(a)); };
+    const bread = { ...offer.draftLines[0], allergens: ['gluten_wheat'], packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], needsChilling: false };
+    await step('donor', { type: 'confirmFacts', lines: [bread, { ...bread, lineId: 'l2', itemCode: 'cooked_meal', quantity: 10, allergens: [], keptAs: 'chilled', tempC: 4, tempAt: noon, minutesOut: 0, printedDate: { kind: 'use_by', date: '2026-12-25' } }] });
+    await step('dispatcher', { type: 'approve' }); await step('charity', { type: 'charityRespond', answer: 'accept_all' }); await step('volunteer', { type: 'claim' });
+    await step('volunteer', { type: 'handover', code: (await call(`/v1/offers/${id}/handover-code`, by['donor']!)).code, counts: { l1: 20, l2: 10 }, spoilage: [], packagingDamaged: false }); return id;
+  };
+  const late = await run(), told = await run(), whole = await run(), picked = now();
+  /** What the clock in London shows, which is UTC in December. */
+  const clock = (minutes: number) => new Date(picked + minutes * 60_000).toISOString().slice(0, 16);
+  try {
+    ahead += 245 * 60_000; const second = (await call(`/v1/offers/${late}/arrival-code`, by['charity']!)).code, v = await signIn('london', 'volunteer-gb', { phone: true, lang: 'en' });
+    await go(v.p, late); await scan(v.p, 'the arrival'); await v.p.fill('#arrival-code', second); await act(v.p, 'arrive'); await v.p.waitForSelector('text=came too late'); await scan(v.p, 'a late arrival');
+    for (const [id, lang, phone] of [[late, 'en', false], [told, 'ar', true]] as const) {
+      const { p, faults } = await signIn('london', 'charity-gb', { lang, phone }); await go(p, id);
+      if (id === told) {
+        await scan(p, 'the arrival code'); await act(p, 'alone'); await p.waitForSelector('#arrived'); await fits(p, 'signing alone'); await scan(p, 'signing alone'); await act(p, 'receive', 'received'); await p.waitForSelector('text=اذكر أولًا متى وصل الطعام');
+        await p.fill('#arrived', clock(242)); await act(p, 'receive', 'received'); await p.waitForSelector('text=وصل هذا الطعام متأخرًا'); assert.equal(await status(id), 'PICKED_UP', 'nothing is saved');
+      }
+      assert.equal(await p.locator('#rec-l2').count(), 0, 'late food has no box'); assert.equal(await p.locator('#rec-l1').count(), 1); assert.equal(await p.isVisible('#why-l1'), false); await fits(p, 'the receipt'); await scan(p, 'the receipt with late food');
+      await p.fill('#rec-l1', '18'); assert.equal(await p.isVisible('#why-l1'), true); await act(p, 'receive', 'received'); await p.waitForSelector('.error'); assert.equal(await p.inputValue('#rec-l1'), lang === 'ar' ? '١٨' : '18', 'what was typed stays'); await p.selectOption('#why-l1', 'missing'); await act(p, 'receive', 'received');
+      await heading(p, /Received|تم الاستلام/); assert.equal(await status(id), 'RECEIVED'); assert.match((await p.textContent('#work'))!, lang === 'ar' ? /تأخر، حسب القواعد/ : /too late, by the rules/); await fits(p, 'a receipt with lines'); await scan(p, 'a receipt with lines'); assert.doesNotMatch((await p.textContent('.log'))!, /arrival_|arrived_/); assert.deepEqual(faults, []); await p.context().close();
+    }
+    const { p, faults } = await signIn('london', 'charity-gb', { lang: 'en' }); await go(p, whole); await act(p, 'alone'); await p.fill('#arrived', clock(15)); await act(p, 'refuse'); await scan(p, 'the reasons for refusing'); await act(p, 'receive', 'rejected:quality'); await heading(p, /Refused/); assert.equal(await status(whole), 'REJECTED'); assert.match((await p.textContent('#work'))!, /stated that the food arrived/); assert.deepEqual([...faults, ...v.faults], []);
+  } finally { ahead = 0; }
 });
 // Last, because the timer also moves the sample offers whose time is over.
 test('a run that nobody signs for is ended by a dispatcher, with a reason', async () => {
