@@ -43,7 +43,7 @@ test('totals never open an offer, and the spreadsheet reads only its days', asyn
 });
 test('one offer, its trail and the timer read what they return', async () => {
   const who = await as('dispatcher'), id = (await service.list(who, false, null)).offers[0]!.id; good((await look(() => service.get(who, id))).at, 'offers_pkey', 1);
-  seen.length = 0; const trail = (await service.audit(who, id))!; assert.ok(trail.length > 0); assert.ok(seen.at(-1)!.scans.some((x) => x.endsWith('audit_log_offer')) && seen.at(-1)!.read <= trail.length);
+  seen.length = 0; const trail = (await service.audit(who, id))!; assert.ok(trail.length > 0); assert.ok(seen.at(-1)!.scans.some((x) => x.endsWith('audit_log_offer')) && seen.at(-1)!.scans.some((x) => x.endsWith('offers_pkey')) && seen.at(-1)!.read <= 2 * trail.length, 'each entry, and for each a look by its key at the offer that decides who may see it');
   seen.length = 0; await service.sweep(); assert.ok(seen[0]!.read <= 100); assert.ok(seen[0]!.scans.some((x) => x.endsWith('offers_due')));
 });
 test('the index of open offers names the same states as the workflow', async () => {

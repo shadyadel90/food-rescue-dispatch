@@ -172,6 +172,16 @@ paths:
         '200': { description: Code }
         '403': { $ref: '#/components/responses/Role' }
         '409': { description: wrong_status }
+  /v1/offers/{id}/arrival-code:
+    get:
+      tags: [offers]
+      summary: Second four-digit code, charity only, from the pickup until the volunteer has typed it
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200': { description: Code }
+        '403': { $ref: '#/components/responses/Role' }
+        '409': { description: wrong_status }
   /v1/offers/{id}/audit:
     get:
       tags: [offers]
@@ -439,7 +449,7 @@ components:
       properties:
         type:
           type: string
-          enum: [confirmFacts, resolveWarning, setDestination, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, receive, closeUnconfirmed]
+          enum: [confirmFacts, resolveWarning, setDestination, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, arrive, reissueArrivalCode, receive, closeUnconfirmed]
         seen:
           type: integer
           minimum: 0
@@ -449,6 +459,17 @@ components:
           type: string
           enum: [no_answer, not_delivered, other]
           description: Required for closeUnconfirmed
+        lines:
+          type: object
+          description: For receive. Every line that was picked up, as received and, when that is less, a reason. Left out means all of it
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [received]
+            properties:
+              received: { type: integer, minimum: 0 }
+              reason: { type: string, enum: [quality, temperature, damaged, missing, not_needed, other] }
+        arrivedAt: { type: string, format: date-time, description: For receive, only when nobody typed the arrival code. Between the pickup and now }
     PersonInput:
       type: object
       additionalProperties: false

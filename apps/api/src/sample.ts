@@ -88,7 +88,10 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       f = await step(id, by, { type: 'charityRespond', answer: 'accept_all' }, 8);
       if (until !== 'accepted') f = await step(id, who('volunteer'), { type: 'claim', codeHash: '' }, 4);
       if (['picked', 'received', 'refused'].includes(until)) f = await step(id, who('volunteer'), { type: 'handover', code: offers.revealCode(f)!, counts: { ...f.charity!.quantities }, spoilage: [], packagingDamaged: false }, 25);
-      if (until === 'received' || until === 'refused') f = await step(id, by, { type: 'receive', result: until === 'received' ? 'received' : 'rejected' }, 21);
+      if (until === 'received' || until === 'refused') {
+        f = await step(id, who('volunteer'), { type: 'arrive', code: offers.revealArrivalCode(f)! }, 18);
+        f = await step(id, by, until === 'received' ? { type: 'receive', result: 'received' } : { type: 'receive', result: 'rejected', lines: Object.fromEntries(Object.keys(f.handover!.counts!).map((l) => [l, { received: 0, reason: 'quality' as const }])) }, 3);
+      }
       return f;
     };
     /** Where there is another place, a "no" is not the end. The dispatcher looks again, and the next one takes it. */
