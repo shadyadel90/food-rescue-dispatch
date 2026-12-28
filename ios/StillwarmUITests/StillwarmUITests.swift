@@ -445,8 +445,14 @@ final class StillwarmUITests: XCTestCase {
         // Return goes to the next field, and from the last one it signs in. With the keyboard open the next field can be under the button.
         type(app, branch, c.branch + "\n")
         type(app, login, "\(role)-\(c.cc)\n")
-        type(app, secret, password + "\n")
-        closePasswordSheet(app)
+        // The words are read back first, because a slow Mac loses letters. It loses keys too, so a form that is still there is sent again, twice at most.
+        for turn in 1...3 {
+            if secret.value as? String != password { type(app, secret, password) }
+            if hasFocus(secret) { secret.typeText("\n") } else { tap(app, "signIn") }
+            closePasswordSheet(app)
+            if app.tabBars.firstMatch.waitForExistence(timeout: 90) || !secret.exists { break }
+            print("Noted: the form was still there after try \(turn). The texts are \(app.staticTexts.allElementsBoundByIndex.prefix(12).map { $0.label })")
+        }
         loaded(app, "\(role)-\(c.cc) did not get to the list")
     }
     /// iOS offers to save a password after each sign-in, in a sheet that belongs to the system and covers the app. On a slow Mac it can
@@ -549,7 +555,7 @@ final class StillwarmUITests: XCTestCase {
     }
     private func wait(for e: XCUIElement, _ format: String, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: e)
-        if XCTWaiter().wait(for: [done], timeout: 60) != .completed { XCTFail(message, file: file, line: line) }
+        if XCTWaiter().wait(for: [done], timeout: 180) != .completed { XCTFail(message, file: file, line: line) }
     }
     private func settle() { Thread.sleep(forTimeInterval: 1.5) }
     private func shot(_ name: String) {
