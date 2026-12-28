@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Gateway, MockProvider, MemoryQuotaStore, costMicroUsd, scanForInstructions, validate, EXTRACTION_SCHEMA, cacheKey, ProviderError, buildPrompt, type ExtractionInput, type Provider, type ProviderRequest } from '../src/index.ts';
+import { Gateway, MockProvider, MemoryQuotaStore, costMicroUsd, dropUnsupported, scanForInstructions, validate, EXTRACTION_SCHEMA, cacheKey, ProviderError, buildPrompt, type ExtractionInput, type Provider, type ProviderRequest } from '../src/index.ts';
 
 const scope = { tenantId: 't1', regionId: 'r1', countryCode: 'EG' };
 const input = (message: string, o: Partial<ExtractionInput> = {}): ExtractionInput => ({ message, photos: [], locale: 'ar-EG', ...o });
@@ -110,4 +110,18 @@ test('quota: the call is refused before any provider is reached', async () => {
 test('spend cap refuses a call whose worst case would pass it', async () => {
   const p = says(['nope']); const g = gw([p], { quota: new MemoryQuotaStore({ maxCallsPerDay: 10, maxMicroUsdPerDay: 50 }) });
   const r = await g.extract(input(T1), scope); assert.ok(!r.ok); assert.equal(r.reason, 'quota_exceeded'); assert.equal(p.seen.length, 0);
+});
+test('evidence is whole words that say something, and a quantity needs its number in them', () => {
+  const none = { value: null, evidence: null, confidence: 'none' as const }, field = <T>(value: T, evidence: string) => ({ value, evidence, confidence: 'high' as const });
+  const kept = (message: string, o: object) => {
+    const line = { itemCode: none, quantity: { ...none, min: null, max: null, approximate: false, corrected: false }, unit: none, fillings: none, bakeDay: none, bakeHour: none, bakeMinute: none, allergens: none, packaged: none, keptChilled: none, ...o };
+    return dropUnsupported({ intent: 'offer', language: 'en', lines: [line], pickupBeforeHour: none, claimedStillInDate: false, suspectedInstructions: [] }, input(message)).unsupported.length === 0;
+  };
+  const q = (message: string, value: number | null, evidence: string, min: number | null = null, max: number | null = null) => kept(message, { quantity: { ...field(value, evidence), min, max, approximate: false, corrected: false } });
+  for (const e of ['a', 'l', 'lain', '...', '20 pl']) assert.equal(kept('20 plain loaves, a tray', { allergens: field([], e) }), false, e);
+  for (const e of ['plain', 'Plain loaves', '20', '20 plain loaves, a tray', 'loaf']) assert.equal(kept('20 plain loaves, a tray', { fillings: field([], e) }), e !== 'loaf', e);
+  assert.ok(kept('عندي ٤٠ من الفينو بالجبنة', { itemCode: field('fino_roll', 'فينو'), fillings: field(['cheese'], 'جبنة') }), 'an Arabic word may carry its article and a preposition'); assert.ok(kept('5 sausages', { fillings: field(['meat'], 'sausage') }));
+  assert.equal(q('20 plain loaves', 50, 'plain loaves'), false); assert.equal(q('20 plain loaves', 50, '20 plain'), false); assert.equal(q('120 loaves', 20, '20'), false);
+  for (const [m, n] of [['20 plain loaves', 20], ['٤٠ رغيف', 40], ['خمسة وأربعين رغيف', 45], ['مية وعشرين رغيف', 120], ['two hundred rolls', 200], ['a hundred rolls', 100], ['a dozen buns', 12], ['2 boxes of 12', 24], ['كيسين فينو', 2], ['a cake', 1]] as const) assert.ok(q(m, n, m), m);
+  assert.ok(q('30 to 40 rolls', null, '30 to 40', 30, 40)); assert.equal(q('30 to 40 rolls', null, '30 to 40', 30, 90), false);
 });

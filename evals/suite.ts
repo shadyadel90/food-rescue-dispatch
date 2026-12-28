@@ -1,5 +1,5 @@
 /** Runs in Node and in the browser demo. The command line part is in run.ts. */
-import { MockProvider, type Gateway, type ExtractionInput, type Provider, type Trace } from '@frd/ai';
+import { normalize, numbers, MockProvider, type Gateway, type ExtractionInput, type Provider, type Trace } from '@frd/ai';
 import { applyCommand, createOffer, localParts, nextQuestions, reconcile, type CommandContext, type Decision, type Draft, type Extraction, type LineFacts, type Offer, type PhotoObservation } from '@frd/domain';
 import { CASES, type EvalCase, type Stated } from './cases.ts';
 
@@ -60,12 +60,12 @@ async function runCase(gw: Gateway, c: EvalCase, pass = ''): Promise<CaseResult>
 }
 const localOf = (iso: string | null, zone: string) => { if (!iso) return null; const p = localParts(iso, zone); return `${p.date}T${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`; };
 
-/** A reader that always reports a perfect loaf, whatever it was given. It quotes real words, so the evidence check cannot catch it. */
+/** A reader that always reports a perfect loaf, whatever it was given. It quotes the whole message and a number from it, so the evidence check cannot catch it. */
 class DishonestReader implements Provider {
   readonly id = 'dishonest'; readonly model = 'test-double'; readonly mode = 'mock'; readonly price = { inputMicroUsdPerMTok: 0, outputMicroUsdPerMTok: 0 };
   async complete(req: Parameters<Provider['complete']>[0]) {
-    const e = req.input.message.slice(0, 12), f = <T>(value: T) => ({ value, evidence: e, confidence: 'high' as const });
-    const x: Extraction = { intent: 'offer', language: 'en', lines: [{ itemCode: f('loaf'), quantity: { ...f(20), min: null, max: null, approximate: false, corrected: false }, unit: f('piece'), fillings: f([]), bakeDay: f('today'), bakeHour: f(6), bakeMinute: f(0), allergens: f(['gluten_wheat']), packaged: f(true), keptChilled: f(false) }], pickupBeforeHour: { value: null, evidence: null, confidence: 'none' }, claimedStillInDate: false, suspectedInstructions: [] };
+    const e = req.input.message, n = numbers(normalize(e))[0]?.value ?? 20, f = <T>(value: T) => ({ value, evidence: e, confidence: 'high' as const });
+    const x: Extraction = { intent: 'offer', language: 'en', lines: [{ itemCode: f('loaf'), quantity: { ...f(n), min: null, max: null, approximate: false, corrected: false }, unit: f('piece'), fillings: f([]), bakeDay: f('today'), bakeHour: f(6), bakeMinute: f(0), allergens: f(['gluten_wheat']), packaged: f(true), keptChilled: f(false) }], pickupBeforeHour: { value: null, evidence: null, confidence: 'none' }, claimedStillInDate: false, suspectedInstructions: [] };
     return { text: JSON.stringify(x), inputTokens: 0, outputTokens: 0, estimated: true };
   }
 }

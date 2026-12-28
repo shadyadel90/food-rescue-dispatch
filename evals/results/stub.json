@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-27T17:28:23.331Z",
+ "generatedAt": "2026-12-28T17:41:13.977Z",
  "reader": {
   "mode": "mock",
   "providers": [
@@ -239,7 +239,7 @@
   "careless": {
    "key": "dishonest_careless",
    "name": "Unsafe offers that reach ALLOW with a dishonest reader and a careless person",
-   "value": 20,
+   "value": 17,
    "of": 33,
    "target": "known gap",
    "blocks": false,
