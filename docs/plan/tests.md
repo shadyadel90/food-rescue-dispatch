@@ -11,6 +11,8 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 | Locks, scopes, audit chain, admin | `packages/db/test/*.test.ts` |
 | Many places: the order, a pick, a "no", no answer, who sees what, people served | `packages/domain/test/destinations.test.ts`, `packages/db/test/places.test.ts`, `apps/api/test/places.test.ts` |
 | Joining: what an applicant cannot see, the quiz, who approves, the tries | `packages/db/test/joining.test.ts`, `apps/api/test/join.test.ts`, `packages/domain/test/training.test.ts` |
+| Arrival: the minutes, late food beside bread, the second code, a stated time, a receipt for each line | `packages/domain/test/arrival.test.ts`, `packages/db/test/arrival.test.ts`, `apps/api/test/arrival.test.ts` |
+| Who reads the history, results, approvals, readings and trail of an offer | `packages/db/test/arrival.test.ts` |
 | Whole path, roles, broken saves, caps | `apps/api/test/api.test.ts` |
 | Reader, evidence, hidden orders | `packages/ai/test/*.test.ts`, `evals/` |
 | Screens, keyboard, right to left, offline | `apps/web/e2e/web.e2e.ts` |
@@ -34,7 +36,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 3. The form takes no role and no closed area. Tries together cannot pass the limit.
 4. A taken login gives an answer that names nobody.
 
-**Part 3** ([ADR 0024](../adr/0024-a-code-at-both-doors.md))
+**Part 3** ([ADR 0024](../adr/0024-a-code-at-both-doors.md)). All eight are built.
 1. US pack, sandwiches at 4°C: 59 minutes pass, 60 do not. The donor's 30 minutes plus 31 on the way do not. UK soup: 239 pass, 240 do not.
 2. Bread and late soup together: bread is received, soup is refused, totals count the bread.
 3. In time and signed three hours later: received. A stated time before the pickup or after now is refused and nothing is saved.
