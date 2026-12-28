@@ -4,7 +4,7 @@ import { withScope } from '@frd/db';
 import { COUNTRY_PROFILES, type FoodKind, type PlaceType, type Role } from '@frd/domain';
 import type { PasswordHasher } from '@frd/platform';
 import type { Person } from './service.ts';
-import type { BranchInput, PersonChange, PersonInput, PlaceChange, PlaceInput } from './validate.ts';
+import { isEasyPassword, type BranchInput, type PersonChange, type PersonInput, type PlaceChange, type PlaceInput } from './validate.ts';
 
 export interface Account { id: string; name: string; login: string | null; role: Role; branch: string; /** Where a donor or charity person belongs. */ place: string | null; closed: boolean; mustChange: boolean; you: boolean }
 export interface Branch { path: string; code: string | null; people: number; donor: Party | null; receiver: (Party & { closes: string | null; nonprofit: boolean | null }) | null }
@@ -87,10 +87,11 @@ export class AdminService {
       AND (actor_id = $1 OR in_org((delta ->> 'branch')::ltree) OR EXISTS (SELECT 1 FROM people p WHERE p.id = (a.delta ->> 'person')::uuid)) ORDER BY seq DESC LIMIT 50`, [who.scope.userId])).rows);
   }
   /** The old password is asked for again, so an open screen is not enough to take an account over. */
-  async ownPassword(who: Person, old: string, fresh: string): Promise<'ok' | 'wrong_password' | 'same_password'> {
-    const row = await withScope(this.#pool, who.scope, async (c) => (await c.query<{ password_hash: string | null }>('SELECT password_hash FROM people WHERE id = $1', [who.scope.userId])).rows[0]);
+  async ownPassword(who: Person, old: string, fresh: string): Promise<'ok' | 'wrong_password' | 'same_password' | 'password_too_easy'> {
+    const row = await withScope(this.#pool, who.scope, async (c) => (await c.query<{ password_hash: string | null; login: string }>('SELECT password_hash, login FROM people WHERE id = $1', [who.scope.userId])).rows[0]);
     if (!row?.password_hash || !(await this.#hasher.verify(row.password_hash, old))) return 'wrong_password';
     if (old === fresh) return 'same_password';
+    if (isEasyPassword(fresh, row.login)) return 'password_too_easy';
     const hash = await this.#hasher.hash(fresh);
     // Only while the old password is still the one that was checked. An admin may have set a new one since.
     const done = await withScope(this.#pool, who.scope, (c) => c.query('UPDATE people SET password_hash = $2, must_change = false WHERE id = $1 AND password_hash = $3', [who.scope.userId, hash, row.password_hash]));

@@ -97,7 +97,7 @@ paths:
       responses:
         '200': { description: Password changed; sign in again }
         '400': { description: password_too_short }
-        '409': { description: wrong_password or same_password }
+        '409': { description: "wrong_password, same_password or password_too_easy" }
         '429': { $ref: '#/components/responses/TooManyTries' }
   /v1/offers:
     get:

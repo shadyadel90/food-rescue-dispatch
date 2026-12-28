@@ -411,3 +411,9 @@ test('text that reads like an order is shown to the dispatcher and to nobody els
   assert.deepEqual((await call('GET', `/v1/offers/${id}`, await as('EG', 'dispatcher'))).body.offer.orders, [text]);
   assert.equal((await call('GET', `/v1/offers/${(await offer('EG', T1)).body.offer.id}`, await as('EG', 'dispatcher'))).body.offer.orders, undefined);
 });
+test('a password that is easy to guess is refused, and an ordinary sentence is not', async () => {
+  const x = await joins('GB', 'volunteer', 'gb.london.hackney'), { login } = (await db.owner.query('SELECT login FROM people WHERE id = $1', [x.id])).rows[0];
+  const set = async (fresh: string) => { const r = await call('POST', '/v1/me/password', x.token, { old: 'a longer password', fresh }); return r.body.error ?? r.status; };
+  for (const easy of ['password1234', 'Password-1234', '123456789012', 'qwertyuiop12', 'aaaaaaaaaaaaaa', 'passwordpassword', 'Stillwarm2026!', 'food-rescue-1', `${login}-${login}`, `${login.toUpperCase()}123`]) assert.equal(await set(easy), 'password_too_easy', easy);
+  assert.equal(await set('still warm bread at the door'), 200);
+});

@@ -89,6 +89,14 @@ export const isPath = (s: string) => PATH.test(s);
 const OWN = obj({ old: text(200), fresh: text(200) });
 /** Twelve characters or more, and no rule about which. Length is what helps. */
 export const parseOwnPassword = (b: unknown): { old: string; fresh: string } | null => (validate(b, OWN).length === 0 && (b as { fresh: string }).fresh.length >= 12 ? (b as { old: string; fresh: string }) : null);
+/** Very common passwords of twelve characters or more, written without spaces, dots, dashes and underscores. */
+const COMMON = new Set(['password12', 'password123', 'password1234', 'password12345', 'password123456', 'passw0rd1234', 'p@ssword1234', 'p@ssw0rd1234', 'mypassword12', 'mypassword123', 'changeme1234', 'changemenow1', 'letmein12345', 'letmein123456', 'welcome12345', 'welcome123456', 'iloveyou1234', 'iloveyou12345', 'administrator', 'administrator1', 'admin1234567', 'admin12345678', 'qwertyuiop12', 'qwertyuiop123', 'qwertyuiop[]', 'qwerty123456', 'qwerty1234567', '1q2w3e4r5t6y', '1qaz2wsx3edc', 'q1w2e3r4t5y6', 'zaq12wsxcde3', 'asdfghjkl123', 'asdfghjkl;\'', 'zxcvbnm12345', 'abcdefghijkl', 'abcdefghijklm', 'abcd12345678', 'abc123456789', 'a123456789012', '123456789abc', '012345678910', '123456789012', '1234567890123', '12345678901234', '123456789012345', '1234567890123456', '123456789101112', '1234567890987654321', '0987654321098', '987654321098', '987654321012', '123456654321', '112233445566', '!@#$%^&*()+', 'football1234', 'baseball1234', 'sunshine1234', 'princess1234', 'trustno12345']);
+const PRODUCT = ['stillwarm', 'foodrescuedispatch', 'foodrescue'];
+/** A very common password, one piece again and again, or hardly more than the login or the product's name. A real sentence may hold either. */
+export function isEasyPassword(password: string, login: string): boolean {
+  const plain = (s: string) => s.toLowerCase().replace(/[\s._-]/g, ''), p = plain(password), rest = [plain(login), ...PRODUCT].reduce((s, name) => s.replaceAll(name, ''), p);
+  return COMMON.has(p) || /^(.*?)\1+$/.test(p) || (rest !== p && rest.length < 8);
+}
 const SESSION = obj({ tenantId: text(40), regionId: text(40), countryCode: text(2), login: text(80), password: text(200) });
 export const isUuid = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
 const BRANCH = obj({ branch: text(40), login: text(80), password: text(200) });
