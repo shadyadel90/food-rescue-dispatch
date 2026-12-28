@@ -113,7 +113,10 @@ public final class AppModel {
         }
         await start()
     }
-    public func signOut() async { await leave(note: nil) }
+    public func signOut() async {
+        await services.client.endSession()
+        await leave(note: nil)
+    }
     private func leave(note: String?) async {
         turn += 1
         await services.client.signOut()

@@ -71,6 +71,12 @@ paths:
         '400': { $ref: '#/components/responses/NotValid' }
         '401': { $ref: '#/components/responses/SignInFailed' }
         '429': { $ref: '#/components/responses/TooManyTries' }
+    delete:
+      tags: [session]
+      summary: Sign out on every device
+      responses:
+        '200': { description: Every session of this person has ended }
+        '401': { $ref: '#/components/responses/SignInNeeded' }
   /v1/me:
     get:
       tags: [session]

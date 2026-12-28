@@ -94,7 +94,11 @@ test('facts that are corrected after a quality check need a new check', async ()
 test('sign-in says what went wrong without saying which part, and signing out clears the tab', async () => {
   const { p } = await open(); await p.fill('#branch', 'london'); await p.fill('#login', 'donor-gb'); await p.fill('#password', 'wrong'); await p.click('#sign button');
   await p.waitForSelector('text=The branch, the login or the password is wrong.'); assert.equal(await p.inputValue('#login'), 'donor-gb'); assert.equal(await p.inputValue('#password'), '');
-  await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.app'); await act(p, 'out'); await p.waitForSelector('#sign'); assert.equal(await p.evaluate(() => sessionStorage.length), 0);
+  await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.app'); const token = await p.evaluate(() => sessionStorage.getItem('frd.session')), told = p.waitForResponse((r) => r.request().method() === 'DELETE', { timeout: 5000 });
+  await act(p, 'out'); await p.waitForSelector('#sign'); assert.equal(await p.evaluate(() => sessionStorage.length), 0);
+  assert.equal((await told).status(), 200); assert.equal((await fetch(`${base}/v1/me`, { headers: { authorization: `Bearer ${token}` } })).status, 401, 'the server ended the session');
+  await p.fill('#branch', 'london'); await p.fill('#login', 'donor-gb'); await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.app'); await p.route('**/v1/sessions', (r) => r.abort());
+  await act(p, 'out'); await p.waitForSelector('#sign'); assert.equal(await p.evaluate(() => sessionStorage.length), 0, 'also without a signal');
 });
 test('a person who is removed is signed out on the next look, with a reason', async () => {
   await db.owner.query("INSERT INTO people SELECT gen_random_uuid(), tenant_id, region_id, country_code, org_path, 'admin', 'leaving-us', 'Demo', NULL, password_hash, NULL FROM people WHERE login = 'donor-us'");

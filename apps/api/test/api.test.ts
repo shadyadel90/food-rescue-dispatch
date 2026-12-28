@@ -417,3 +417,13 @@ test('a password that is easy to guess is refused, and an ordinary sentence is n
   for (const easy of ['password1234', 'Password-1234', '123456789012', 'qwertyuiop12', 'aaaaaaaaaaaaaa', 'passwordpassword', 'Stillwarm2026!', 'food-rescue-1', `${login}-${login}`, `${login.toUpperCase()}123`]) assert.equal(await set(easy), 'password_too_easy', easy);
   assert.equal(await set('still warm bread at the door'), 200);
 });
+test('signing out ends the session on the server, once, and the trail says nothing of it', async () => {
+  const boss = await as('GB', 'admin'), x = await joins('GB', 'volunteer', 'gb.london.hackney'), trail = async () => JSON.stringify((await call('GET', '/v1/admin/log', boss)).body), before = await trail();
+  assert.equal((await call('GET', '/v1/me', x.token)).status, 200); assert.equal((await call('DELETE', '/v1/sessions', x.token)).status, 200);
+  assert.equal((await call('GET', '/v1/me', x.token)).status, 401); const next = (await x.inn('a longer password')).body.token;
+  assert.equal((await call('DELETE', '/v1/sessions', x.token)).status, 401); assert.equal((await call('GET', '/v1/me', next)).status, 200, 'an old token ends nothing');
+  assert.equal(await trail(), before); assert.equal((await call('PATCH', `/v1/admin/people/${x.id}`, boss, { name: 'Another Person' })).status, 200); assert.notEqual(await trail(), before);
+  const made = await call('POST', '/v1/admin/people', boss, { name: 'Invented Person', login: `out-${randomUUID().slice(0, 8)}`, role: 'volunteer', branch: 'gb.london.hackney' }), { login } = (await db.owner.query('SELECT login FROM people WHERE id = $1', [made.body.id])).rows[0];
+  const d = demo.GB, first = (await call('POST', '/v1/sessions', null, { tenantId: d.tenantId, regionId: d.regionId, countryCode: d.countryCode, login, password: made.body.password })).body.token;
+  assert.equal((await call('DELETE', '/v1/sessions', first)).status, 200, 'before a password is chosen too'); assert.equal((await call('GET', '/v1/me', first)).status, 401);
+});

@@ -7,6 +7,7 @@
 | `GET /healthz` | Anyone | Says it is up |
 | `GET /readyz` | Anyone | Says the database answers and has every migration |
 | `POST /v1/sessions` | Anyone | Signs in with a branch, a login and a password. Ten wrong tries close a login for 15 minutes, on every server and after a restart |
+| `DELETE /v1/sessions` | Signed in | Signs you out, on every device |
 | `GET /v1/me` | Signed in | Who this is, and their branch |
 | `POST /v1/me/password` | Signed in | Changes your own password, and ends your sessions. One that is easy to guess is refused |
 | `GET, POST /v1/admin/people` | Admin | Lists people, adds one and shows their first password once |

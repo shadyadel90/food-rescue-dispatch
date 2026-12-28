@@ -71,11 +71,12 @@ export function createApp(o: AppOptions): App {
     seen.who = who;
     if (parts[1] === 'offers' && isUuid(parts[2] ?? '')) seen.offer = parts[2]!;
     if (ROUTES.has(at)) seen.route = at;
-    if (who.mustChange && at !== 'GET /v1/me' && at !== 'POST /v1/me/password') throw new HttpError(403, 'password_change_needed');
+    if (who.mustChange && at !== 'GET /v1/me' && at !== 'POST /v1/me/password' && at !== 'DELETE /v1/sessions') throw new HttpError(403, 'password_change_needed');
     if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, body);
     const lang = q.get('lang') === 'ar' ? 'ar' : q.get('lang') === 'en' ? 'en' : null;
     switch (at) {
       case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), reader: simulated() ? 'offline' : 'live' }];
+      case 'DELETE /v1/sessions': await admin.signOut(who); return [200, { ok: true }];
       case 'POST /v1/me/password': {
         const p = parseOwnPassword(body());
         if (!p) throw new HttpError(400, 'password_too_short');
@@ -223,7 +224,7 @@ export function createApp(o: AppOptions): App {
 }
 /** The page may load its own files, talk to its own server, and nothing else. */
 const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const ROUTES = new Set(['DELETE /v1/sessions', 'GET /v1/me', 'POST /v1/me/password', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** A charity does not see which other places were asked before it, or that they said no. */
 const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
 function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }

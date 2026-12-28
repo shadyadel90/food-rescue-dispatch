@@ -97,7 +97,8 @@ class Desk(private val s: Services, lang: Lang) {
         leave(null); val api = Api(s.sample(if (st.lang == Lang.ar) "EG" else "GB")); this.api = api; set { it.copy(sample = true) }
         try { api.token = api.signIn("sample", login, "sample"); start() } catch (_: ApiError) { leave(w("signInErrors.other")) }
     }
-    fun signOut() = leave(null)
+    /** The phone is signed out first, so it works without a signal. Then the server ends the session. */
+    suspend fun signOut() { val old = api; leave(null); try { old?.signOut() } catch (_: ApiError) {} }
     private fun leave(note: String?) {
         turn++; if (!st.sample) s.saveToken(null)
         api = s.server?.let { Api(it) }; queue = null

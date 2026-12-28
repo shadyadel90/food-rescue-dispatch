@@ -70,6 +70,7 @@ class Api(private val server: Server, var token: String? = null) {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     suspend fun signIn(branch: String, login: String, password: String): String = call(Token.serializer(), "POST", "v1/sessions", text("branch" to branch, "login" to login, "password" to password), auth = false).token
+    suspend fun signOut() { raw("DELETE", "v1/sessions") }
     suspend fun me(): Me = call(Me.serializer(), "GET", "v1/me")
     suspend fun changePassword(old: String, fresh: String) { raw("POST", "v1/me/password", text("old" to old, "fresh" to fresh)) }
     suspend fun offers(closed: Boolean = false, before: String? = null): Page = call(Page.serializer(), "GET", "v1/offers?state=${if (closed) "closed" else "open"}${before?.let { "&before=${enc(it)}" } ?: ""}")

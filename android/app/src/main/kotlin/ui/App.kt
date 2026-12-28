@@ -79,7 +79,7 @@ private val secretKeys = KeyboardOptions(keyboardType = KeyboardType.Password, a
 
 @Composable fun Ui.Password(onBack: (() -> Unit)?) {
     var old by remember { mutableStateOf("") }; var fresh by remember { mutableStateOf("") }; val send = { go { changePassword(old, fresh) } }
-    Screen(onBack, w("back"), actions = { MainButton(w("choose"), !st.busy && old.isNotEmpty() && fresh.isNotEmpty(), onClick = send); if (onBack == null) QuietButton(w("signOut")) { desk.signOut() } }) {
+    Screen(onBack, w("back"), actions = { MainButton(w("choose"), !st.busy && old.isNotEmpty() && fresh.isNotEmpty(), onClick = send); if (onBack == null) QuietButton(w("signOut")) { go { signOut() } } }) {
         if (onBack == null) Gap(16); Title(w("choose")); Gap(8); Quiet(w("chooseHint")); Gap(32)
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Notice(st.error, st.note); Field(old, { old = it }, w("old"), secret = true, latin = true, keyboard = secretKeys, tag = "old"); Field(fresh, { fresh = it }, w("fresh"), secret = true, latin = true, keyboard = secretKeys, onDone = { send() }, tag = "fresh") }
     }
@@ -121,7 +121,7 @@ private val secretKeys = KeyboardOptions(keyboardType = KeyboardType.Password, a
     val rows = buildList<Triple<String, String?, () -> Unit>> {
         if (me?.role == Role.dispatcher || me?.role == Role.admin) add(Triple(w("totals"), null) { open(Page.Totals) }); if (me?.role == Role.admin) add(Triple(w("admin.tabs.people"), null) { open(Page.People) })
         add(Triple(w("language"), if (st.lang == Lang.ar) "العربية" else "English") { go { setLang(if (st.lang == Lang.ar) Lang.en else Lang.ar) } })
-        if (st.sample) add(Triple(w("sampleSwitch"), w("who.${me?.role}")) { desk.signOut() }) else { add(Triple(w("changePassword"), null) { open(Page.Password) }); add(Triple(w("signOut"), me?.name) { desk.signOut() }) }
+        if (st.sample) add(Triple(w("sampleSwitch"), w("who.${me?.role}")) { go { signOut() } }) else { add(Triple(w("changePassword"), null) { open(Page.Password) }); add(Triple(w("signOut"), me?.name) { go { signOut() } }) }
     }
     Rows(rows) { (text, end, open) -> LinkRow(text, end = end, onClick = open) }
     Gap(24); Small((if (st.sample) w("sampleOn") + ". " else "") + w("staged") + " " + w("reader.$reader"), Modifier.fillMaxWidth(), androidx.compose.ui.text.style.TextAlign.Center)

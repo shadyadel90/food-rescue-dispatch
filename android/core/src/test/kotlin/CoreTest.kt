@@ -160,6 +160,10 @@ class DeskTest {
         val f = Fake(Role.charity, listOf(offer(Status.OFFERED))); val d = desk(f); d.go(Page.One("o1")); d.take(); d.door { it.copy(counts = mapOf("l1" to 12)) }; d.take()
         assertEquals(listOf("accept_all", "accept_part"), f.asked.filter { "/commands" in it.second }.map { json.parseToJsonElement(it.third!!).jsonObject.getValue("answer").jsonPrimitive.content })
     }
+    @Test fun `signing out ends the session on the server, and does not need a signal`() = runBlocking {
+        val f = Fake(); val d = desk(f); f.meanwhile = { if (it == "v1/sessions") assertEquals(Phase.SIGNED_OUT, d.state.value.phase) }; d.signOut(); assertEquals("DELETE" to "v1/sessions", f.asked.last().let { it.first to it.second })
+        val g = Fake(); val e = desk(g); g.offline = true; e.signOut(); assertEquals(Phase.SIGNED_OUT, e.state.value.phase)
+    }
     @Test fun `back leaves a question, then the page, then the app`() = runBlocking {
         val f = Fake(Role.donor, listOf(offer(Status.IN_REVIEW))); val d = desk(f); d.go(Page.One("o1")); d.edit(); d.form { it.change(At("l1", Ask.COUNT)) }
         assertTrue(d.back()); assertNull(d.state.value.form!!.at); assertTrue(d.back()); assertNull(d.state.value.form); assertTrue(d.back()); assertTrue(d.state.value.pages.isEmpty()); assertFalse(d.back())

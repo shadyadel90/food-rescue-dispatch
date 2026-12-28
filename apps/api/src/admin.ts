@@ -86,6 +86,8 @@ export class AdminService {
     return withScope(this.#pool, who.scope, async (c) => (await c.query<AdminEntry>(`SELECT at, action, actor_id AS "actorId", delta FROM audit_log a WHERE offer_id IS NULL AND actor_kind = 'human'
       AND (actor_id = $1 OR in_org((delta ->> 'branch')::ltree) OR EXISTS (SELECT 1 FROM people p WHERE p.id = (a.delta ->> 'person')::uuid)) ORDER BY seq DESC LIMIT 50`, [who.scope.userId])).rows);
   }
+  /** Ends every session of this person. One that has already ended cannot end the ones after it. */
+  async signOut(who: Person): Promise<void> { await withScope(this.#pool, who.scope, (c) => c.query('UPDATE people SET session_no = session_no + 1 WHERE id = $1 AND session_no::text = $2', [who.scope.userId, who.session])); }
   /** The old password is asked for again, so an open screen is not enough to take an account over. */
   async ownPassword(who: Person, old: string, fresh: string): Promise<'ok' | 'wrong_password' | 'same_password' | 'password_too_easy'> {
     const row = await withScope(this.#pool, who.scope, async (c) => (await c.query<{ password_hash: string | null; login: string }>('SELECT password_hash, login FROM people WHERE id = $1', [who.scope.userId])).rows[0]);
