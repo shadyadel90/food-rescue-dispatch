@@ -96,9 +96,10 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 
 [ADR 0026](../adr/0026-hide-contact-details.md).
 
-- `mask(text)` runs first in the gateway, on the message and the photo notes. Marks: `[phone]`, `[email]`, `[link]`, `[number]`. Dates and times are set aside before long numbers are looked for, as `packages/platform/src/log.ts` does.
-- `extractions.delete_after`, 30 days. `delete_old_readings()` is called in the timer's round.
+- `mask(text)` runs first in the gateway, on the message and the photo notes. Marks: `[phone]`, `[email]`, `[link]`, `[number]`. Dates and times are set aside before long numbers are looked for, as `packages/platform/src/log.ts` does. A quote is compared with the hidden text, so no position has to be mapped back. The id of a photo is hidden too, because a client can write anything in it.
+- `extractions.delete_after`, 30 days. `delete_old_readings()` is called at the end of the timer's round. It goes by the clock of the database, and only `frd_timer` may call it.
 - The containers pass `FRD_OPENAI_COMPAT_*` and the model choice.
+- `FRD_READER_TIMEOUT_SECONDS`, 20 without it. Ollama is in `compose.yml` under the profile `local-model`.
 - To try it on Groq: `openai/gpt-oss-120b`, with `FRD_MAX_CALLS_PER_DAY` below 100. Check the name and the limits on the day, and use made-up data.
 
 ## Part 7

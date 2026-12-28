@@ -14,7 +14,7 @@
 | Arrival | The rules run again with the real time on the way. Late lines are refused, the others are received | [0024](../adr/0024-a-code-at-both-doors.md) |
 | Clients | Web, iPhone and Android, in English and Arabic | [0015](../adr/0015-the-web-app.md), [0018](../adr/0018-one-iphone-app.md) |
 | Totals | One area, 14 days, with a CSV. One page says who has the food now. Whoever has the right sees counts over all areas and countries of the organisation | [0025](../adr/0025-one-overview.md) |
-| Reader | Offline keywords. Two live adapters that were never called | Part 6, [0026](../adr/0026-hide-contact-details.md) |
+| Reader | Offline keywords. Two live adapters that were never called. Contact details are hidden before any of them, and readings are deleted after 30 days | [0026](../adr/0026-hide-contact-details.md) |
 | Running it | On one computer or in containers | Part 7, [0027](../adr/0027-one-small-place-to-run-it.md) |
 | Notes to people | An interface and an unused table | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
 
@@ -56,3 +56,12 @@
 - [Measured](../query-speed.md): 4.4 ms for 14 days and 15.8 ms for 90 days.
 - The right is given with one line in the database. There is no form for it.
 - No phone code changed. The words file has the two new entries of the admin trail.
+
+**Part 6, readers** ([ADR 0026](../adr/0026-hide-contact-details.md)), 28 December 2026, before part 4.
+
+- `packages/ai/src/mask.ts`, called once at the top of the gateway.
+- `021_reading_dates.sql`: 30 days, and the one function that deletes. The timer calls it.
+- The containers pass every reader setting, and Ollama waits under a profile. The [runbook](../handoffs/runbook.md#use-a-real-model) says how to try a free or a local model.
+- The web form asks people to leave out names and phone numbers.
+- The evals ran again with the same numbers as before. No case has a contact detail in it, so that is tested apart.
+- No live or local model was called. No phone code changed.

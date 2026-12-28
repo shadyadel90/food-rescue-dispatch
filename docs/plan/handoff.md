@@ -36,7 +36,7 @@ npm run android:assets
 
 ## Where to start
 
-Part 4. Part 5 is already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
+Part 4. Parts 5 and 6 are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
 
 Things that are easy to miss:
 - `rule_results` is saved in a transaction of its own, so a version can be taken although the offer never reached it.
@@ -49,13 +49,15 @@ Things that are easy to miss:
 - A new table that hangs on an offer needs the policy `own_offer` of `019`. For `offer_events` it holds for writing too, so a move writes its history before it hands the offer to another place.
 - `most_minutes_out` in `019` repeats the official minutes of the packs, as `clears_by_rule` in `015` does. A changed number needs a new migration.
 - A client from before signs with no time and no lines. Keep accepting that until both phone apps have changed.
+- Everything below the first line of `extract` in the gateway sees the hidden text only. A new reader or a new use of the message belongs below it.
+- A new column with what a person wrote needs a date to be deleted, as `extractions` has since `021`.
 - A changed training card needs a new version. A waiting volunteer then passes again before approval.
 - A new role, status or field reaches the phones only with part 4.
 
 ## Waiting for the owner
 
 - Accounts at Render and Neon ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)).
-- A key for a live reader, if one is wanted ([ADR 0026](../adr/0026-hide-contact-details.md)).
+- A key for a live reader, or a computer that can run a local one, if one is wanted. The steps are in the [runbook](../handoffs/runbook.md#use-a-real-model) ([ADR 0026](../adr/0026-hide-contact-details.md)).
 - An expert for the food rules and the training cards ([ADR 0023](../adr/0023-people-can-ask-to-join.md)).
 - A real place that wants to try.
 - Store accounts, when the apps go to the stores.

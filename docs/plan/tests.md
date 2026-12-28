@@ -56,7 +56,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 4. An admin who sets the password of an overseer ends the right.
 5. An area sees who has its food, and a person of another area, organisation or country finds nothing of it.
 
-**Part 6** ([ADR 0026](../adr/0026-hide-contact-details.md))
+**Part 6** ([ADR 0026](../adr/0026-hide-contact-details.md)). All four are built, the first two in `packages/ai/test/mask.test.ts`.
 1. Made-up numbers in both kinds of digits, with spaces and dashes, never reach a fake provider.
 2. "12 boxes at 7:30, 4°C, use by 28/12/2026" stays as it is.
 3. A reading older than 30 days is gone, and the offer still opens.
