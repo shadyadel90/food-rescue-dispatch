@@ -29,5 +29,6 @@ alexandria  donor-eg, dispatcher-eg, dispatcher2-eg, charity-eg, volunteer-eg, a
 london      the same with -gb
 berlin      the same with -de
 austin      the same with -us
+leeds       the same with -gb2. It belongs to the organisation of alexandria, and admin-eg sees both in the overview
 
 Reader: ${mode.join(', then ')}. The clock starts at 14:00 UTC. Ctrl+C stops it and deletes the data.`); });
