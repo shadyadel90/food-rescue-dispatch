@@ -26,7 +26,7 @@ const inbox = async (login: string) => { const r = await get(login, '/v1/inbox')
 /** Who has a note about this offer now, and which. */
 const heard = async (id: string) => { const all: Record<string, string> = {}; for (const l of [...EG, ...FAR]) { const mine = (await inbox(l)).notes.filter((n) => n.offer === id); if (mine.length > 0) all[l] = mine.map((n) => n.kind).join(' '); } return all; };
 const rows = async (id: string) => (await db.owner.query<{ n: number }>('SELECT count(*)::int AS n FROM notifications WHERE offer_id = $1', [id])).rows[0]!.n;
-const written = async (login = 'donor-eg') => { const c = await call('POST', '/v1/offers', await as(login), { clientKey: randomUUID(), message: '10 plain rolls, baked at 6am today, wrapped', photos: [] }); return { id: c.body.offer.id as string, lines: c.body.offer.draftLines.map((l: object) => ({ ...l, allergens: ['gluten_wheat'], packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], needsChilling: false })) }; };
+const written = async (login = 'donor-eg', message = '10 plain rolls, baked at 6am today, wrapped') => { const c = await call('POST', '/v1/offers', await as(login), { clientKey: randomUUID(), message, photos: [] }); return { id: c.body.offer.id as string, lines: c.body.offer.draftLines.map((l: object) => ({ ...l, allergens: ['gluten_wheat'], packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], needsChilling: false })) }; };
 const DISPATCHERS = (kind: string) => ({ 'dispatcher-eg': kind, 'dispatcher2-eg': kind });
 
 test('each step leaves one note for whoever acts next, takes back the ones before it, and tells nobody else', async () => {
@@ -60,6 +60,12 @@ test('a "no" goes back to the dispatchers, and the place that said it hears no m
 test('a dispatcher who stated the facts may not approve and gets no note, until a colleague states them', async () => {
   clock = NOON; const { id, lines } = await written(); await good('dispatcher-eg', id, { type: 'confirmFacts', lines }); assert.deepEqual(await heard(id), { 'dispatcher2-eg': 'approve' });
   await good('dispatcher2-eg', id, { type: 'confirmFacts', lines }); assert.deepEqual(await heard(id), { 'dispatcher-eg': 'approve' });
+});
+test('after a "no", a dispatcher who stated the facts or settled a doubt still gets no note, because they may not approve', async () => {
+  clock = NOON; const back = async (id: string) => { await good('dispatcher2-eg', id, { type: 'approve' }); await good('charity-eg', id, { type: 'charityRespond', answer: 'decline' }); return (await db.owner.query<{ login: string }>("SELECT p.login FROM notifications n JOIN people p ON p.id = n.person_id WHERE n.offer_id = $1 AND n.state <> 'SUPPRESSED' ORDER BY 1", [id])).rows.map((r) => r.login); };
+  const a = await written(); await good('dispatcher-eg', a.id, { type: 'confirmFacts', lines: a.lines }); assert.deepEqual(await back(a.id), ['dispatcher2-eg']);
+  const b = await written('donor-eg', '10 rolls with cream, baked at 6am today, wrapped'); const o = await good('donor-eg', b.id, { type: 'confirmFacts', lines: b.lines.map((l: object) => ({ ...l, fillings: [] })) }); assert.equal(o.status, 'ON_HOLD'); assert.deepEqual(await heard(b.id), DISPATCHERS('look'));
+  for (const w of o.warnings.filter((x: any) => x.resolvedBy === null)) await good('dispatcher-eg', b.id, { type: 'resolveWarning', warningId: w.id, finding: 'not_present' }); assert.deepEqual(await heard(b.id), { 'dispatcher2-eg': 'approve' }); assert.deepEqual(await back(b.id), ['dispatcher2-eg']);
 });
 test('somebody who was closed or removed gets no note', async () => {
   clock = NOON; await db.owner.query("UPDATE people SET closed_at = now() WHERE login = 'dispatcher2-eg'"); const { id, lines } = await written();
