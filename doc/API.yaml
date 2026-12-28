@@ -158,6 +158,21 @@ paths:
       responses:
         '200': { description: Open and received offers of the area }
         '403': { $ref: '#/components/responses/Role' }
+  /v1/inbox:
+    get:
+      tags: [offers]
+      summary: The notes of this person, a kind and an id each, and how many are new
+      responses:
+        '200': { description: Notes, newest first, 50 at most }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/inbox/read:
+    post:
+      tags: [offers]
+      summary: Mark own notes as read. The body is `ids`, 1 to 50 of them. Ids of other people are passed over
+      responses:
+        '200': { description: The notes after it }
+        '400': { description: Not valid }
+        '403': { $ref: '#/components/responses/Role' }
   /v1/overview:
     get:
       tags: [offers]

@@ -109,7 +109,7 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 - **Timer:** `next_due()` for `frd_timer` gives the earliest due time and nothing else. After each save the process compares it with the time it is set for. At start it does a full round. It never sleeps for longer than six hours.
 - **First set-up:** `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY`, `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD`. Used only when there is no organisation.
 - **The owner's login** must be able to pass row security, because the functions that run as the owner read forced tables. The app's logins must not. The set-up checks both and stops with a clear message.
-- **Practice:** `org_nodes.practice`, from `020`, is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
+- **Practice:** `org_nodes.practice`, from `020_overview.sql`, is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
 - **Backups:** an encrypted dump, and a small file with the newest audit hash of each organisation. `restore-check` restores into an empty database, runs the audit check and compares.
 - **Load check:** 200 made-up people with open lists and 20 runs at once, against a local container. The report gives the numbers, whatever they are.
 
@@ -117,16 +117,29 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 
 [ADR 0028](../adr/0028-notes-wait-in-the-database.md).
 
-- `notifications` gains `offer_id`, `event_seq`, `created_at`, `read_at`, `tries`, `next_try_at`, unique on `(offer_id, event_seq, person_id)`. A person reads and marks only their own.
+**Built: the inbox.**
+
+- `022_notes.sql`. `notifications` holds a `kind`, an `offer_id` with its `event_seq` or an `application_id`, `at`, `read_at` and `delete_after`. Its old columns for free text are gone. Unique on `(offer_id, event_seq, person_id)` and on `(application_id, person_id)`.
+- Two triggers write the notes, one on `offers` and one on `applications`, inside the save. The API may write none, because a person who acts cannot always see who has to hear of it.
+- When an offer moves on, its earlier notes become `SUPPRESSED` and leave the inbox. The same happens when a request is decided.
+- A person reads and marks only their own, and only while they can still see the offer or the request.
+
+**Next: web push.**
+
+- `notifications` gains `tries` and `next_try_at`.
 - `push_devices`: `person_id`, `endpoint`, keys, `at`. Removed at sign-out and when the push service says that it is gone.
 
 | Event | Who hears it |
 |---|---|
-| Held, ready to approve, a "no", no answer, receipt overdue | Dispatchers |
-| Approved, picked up | People of the destination |
+| Held, ready to approve, a "no" that goes on to another place, no answer, five wrong codes, receipt overdue | Dispatchers. For an approval, not those who stated the facts or settled a doubt |
+| Approved, picked up | People of that destination |
 | Accepted, or a run given back | Volunteers of the area |
-| A volunteer took the run | People of the source |
+| A volunteer took the run | People of that source |
+| Somebody asks to join | Admins who can decide about that branch |
 | Application decided | Nobody. The applicant signs in to see it |
 
-- Routes: `GET /v1/inbox`, `POST /v1/inbox/read`, `POST, DELETE /v1/me/push`.
-- The sending may wake late. A note whose offer moved on is marked `SUPPRESSED`.
+
+Whoever did the step gets no note about it.
+
+- Routes: `GET /v1/inbox`, `POST /v1/inbox/read`. Next: `POST, DELETE /v1/me/push`.
+- The sending may wake late, and skips what is `SUPPRESSED`.

@@ -16,7 +16,7 @@
 | Totals | One area, 14 days, with a CSV. One page says who has the food now. Whoever has the right sees counts over all areas and countries of the organisation | [0025](../adr/0025-one-overview.md) |
 | Reader | Offline keywords. Two live adapters that were never called. Contact details are hidden before any of them, and readings are deleted after 30 days | [0026](../adr/0026-hide-contact-details.md) |
 | Running it | On one computer or in containers | Part 7, [0027](../adr/0027-one-small-place-to-run-it.md) |
-| Notes to people | An interface and an unused table | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
+| Notes to people | An inbox on the web, written in the same save as the move. No push yet | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
 
 ## Parts that landed
 
@@ -65,3 +65,12 @@
 - The web form asks people to leave out names and phone numbers.
 - The evals ran again with the same numbers as before. No case has a contact detail in it, so that is tested apart.
 - No live or local model was called. No phone code changed.
+
+**Part 8, first half: the inbox** ([ADR 0028](../adr/0028-notes-wait-in-the-database.md)), 28 December 2026, before parts 4 and 7.
+
+- `022_notes.sql`: what a note may hold, who reads it, the two triggers that write it, and the function that deletes it after 30 days. The timer calls it.
+- `apps/api/src/inbox.ts` and its two routes.
+- Web: **Your turn** at the top of every page with the number of new notes, and one list. A tap opens the offer, or the request to join.
+- A note goes away when the offer moves on. An admin hears of a request to join, which part 2 had left open.
+- No phone code changed, and the phones do not show the inbox yet.
+- Next: web push, with its keys, the sender and the service worker.

@@ -69,6 +69,7 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | A closed account or a new password ends every session | `api.test.ts`: `an admin adds a person, who has to choose a password…`. `web.e2e.ts`: `an admin adds a volunteer…` |
 | The overview is counts only, for one organisation, and only for an account with the right | `packages/db/test/overview.test.ts`, all eight tests. `apps/api/test/overview.test.ts`: `the overview adds up over two countries…`. `web.e2e.ts`: `the overview adds up…` |
 | An area sees who has its food, and names only of people it may see | `apps/api/test/overview.test.ts`: `an area sees who has the food…`, `a name that row security hides…`. `web.e2e.ts`: `a dispatcher sees who has the food now…` |
+| A note reaches whoever acts next, once, and only its own person reads it | `packages/db/test/notes.test.ts`, all five tests. `apps/api/test/notes.test.ts`, all nine tests. `web.e2e.ts`: `a dispatcher sees that it is their turn…` |
 | Lists, totals and the overview read only the rows they need | `speed.test.ts`, all eight tests |
 | An offer written offline is sent once, and is never lost | `web.e2e.ts`: `an offer written without a connection…`, `two signs of a returning connection…` |
 | A message whose reading broke can be sent again | `api.test.ts`: `a message whose reading broke…` |

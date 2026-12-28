@@ -14,6 +14,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 | Arrival: the minutes, late food beside bread, the second code, a stated time, a receipt for each line | `packages/domain/test/arrival.test.ts`, `packages/db/test/arrival.test.ts`, `apps/api/test/arrival.test.ts` |
 | Who reads the history, results, approvals, readings and trail of an offer | `packages/db/test/arrival.test.ts` |
 | The overview: who may, the sums, practice areas, days of each city, taking over an account. The page of one area: who has the food, names, what is late | `packages/db/test/overview.test.ts`, `apps/api/test/overview.test.ts` |
+| Notes: who hears of each step, tried twice, a save that fails, only one's own, 30 days | `packages/db/test/notes.test.ts`, `apps/api/test/notes.test.ts` |
 | Whole path, roles, broken saves, caps | `apps/api/test/api.test.ts` |
 | Reader, evidence, hidden orders | `packages/ai/test/*.test.ts`, `evals/` |
 | Screens, keyboard, right to left, offline | `apps/web/e2e/web.e2e.ts` |
@@ -70,7 +71,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 5. A backup is restored, the chain is whole, and a changed entry or another chain is found.
 6. The load check, with its numbers written down.
 
-**Part 8** ([ADR 0028](../adr/0028-notes-wait-in-the-database.md))
+**Part 8** ([ADR 0028](../adr/0028-notes-wait-in-the-database.md)). 1, 2 and 4 are built. 3 comes with web push.
 1. Each event leaves one note for each right person, also when it is tried twice. A save that fails leaves none.
 2. No note holds a code, name, food or place.
 3. A push service that is down holds up nothing.

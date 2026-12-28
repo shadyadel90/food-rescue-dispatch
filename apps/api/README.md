@@ -27,6 +27,8 @@
 | `GET /v1/offers` | Signed in | What this role needs to see, 50 at a time. `state=closed` for the rest |
 | `GET /v1/totals` | Dispatcher, admin | Offers of each day, by how they ended |
 | `GET /v1/operations` | Dispatcher, admin | Who has the food now, who received it today and what is late, in their area |
+| `GET /v1/inbox` | Everyone but an applicant | What waits for this person, 50 at most, and how many notes are new |
+| `POST /v1/inbox/read` | Everyone but an applicant | Marks their own notes as read, by `ids` |
 | `GET /v1/overview` | Accounts with the overview | Counts by country, area, source and destination. `days` from 1 to 92 |
 | `GET /v1/offers.csv` | Dispatcher, admin | One row for each item, for a spreadsheet |
 | `POST /v1/offers` | Donor, for their own place. Dispatcher, where there is one source | Reads a message into a draft. The same key twice is one offer |
