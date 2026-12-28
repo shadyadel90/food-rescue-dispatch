@@ -12,7 +12,7 @@ export interface State {
   lang: Lang; me: Me | null; now: string; load: 'loading' | 'ready' | 'failed'; trace: string | null; offline: boolean; seenAt: string;
   open: Offer[]; closed: Offer[]; next: string | null; totals: { day: string; status: Status; n: number }[] | null;
   id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean; ownPassword: boolean;
-  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; /** The places to choose from, once a dispatcher has asked for them. */ choices: Choice[] | null; /** The destination signs without a code, and says when the food came. */ alone: boolean; /** What the check stopped for the time that was stated. */ late: RuleResult[]; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
+  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; /** The places to choose from, once a dispatcher has asked for them. */ choices: Choice[] | null; /** The destination signs without a code, and says when the food came. */ alone: boolean; /** What the check stopped for the time that was stated. */ late: RuleResult[]; busy: boolean; note: string | null; error: string | null; /** `refused` is the server's word for why it did not take the offer. */ queue: { clientKey: string; message: string; refused?: string }[]; draft: string;
 }
 export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
@@ -71,6 +71,7 @@ export function home(st: State): string {
 function compose(st: State, w: Words): string {
   return `<section class="compose"><label for="message"><strong>${w.ask}</strong><span class="note" id="ask-hint">${w.askHint}</span></label>
     <textarea id="message" rows="3" dir="auto" maxlength="2000" aria-describedby="ask-hint">${esc(st.draft)}</textarea>
+    ${st.error && !st.offer ? `<p class="error">${icon('warn')}${esc(st.error)}</p>` : ''}
     ${st.queue.length > 0 ? `<p class="queued">${icon('clock')}${w.queued(new Intl.NumberFormat(st.lang === 'ar' ? 'ar-EG' : 'en').format(st.queue.length))}</p>` : ''}
     <button type="button" class="main" data-act="submit" ${st.busy ? 'disabled' : ''}>${icon('message')}${st.busy && !st.id ? w.sending : w.send}</button></section>`;
 }
