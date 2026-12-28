@@ -94,12 +94,18 @@ let flushing: Promise<void> | null = null;
 const flush = (): Promise<void> => (flushing ??= sendQueue().finally(() => { flushing = null; }));
 async function sendQueue(): Promise<void> {
   const mine = turn;
-  while (mine === turn && st.queue.length > 0) {
-    const first = st.queue[0]!;
-    try { await api.submit(first.clientKey, first.message); } catch (e) { if (e instanceof ApiError && (e.code === 'offline' || e.status >= 500 || e.status === 401)) throw e; }
+  for (let first; mine === turn && (first = st.queue.find((x) => !x.refused));) {
+    let refused: string | null = null;
+    try { await api.submit(first.clientKey, first.message); } catch (e) { if (!(e instanceof ApiError) || e.code === 'offline' || e.status >= 500 || e.status === 401) throw e; if (e.status === 429) return; refused = e.code; }
     if (mine !== turn) return;
-    st.queue = st.queue.filter((x) => x.clientKey !== first.clientKey); keep(); // the same key twice is one offer, so a lost answer does no harm
+    if (refused) first.refused = refused; else st.queue = st.queue.filter((x) => x !== first); // the same key twice is one offer, so a lost answer does no harm
+    keep();
   }
+}
+/** Puts a refused offer back in the box with the reason, once the box is free. Until then it stays on the device. */
+function giveBack(): boolean {
+  const x = st.queue.find((q) => q.refused); if (!x || st.busy || st.offer || st.draft.trim() || st.me!.noPlace || typing()) return false;
+  st.queue = st.queue.filter((q) => q !== x); st.draft = x.message; keep(); say(new ApiError(x.refused!)); return true;
 }
 const keep = () => localStorage.setItem(queueKey(st.me!), JSON.stringify(st.queue));
 
@@ -114,7 +120,7 @@ async function start(): Promise<void> {
     st.queue = JSON.parse(localStorage.getItem(queueKey(st.me)) ?? '[]') as State['queue']; st.note = st.error = null;
     render(); if (st.me.mustChange) return;
     if (st.me.role === 'volunteer') await loadTraining().catch(() => {}); // only a reminder, so the runs do not wait for it
-    await flush(); await refresh(); if (mine !== turn) return; await route();
+    await flush(); await refresh(); if (mine !== turn) return; await route(); if (mine === turn) giveBack();
   } catch (e) { if (mine !== turn) return; if (e instanceof ApiError && e.status === 401) leave(words().ended); else { st.load = 'failed'; st.trace = e instanceof ApiError ? e.trace : null; st.offline = e instanceof ApiError && e.code === 'offline'; if (!st.me) return failedEarly(); } }
   render();
 }
@@ -141,7 +147,7 @@ const ACTS: Record<string, (arg: string) => unknown> = {
     const mine = st.queue.at(-1)!;
     try {
       await flushing; // whatever is on its way goes first
-      for (const x of st.queue.filter((q) => q !== mine)) { await api.submit(x.clientKey, x.message); st.queue = st.queue.filter((q) => q !== x); keep(); }
+      for (const x of st.queue.filter((q) => q !== mine && !q.refused)) { await api.submit(x.clientKey, x.message); st.queue = st.queue.filter((q) => q !== x); keep(); }
       const { offer } = await api.submit(mine.clientKey, mine.message); st.queue = st.queue.filter((x) => x.clientKey !== mine.clientKey); keep();
       if (offer) { show(offer); st.note = offer.draftLines.length > 0 ? words().sent : null; history.replaceState(null, '', `#${offer.id}`); } else st.error = words().notOffer;
       await refresh();
@@ -213,7 +219,7 @@ addEventListener('hashchange', async () => { if (!st.me || (desk.tab === 'offers
 /** The list keeps itself current. Nothing is drawn unless something changed, so a reader's place and focus stay. */
 async function tick(): Promise<void> {
   if (!st.me || st.me.mustChange || st.busy || document.hidden) return;
-  try { await flush(); if (await refresh() && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
+  try { await flush(); const fresh = await refresh(); if ((giveBack() || fresh) && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
 }
 const typing = () => st.dirty || desk.tab !== 'offers' || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
 setInterval(tick, 10_000); addEventListener('online', () => { st.offline = false; void tick().then(() => render()); }); addEventListener('offline', () => { st.offline = true; render(); });

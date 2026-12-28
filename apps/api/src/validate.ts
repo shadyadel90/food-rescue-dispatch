@@ -95,4 +95,5 @@ const SESSION = obj({ tenantId: text(40), regionId: text(40), countryCode: text(
 export const isUuid = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
 const BRANCH = obj({ branch: text(40), login: text(80), password: text(200) });
 export const parseBranchSession = (b: unknown) => (validate(b, BRANCH).length === 0 ? (b as { branch: string; login: string; password: string }) : null);
-export const parseSession = (b: unknown) => { const s = b as { tenantId: string; regionId: string; countryCode: string; login: string; password: string }; return validate(b, SESSION).length === 0 && isUuid(s.tenantId) && isUuid(s.regionId) && /^[A-Z]{2}$/.test(s.countryCode) ? s : null; };
+/** Postgres reads an id in capitals as the same id, so it becomes one spelling here. Otherwise each spelling would get its own count of sign-in tries. */
+export const parseSession = (b: unknown) => { const s = b as { tenantId: string; regionId: string; countryCode: string; login: string; password: string }; return validate(b, SESSION).length === 0 && isUuid(s.tenantId) && isUuid(s.regionId) && /^[A-Z]{2}$/.test(s.countryCode) ? { ...s, tenantId: s.tenantId.toLowerCase(), regionId: s.regionId.toLowerCase() } : null; };
