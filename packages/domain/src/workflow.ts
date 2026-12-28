@@ -30,6 +30,8 @@ export interface Offer {
   /** Until when the destination may answer. Only set while another one is left to ask. */
   answerBy?: string;
   warnings: Warning[];
+  /** Text in the message or a photo that reads like an order to the system. Shown to the dispatcher, and read by no rule. */
+  orders?: string[];
   questionsAsked: number;
   ruleReport: RuleReport | null;
   approval: { dispatcherId: string; at: string; factsVersion: number } | null;
@@ -49,7 +51,7 @@ export interface Offer {
 }
 
 export type Command =
-  | { type: 'recordExtraction'; lines: LineFacts[]; warnings: { code: WarningCode; lineId: string | null; params: Record<string, string | number> }[]; questions: number; pickupWindowEnd?: string | null }
+  | { type: 'recordExtraction'; lines: LineFacts[]; warnings: { code: WarningCode; lineId: string | null; params: Record<string, string | number> }[]; questions: number; pickupWindowEnd?: string | null; orders?: string[] }
   | { type: 'extractionFailed'; reason: string }
   | { type: 'confirmFacts'; lines: LineFacts[] }
   | { type: 'raiseWarning'; code: WarningCode; lineId: string | null; params: Record<string, string | number> }
@@ -156,6 +158,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       o.draftLines = structuredClone(cmd.lines);
       if (actor.kind === 'model') o.draftedBy = actor;
       for (const w of cmd.warnings) addWarning(o, w.code, w.lineId, w.params, actor.kind);
+      if (cmd.orders?.length) o.orders = [...cmd.orders];
       if (cmd.pickupWindowEnd) o.pickupWindowEnd = cmd.pickupWindowEnd;
       o.questionsAsked += cmd.questions;
       o.status = cmd.questions > 0 || cmd.lines.length === 0 ? 'NEEDS_INFO' : 'READ_BACK';
@@ -401,6 +404,21 @@ function softened(draft: LineFacts | undefined, l: LineFacts | null, country: st
 function laterThanRead(o: Offer, l: LineFacts): string | null {
   const read = o.warnings.find((w) => w.code === 'label_unreadable' && w.lineId === l.lineId)?.params['read'];
   return typeof read === 'string' && (!l.printedDate?.date || l.printedDate.date > read) ? 'printedDate' : null;
+}
+/**
+ * A person stated the facts while the reader was still at work, so its reading came too late to be the draft.
+ * What it saw about safety must reach a dispatcher all the same. Doubts about counts and units are left out: a person has settled those.
+ */
+export function lateWarnings(o: Offer, read: { lines: LineFacts[]; warnings: { code: WarningCode; lineId: string | null; params: Record<string, string | number> }[] }): Extract<Command, { type: 'raiseWarning' }>[] {
+  const here = (id: string | null) => (o.lines.some((l) => l.lineId === id) ? id : null);
+  const out = read.warnings.filter((w) => isSpoilage(w.code)).map((w) => ({ ...w, lineId: here(w.lineId) }));
+  const stated = o.events.findLast((e) => e.type === 'facts_confirmed')?.actor;
+  if (!(stated?.kind === 'human' && stated.role === 'dispatcher')) for (const d of read.lines) {
+    const line = o.lines.find((l) => l.lineId === d.lineId), unread = read.warnings.find((w) => w.code === 'label_unreadable' && w.lineId === d.lineId)?.params['read'];
+    const field = softened(d, line ?? null, o.countryCode) ?? (typeof unread === 'string' && (!line?.printedDate?.date || line.printedDate.date > unread) ? 'printedDate' : null);
+    if (field) out.push({ code: 'safety_fact_changed', lineId: here(d.lineId), params: { field } });
+  }
+  return out.map((w) => ({ type: 'raiseWarning', ...w }));
 }
 function settled(code: WarningCode, l: LineFacts | undefined): boolean {
   if (!l) return false;

@@ -135,7 +135,8 @@ const counts = (prefix: string) => Object.fromEntries([...document.querySelector
 const ACTS: Record<string, (arg: string) => unknown> = {
   own: () => { st.ownPassword = true; st.error = null; }, 'own-stop': () => { st.ownPassword = false; st.error = null; },
   lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); },
-  out: () => leave(null), retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
+  // The page does not wait for the server, so signing out works without a signal.
+  out: () => { api.signOut().catch(() => {}); leave(null); }, retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
   older: async () => { try { const r = await api.list('closed', st.next!); st.closed.push(...r.offers); st.next = r.next; } catch (e) { say(e); } },
   submit: async () => {
     const message = st.draft.trim(); if (!message) { $('message')!.focus(); return; }

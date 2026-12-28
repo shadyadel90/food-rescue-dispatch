@@ -31,6 +31,7 @@ const json = async <T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   signIn: (branch: string, login: string, password: string) => json<{ token: string }>('POST', '/v1/sessions', { branch, login, password }),
+  signOut: () => ask('DELETE', '/v1/sessions'),
   me: () => json<Me>('GET', '/v1/me'),
   list: (state: 'open' | 'closed', before?: string) => json<{ offers: Offer[]; next: string | null; now: string }>('GET', `/v1/offers?state=${state}${before ? `&before=${encodeURIComponent(before)}` : ''}`),
   one: async (id: string) => (await json<{ offer: Offer }>('GET', `/v1/offers/${id}`)).offer,

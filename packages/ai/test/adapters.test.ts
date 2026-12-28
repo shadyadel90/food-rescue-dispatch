@@ -60,3 +60,8 @@ test('a live gateway does not quietly fall back to the mock', async () => {
   const r = await g.extract({ message: '40 plain rolls', photos: [], locale: 'en-GB' }, { tenantId: 't', regionId: 'r', countryCode: 'GB' });
   assert.equal(r.ok, false); assert.doesNotMatch(JSON.stringify(r.trace), new RegExp(KEY));
 });
+test('an answer that was cut off or refused still says what it used', async () => {
+  const used = { inputTokens: 100, outputTokens: 8000 }, says = (body: object) => (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch, price = { inputMicroUsdPerMTok: 1, outputMicroUsdPerMTok: 1 };
+  for (const stop_reason of ['max_tokens', 'refusal']) await assert.rejects(new AnthropicProvider({ apiKey: 'k', model: 'm', price, fetch: says({ ...msg({ stop_reason }), usage: { input_tokens: 90, cache_read_input_tokens: 10, output_tokens: 8000 } }) }).complete(req()), (e) => { assert.deepEqual((e as ProviderError).usage, used); return true; });
+  for (const c of [{ finish_reason: 'length', message: { content: '{' } }, { finish_reason: 'stop', message: { content: null, refusal: 'no' } }]) await assert.rejects(new OpenAICompatibleProvider({ apiKey: 'k', model: 'm', baseUrl: 'https://x.test/v1', price, fetch: says({ choices: [c], usage: { prompt_tokens: 100, completion_tokens: 8000 } }) }).complete(req()), (e) => { assert.deepEqual((e as ProviderError).usage, used); return true; });
+});

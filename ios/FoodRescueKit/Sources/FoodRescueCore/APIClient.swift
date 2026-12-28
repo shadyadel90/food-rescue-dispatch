@@ -54,7 +54,7 @@ public struct APIClient: Sendable {
         let offer: Offer?
     }
 
-    private func call<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: (any Encodable & Sendable)? = nil, as type: T.Type = T.self) async throws -> T {
+    private func call<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: (any Encodable & Sendable)? = nil, token: String? = nil, as type: T.Type = T.self) async throws -> T {
         var parts = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)
         if !query.isEmpty { parts?.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         guard let url = parts?.url else { throw APIError(code: "other") }
@@ -64,7 +64,9 @@ public struct APIClient: Sendable {
             request.httpBody = try JSONEncoder().encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        if let token = await session.token() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        var held = token
+        if held == nil { held = await session.token() }
+        if let held { request.setValue("Bearer \(held)", forHTTPHeaderField: "Authorization") }
         guard let (data, response) = try? await send(request), let http = response as? HTTPURLResponse else { throw APIError(code: "offline") }
         guard (200..<300).contains(http.statusCode) else {
             let refusal = try? JSONDecoder().decode(Refusal.self, from: data)
@@ -77,6 +79,11 @@ public struct APIClient: Sendable {
         struct Answer: Decodable { let token: String }
         let answer: Answer = try await call("POST", "v1/sessions", body: ["branch": branch, "login": login, "password": password])
         await session.save(answer.token)
+    }
+    /// Tells the server that this session is over. Nobody waits for the answer, so signing out works without a signal.
+    public func endSession() async {
+        guard let token = await session.token() else { return }
+        Task { _ = try? await call("DELETE", "v1/sessions", token: token, as: Nothing.self) }
     }
     public func signOut() async { await session.save(nil) }
 

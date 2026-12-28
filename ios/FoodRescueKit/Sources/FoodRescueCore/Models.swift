@@ -158,6 +158,8 @@ public struct Offer: Codable, Sendable, Equatable, Identifiable {
     public let confirmedBy: Signed?
     public let factsVersion: Int
     public let warnings: [Warning]
+    /// Text that reads like an order to the system. The server sends it to a dispatcher only.
+    public let orders: [String]?
     public let ruleReport: Report?
     public let approval: Approval?
     public let charity: Charity?

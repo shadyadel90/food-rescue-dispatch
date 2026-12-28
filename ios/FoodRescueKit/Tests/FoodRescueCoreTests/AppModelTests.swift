@@ -153,6 +153,18 @@ private final class Clock: @unchecked Sendable { // only the test moves it, betw
         #expect(await session.token() == "next")
     }
 
+    @Test func signingOutEndsTheSessionOnTheServerAndDoesNotWaitForIt() async throws {
+        let (web, _) = try await ready(.donor), session = MemorySessionStore("t"), app = model(web, session)
+        await app.start()
+        await web.hold("DELETE /v1/sessions")
+        await app.signOut()
+        #expect(app.phase == .signedOut)
+        #expect(await session.token() == nil)
+        while await !web.asked.contains(where: { $0.line == "DELETE /v1/sessions" }) { await Task.yield() }
+        #expect(await web.asked.last?.token == "Bearer t")
+        await web.letGo()
+    }
+
     @Test func signingOutForgetsWhatAnAdminSaw() async throws {
         let (web, _) = try await ready(.admin), app = model(web)
         await web.answer("GET /v1/admin/people", 200, json: #"{"people":[{"id":"p1","name":"x","login":"x","role":"donor","branch":"gb.london","closed":false,"mustChange":false,"you":false}]}"#)
