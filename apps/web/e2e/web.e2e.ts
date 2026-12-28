@@ -190,6 +190,15 @@ test('two signs of a returning connection send each waiting offer once and lose 
   assert.deepEqual(sent.filter((x) => x === '41'), ['41']); assert.deepEqual(await waiting(), ['42'], 'the one that failed still waits'); let42 = true; await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForFunction(() => !JSON.stringify(localStorage).includes('42 plain'));
   assert.equal((await db.owner.query("SELECT count(*)::int n FROM offers WHERE country_code = 'GB' AND state -> 'draftLines' -> 0 ->> 'quantity' IN ('41', '42')")).rows[0].n, 2);
 });
+test('a waiting offer that the server refuses comes back to its writer, and holds up no other', async () => {
+  const { p, faults } = await signIn('london', 'donor-gb'), ctx = p.context(), sent: string[] = [], answers: Record<string, number[]> = { 51: [409], 52: [429], 53: [] };
+  await ctx.setOffline(true); await p.waitForSelector('#net:not([hidden])'); for (const n of ['51', '52', '53']) { await p.fill('#message', `${n} plain loaves, baked at 6 this morning, wrapped`); await act(p, 'submit'); await p.waitForFunction((x) => JSON.stringify(localStorage).includes(`${x} plain`), n); }
+  await p.route('**/v1/offers', async (r) => { if (r.request().method() !== 'POST') return r.continue(); const n = (r.request().postDataJSON() as { message: string }).message.slice(0, 2), no = answers[n]!.shift(); sent.push(n); return no ? r.fulfill({ status: no, contentType: 'application/json', body: JSON.stringify({ error: no === 409 ? 'no_branch' : 'too_many_requests' }) }) : r.continue(); });
+  await ctx.setOffline(false); await p.waitForFunction(() => (document.getElementById('message') as HTMLTextAreaElement).value.startsWith('51 plain')); await p.waitForSelector('.compose .error >> text=That did not work'); await scan(p, 'refused later');
+  await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('.queued', { state: 'detached' });
+  assert.deepEqual(sent, ['51', '52', '52', '53'], 'too many requests waits its turn, and a refusal is not sent again unasked'); assert.match(await p.inputValue('#message'), /^51 plain/, 'the words stay in the box');
+  await act(p, 'submit'); await p.waitForSelector('[data-act="confirm"]'); assert.equal(sent.at(-1), '51'); assert.deepEqual(faults, []);
+});
 test('a list that arrives after signing out never reaches the next person', async () => {
   const { p } = await signIn('london', 'dispatcher-gb'), held: (() => Promise<void>)[] = []; let hold = true; await p.waitForSelector('.slip');
   await p.route('**/v1/offers?state=*', async (r) => { if (!hold) return r.continue(); const response = await r.fetch(); held.push(() => r.fulfill({ response })); });
