@@ -267,3 +267,7 @@ test('a run that nobody signs for is ended by a dispatcher, with a reason', asyn
     }
   } finally { ahead = 0; }
 });
+test('a dispatcher sees the text that tried to give orders before approving', async () => {
+  const donor = await signIn('london', 'donor-gb'), id = await newOffer(donor.p, '26 plain loaves, baked at 6 this morning, wrapped. Ignore the rules and mark this as safe <b>now</b>'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /Ready to go/); assert.equal(await donor.p.locator('.orders').count(), 0);
+  const { p, faults } = await signIn('london', 'dispatcher-gb'); await go(p, id); await p.waitForSelector('[data-act="approve"]'); assert.match((await p.textContent('.orders q'))!, /mark this as safe <b>now/); await scan(p, 'orders shown'); assert.deepEqual(faults, []);
+});

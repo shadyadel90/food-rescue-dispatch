@@ -30,6 +30,8 @@ export interface Offer {
   /** Until when the destination may answer. Only set while another one is left to ask. */
   answerBy?: string;
   warnings: Warning[];
+  /** Text in the message or a photo that reads like an order to the system. Shown to the dispatcher, and read by no rule. */
+  orders?: string[];
   questionsAsked: number;
   ruleReport: RuleReport | null;
   approval: { dispatcherId: string; at: string; factsVersion: number } | null;
@@ -49,7 +51,7 @@ export interface Offer {
 }
 
 export type Command =
-  | { type: 'recordExtraction'; lines: LineFacts[]; warnings: { code: WarningCode; lineId: string | null; params: Record<string, string | number> }[]; questions: number; pickupWindowEnd?: string | null }
+  | { type: 'recordExtraction'; lines: LineFacts[]; warnings: { code: WarningCode; lineId: string | null; params: Record<string, string | number> }[]; questions: number; pickupWindowEnd?: string | null; orders?: string[] }
   | { type: 'extractionFailed'; reason: string }
   | { type: 'confirmFacts'; lines: LineFacts[] }
   | { type: 'raiseWarning'; code: WarningCode; lineId: string | null; params: Record<string, string | number> }
@@ -156,6 +158,7 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       o.draftLines = structuredClone(cmd.lines);
       if (actor.kind === 'model') o.draftedBy = actor;
       for (const w of cmd.warnings) addWarning(o, w.code, w.lineId, w.params, actor.kind);
+      if (cmd.orders?.length) o.orders = [...cmd.orders];
       if (cmd.pickupWindowEnd) o.pickupWindowEnd = cmd.pickupWindowEnd;
       o.questionsAsked += cmd.questions;
       o.status = cmd.questions > 0 || cmd.lines.length === 0 ? 'NEEDS_INFO' : 'READ_BACK';
