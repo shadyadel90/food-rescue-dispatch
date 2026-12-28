@@ -11,7 +11,7 @@ import { api, ApiError, type Account, type AdminApplication, type AdminEntry, ty
 export const TABS: readonly Tab[] = ['offers', 'joining', 'people', 'places', 'branches', 'changes'];
 const ROLES: readonly Role[] = ['donor', 'dispatcher', 'charity', 'volunteer', 'admin'];
 /** `secret` is a password that was just made. It is shown until the admin moves on, and is kept nowhere. */
-export interface Desk { tab: Tab | ViewTab; people: Account[]; places: AdminPlace[]; branches: Branch[]; applications: AdminApplication[]; log: AdminEntry[]; at: string | null; secret: { login: string; password: string } | null; error: string | null; note: string | null; sure: boolean; typed: Record<string, string> }
+export interface Desk { tab: Tab | ViewTab | 'inbox'; people: Account[]; places: AdminPlace[]; branches: Branch[]; applications: AdminApplication[]; log: AdminEntry[]; at: string | null; secret: { login: string; password: string } | null; error: string | null; note: string | null; sure: boolean; typed: Record<string, string> }
 export const desk: Desk = { tab: 'offers', people: [], places: [], branches: [], applications: [], log: [], at: null, secret: null, error: null, note: null, sure: false, typed: {} };
 
 

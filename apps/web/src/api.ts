@@ -12,6 +12,8 @@ export interface Count { country: string; area: string; source: string | null; d
 export interface Operations { now: string; more: boolean;
   open: { id: string; status: Status; area: string | null; source: string; destination: string | null; holder: 'source' | 'volunteer' | 'destination'; person: string | null; since: string; late: 'receipt' | 'due' | null }[];
   received: { id: string; area: string | null; source: string; destination: string; person: string | null; at: string; served: number | null }[] }
+export type NoteKind = 'look' | 'approve' | 'receipt' | 'answer' | 'receive' | 'run' | 'handover' | 'joining';
+export interface Inbox { unread: number; notes: { id: string; kind: NoteKind; offer: string | null; request: string | null; at: string; read: boolean }[] }
 export interface Area { code: string; country: string }
 export type Wants = 'volunteer' | 'source' | 'destination';
 export type Refusal = 'not_needed' | 'not_known' | 'twice' | 'other';
@@ -60,6 +62,8 @@ export const api = {
   code: async (id: string) => (await json<{ code: string }>('GET', `/v1/offers/${id}/handover-code`)).code,
   arrivalCode: async (id: string) => (await json<{ code: string }>('GET', `/v1/offers/${id}/arrival-code`)).code,
   totals: async () => (await json<{ totals: { day: string; status: Status; n: number }[] }>('GET', '/v1/totals?days=14')).totals,
+  inbox: () => json<Inbox>('GET', '/v1/inbox'),
+  readNotes: (ids: string[]) => json<Inbox>('POST', '/v1/inbox/read', { ids }),
   operations: () => json<Operations>('GET', '/v1/operations'),
   overview: async (days: number) => (await json<{ counts: Count[] }>('GET', `/v1/overview?days=${days}`)).counts,
   ownPassword: (old: string, fresh: string) => json('POST', '/v1/me/password', { old, fresh }),

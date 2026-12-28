@@ -3,6 +3,7 @@ import { ARRIVAL, arrivalNote, arriveForm, button, cap, DECISION_ICON, docket, e
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Choice, Me } from './api.ts';
 import { CLOSING } from './closing-words.ts';
+import { inboxLink, inboxPage } from './inbox.ts';
 import { join, trainingNote } from './join.ts';
 import { JOIN } from './join-words.ts';
 import { isView, viewPage } from './overview.ts';
@@ -56,7 +57,7 @@ export function passwordForm(st: State): string {
 export function top(st: State): string {
   const w = WORDS[st.lang], f = STR(st);
   return `<a class="skip" href="#main" data-skip>${f.skip}</a><span class="name">${f.name}</span>
-    ${st.me ? `<p class="me">${esc(st.me.noPlace ? f.who[st.me.role] : st.me.role === 'donor' ? st.me.place.donor : st.me.role === 'charity' ? st.me.place.receiver : f.who[st.me.role])}</p>` : ''}
+    ${st.me ? `<p class="me">${esc(st.me.noPlace ? f.who[st.me.role] : st.me.role === 'donor' ? st.me.place.donor : st.me.role === 'charity' ? st.me.place.receiver : f.who[st.me.role])}</p>${st.me.mustChange ? '' : inboxLink(st.lang, st.me, desk.tab === 'inbox')}` : ''}
     <div class="lang" role="group" aria-label="${f.language}"><button type="button" data-act="lang" data-arg="ar" lang="ar" aria-pressed="${st.lang === 'ar'}">العربية</button><button type="button" data-act="lang" data-arg="en" lang="en" aria-pressed="${st.lang === 'en'}">English</button></div>
     ${st.me || join.mine ? button('out', w.signOut) : ''}`;
 }
@@ -66,6 +67,7 @@ export function home(st: State): string {
   const w = WORDS[st.lang], role = st.me!.role;
   if (st.load === 'loading') return `<section class="wait" aria-busy="true"><h1>${w.title[role]}</h1><p>${w.loading}</p><div class="ghosts" aria-hidden="true">${'<i></i>'.repeat(4)}</div></section>`;
   if (st.load === 'failed') return `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p>${actions(button('retry', w.retry, 'main', 'restart'))}${st.trace ? `<p class="note">${w.trace} <bdi>${esc(st.trace.slice(0, 12))}</bdi></p>` : ''}</section>`;
+  if (desk.tab === 'inbox') return inboxPage(tabs(st.lang, st.me!), st.lang, st.me!, st.now);
   if (isView(desk.tab)) return viewPage(desk.tab, tabs(st.lang, st.me!), st.lang, st.me!);
   if (role === 'admin' && desk.tab !== 'offers') return adminPage(st.lang, st.me!);
   return `<section class="app">${tabs(st.lang, st.me!)}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : role === 'volunteer' ? trainingNote(st.lang) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;

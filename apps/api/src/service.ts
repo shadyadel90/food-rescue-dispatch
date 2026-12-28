@@ -133,7 +133,7 @@ export class OfferService {
     const c = cmd.type === 'claim' || cmd.type === 'reissueCode' ? { ...cmd, codeHash: this.#codes.issue(id).hash } : cmd.type === 'handover' ? { ...cmd, arrivalHash: this.#secondCode(id, cmd.code) } : cmd.type === 'reissueArrivalCode' ? { ...cmd, codeHash: this.#secondCode(id) } : cmd;
     return this.#run(who.scope, id, c, { kind: 'human', userId: who.scope.userId, role: who.role }, who, seen);
   }
-  /** Expires offers that are over, frees runs that nobody picked up, and deletes readings after 30 days. Safe to run in several processes: the row lock and the workflow decide again. */
+  /** Expires offers that are over, frees runs that nobody picked up, and deletes readings and notes after 30 days. Safe to run in several processes: the row lock and the workflow decide again. */
   async sweep(onError: (offerId: string, error: unknown) => void = () => {}, limit = 100): Promise<number> {
     const due = (await this.#p.timer.query<{ id: string; tenant_id: string; region_id: string; country_code: string; org_path: string }>('SELECT id, tenant_id, region_id, country_code, org_path::text FROM offers WHERE due_at <= $1 AND id <> ALL($3::uuid[]) ORDER BY due_at LIMIT $2', [this.#iso(), limit, [...this.#stuck].filter(([, until]) => until > this.#now()).map(([id]) => id)])).rows;
     let moved = 0;
@@ -146,7 +146,7 @@ export class OfferService {
         else await withScope(this.#p.app, s, (c) => c.query('UPDATE offers SET due_at = $2 WHERE id = $1 AND due_at <= $3', [d.id, next?.at ?? null, this.#iso()]));
       } catch (e) { this.#stuck.set(d.id, this.#now() + 3_600_000); onError(d.id, e); }
     }
-    await this.#p.timer.query('SELECT delete_old_readings()'); // last, so that the food never waits for it
+    await this.#p.timer.query('SELECT delete_old_readings(), delete_old_notes()'); // last, so that the food never waits for it
     return moved;
   }
 

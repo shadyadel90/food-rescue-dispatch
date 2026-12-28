@@ -354,3 +354,12 @@ test('the overview adds up over two countries in Arabic on a phone, asks for oth
   await db.owner.query("INSERT INTO overseers (person_id) SELECT id FROM people WHERE login = 'admin-eg'");
   for (const [branch, login] of [['alexandria', 'dispatcher-eg'], ['alexandria', 'volunteer-eg'], ['leeds', 'admin-gb2']] as const) { const o = (await signIn(branch, login)).p; await o.goto(`${base}/#overview`); await o.reload(); await o.waitForSelector('.app'); assert.equal(await o.locator('.board, a[href="#overview"]').count(), 0, login); }
 });
+for (const [lang, phone] of [['en', false], ['ar', true]] as const)
+  test(`a dispatcher sees that it is their turn, opens the offer from the note, and the count goes down, in ${lang}`, async () => {
+    const donor = await signIn('london', 'donor-gb', { lang }), id = await newOffer(donor.p, '30 plain loaves, baked at 6 this morning, wrapped'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /Ready to go|العرض جاهز/);
+    const s = await signIn('london', 'dispatcher2-gb', { lang, phone }), { p } = s, count = async () => Number(western((await p.locator('#top .turn .late').textContent({ timeout: 500 }).catch(() => '0'))!).replace(/\D/g, '')); await p.waitForSelector('#top .turn .late'); const before = await count(); assert.ok(before > 0);
+    await fits(p, 'the count'); await p.click('#top .turn'); await p.waitForSelector('.inbox .slip'); await fits(p, 'the notes'); await scan(p, 'the notes'); assert.doesNotMatch((await p.textContent('.inbox'))!, /Demo|loaves|رغيف/);
+    await p.click(`.inbox .slip[href="#${id}"]`); await p.waitForSelector('#picked [data-act="approve"]'); await p.waitForFunction((n) => { const x = document.querySelector('#top .turn .late')?.textContent ?? '0'; return Number(x.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '')) === n - 1; }, before);
+    await p.evaluate(() => { location.hash = '#inbox'; }); await p.waitForSelector('.inbox'); if (before > 1) { await act(p, 'notes-read'); await p.waitForSelector('#top .turn .late', { state: 'detached' }); } assert.equal(await p.locator('.inbox .state').count(), 0);
+    await act(donor.p, 'ask'); await act(donor.p, 'withdraw'); await p.waitForSelector(`.inbox .slip[href="#${id}"]`, { state: 'detached', timeout: 15_000 }); assert.deepEqual(s.faults, []);
+  });
