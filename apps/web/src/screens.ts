@@ -5,6 +5,7 @@ import type { Choice, Me } from './api.ts';
 import { CLOSING } from './closing-words.ts';
 import { join, trainingNote } from './join.ts';
 import { JOIN } from './join-words.ts';
+import { isView, viewPage } from './overview.ts';
 import { PLACES } from './place-words.ts';
 import { WORDS, type Words } from './words.ts';
 
@@ -65,8 +66,9 @@ export function home(st: State): string {
   const w = WORDS[st.lang], role = st.me!.role;
   if (st.load === 'loading') return `<section class="wait" aria-busy="true"><h1>${w.title[role]}</h1><p>${w.loading}</p><div class="ghosts" aria-hidden="true">${'<i></i>'.repeat(4)}</div></section>`;
   if (st.load === 'failed') return `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p>${actions(button('retry', w.retry, 'main', 'restart'))}${st.trace ? `<p class="note">${w.trace} <bdi>${esc(st.trace.slice(0, 12))}</bdi></p>` : ''}</section>`;
+  if (isView(desk.tab)) return viewPage(desk.tab, tabs(st.lang, st.me!), st.lang, st.me!);
   if (role === 'admin' && desk.tab !== 'offers') return adminPage(st.lang, st.me!);
-  return `<section class="app">${role === 'admin' ? tabs(st.lang) : ''}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : role === 'volunteer' ? trainingNote(st.lang) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
+  return `<section class="app">${tabs(st.lang, st.me!)}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : role === 'volunteer' ? trainingNote(st.lang) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
 }
 function compose(st: State, w: Words): string {
   return `<section class="compose"><label for="message"><strong>${w.ask}</strong><span class="note" id="ask-hint">${w.askHint}</span></label>

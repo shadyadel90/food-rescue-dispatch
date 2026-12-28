@@ -337,3 +337,20 @@ test('a volunteer from before is shown the training and is not held up', async (
   const { p, faults } = await signIn('berlin', 'volunteer2-de', { lang: 'en' }); await p.waitForSelector('.lists .slip'); await act(p, 'join-cards'); await p.waitForSelector('.cards'); await act(p, 'join-quiz'); for (const [k, v] of Object.entries(RIGHT)) await p.check(`#q-${k}-${v}`); await p.click('#quiz [type="submit"]'); await p.waitForSelector('text=All five are right.');
   await act(p, 'join-close'); await p.waitForSelector('.lists .slip'); assert.equal(await p.locator('[data-act="join-cards"]').count(), 0); assert.deepEqual(faults, []);
 });
+test('a dispatcher sees who has the food now, opens an offer from there, and the page keeps itself current', async () => {
+  const s = await signIn('london', 'dispatcher-gb'), { p } = s; await p.click('.pages a[href="#operations"]'); await p.waitForSelector('.board tbody tr'); await fits(p, 'right now'); await scan(p, 'right now');
+  const row = p.locator('.board tbody tr', { hasText: 'Demo volunteer' }).first(); assert.match((await row.textContent())!, /Mare Lane Bakehouse.*Volunteer.*Canalside Pantry/s); assert.doesNotMatch((await p.textContent('main'))!, /فرن|Lindenkrume|Copper Kettle/);
+  await p.setViewportSize(PHONE); await fits(p, 'right now on a phone'); await p.setViewportSize(DESK);
+  const id = (await row.locator('a').getAttribute('href'))!.slice(1); await row.locator('a').click(); await p.waitForSelector('#picked #work-h'); assert.equal(await p.evaluate(() => location.hash.slice(1)), id); await p.goBack(); await p.waitForSelector('.board tbody tr');
+  await p.evaluate(() => { document.querySelector('.board')!.setAttribute('data-old', ''); }); await db.owner.query("UPDATE people SET display_name = 'Another name' WHERE login LIKE 'volunteer%-gb'");
+  await p.waitForSelector('.board tbody tr:has-text("Another name")', { timeout: 15_000 }); assert.equal(await p.locator('[data-old]').count(), 0); assert.deepEqual(s.faults, []);
+  await db.owner.query("UPDATE people SET display_name = CASE login WHEN 'volunteer-gb' THEN 'Demo volunteer' ELSE 'Demo volunteer 2' END WHERE login LIKE 'volunteer%-gb'");
+});
+test('the overview adds up over two countries in Arabic on a phone, asks for other days, and is there only for who may see it', async () => {
+  const s = await signIn('alexandria', 'admin-eg', { lang: 'ar', phone: true }), { p } = s; await p.click('.tabs a[href="#overview"]'); await p.waitForSelector('.board .sum'); await fits(p, 'the overview'); await scan(p, 'the overview');
+  const first = p.locator('.board .log-table').first().locator('tbody tr'), offers = async () => (await first.locator('td:nth-of-type(1)').allTextContents()).map((x) => Number(western(x))); assert.equal(await first.count(), 3); const [a, b, all] = await offers(); assert.equal(a! + b!, all); assert.match((await first.nth(1).textContent())!, /المملكة المتحدة/);
+  assert.doesNotMatch((await p.textContent('main'))!, /Demo /); await p.selectOption('#ov-days', '7'); await p.waitForFunction(() => document.activeElement?.id === 'ov-days' && !!document.querySelector('.board .sum')); assert.equal(await p.inputValue('#ov-days'), '7');
+  await db.owner.query('DELETE FROM overseers'); await p.selectOption('#ov-days', '30'); await p.waitForSelector('.board .error'); assert.equal(await p.locator('.board table').count(), 0, 'the right was taken while the page was open'); assert.deepEqual(s.faults, []);
+  await db.owner.query("INSERT INTO overseers (person_id) SELECT id FROM people WHERE login = 'admin-eg'");
+  for (const [branch, login] of [['alexandria', 'dispatcher-eg'], ['alexandria', 'volunteer-eg'], ['leeds', 'admin-gb2']] as const) { const o = (await signIn(branch, login)).p; await o.goto(`${base}/#overview`); await o.reload(); await o.waitForSelector('.app'); assert.equal(await o.locator('.board, a[href="#overview"]').count(), 0, login); }
+});

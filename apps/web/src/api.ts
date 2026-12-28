@@ -7,6 +7,11 @@ export interface AdminPlace { id: string; kind: 'donor' | 'receiver'; type: Plac
 export type PlaceBody = Omit<AdminPlace, 'id' | 'people' | 'closed' | 'kind' | 'branch'>;
 /** A place that a dispatcher can pick, and what speaks against it. */
 export interface Choice { id: string; name: string; type: PlaceType; meters: number; dropoffAt: string; closes: string | null; misfits: Misfit[]; current: boolean }
+/** Offers of some days between one source and one destination. Counts only. */
+export interface Count { country: string; area: string; source: string | null; destination: string | null; offers: number; delivered: number; refused: number; served: number | null; waiting: number }
+export interface Operations { now: string; more: boolean;
+  open: { id: string; status: Status; area: string | null; source: string; destination: string | null; holder: 'source' | 'volunteer' | 'destination'; person: string | null; since: string; late: 'receipt' | 'due' | null }[];
+  received: { id: string; area: string | null; source: string; destination: string; person: string | null; at: string; served: number | null }[] }
 export interface Area { code: string; country: string }
 export type Wants = 'volunteer' | 'source' | 'destination';
 export type Refusal = 'not_needed' | 'not_known' | 'twice' | 'other';
@@ -17,7 +22,7 @@ export interface AdminApplication extends Application { id: string; name: string
 export type Decision = { decision: 'refuse'; reason: Refusal } | { decision: 'approve'; placeId?: string; place?: PlaceBody };
 export interface AdminEntry { at: string; action: string; actorId: string | null; delta: Record<string, unknown> }
 type BranchBody = { donor: Omit<Party, 'id'>; receiver: Omit<Party, 'id'> & { closes: string; nonprofit: boolean | null } };
-export interface Me { id: string; name: string; role: Role; country: string; branch: string; mustChange: boolean; parties: Record<string, string>; /** An admin has not said yet where this person belongs. */ noPlace?: true; now: string; place: { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number; /** Only where there are several destinations. */ several?: { type: PlaceType } }; reader: 'offline' | 'live' }
+export interface Me { id: string; name: string; role: Role; country: string; branch: string; mustChange: boolean; parties: Record<string, string>; /** An admin has not said yet where this person belongs. */ noPlace?: true; /** May see the counts of the whole organisation. */ overview?: true; now: string; place: { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number; /** Only where there are several destinations. */ several?: { type: PlaceType } }; reader: 'offline' | 'live' }
 /** `code` is the server's word for what went wrong. "offline" means that no answer came at all. */
 export class ApiError extends Error { readonly code: string; readonly status: number; readonly trace: string | null; readonly detail: Record<string, unknown>; readonly offer: Offer | null;
   constructor(code: string, status = 0, trace: string | null = null, detail: Record<string, unknown> = {}, offer: Offer | null = null) { super(code); this.code = code; this.status = status; this.trace = trace; this.detail = detail; this.offer = offer; } }
@@ -55,6 +60,8 @@ export const api = {
   code: async (id: string) => (await json<{ code: string }>('GET', `/v1/offers/${id}/handover-code`)).code,
   arrivalCode: async (id: string) => (await json<{ code: string }>('GET', `/v1/offers/${id}/arrival-code`)).code,
   totals: async () => (await json<{ totals: { day: string; status: Status; n: number }[] }>('GET', '/v1/totals?days=14')).totals,
+  operations: () => json<Operations>('GET', '/v1/operations'),
+  overview: async (days: number) => (await json<{ counts: Count[] }>('GET', `/v1/overview?days=${days}`)).counts,
   ownPassword: (old: string, fresh: string) => json('POST', '/v1/me/password', { old, fresh }),
   people: async () => (await json<{ people: Account[] }>('GET', '/v1/admin/people')).people,
   addPerson: (p: { name: string; login: string; role: Role; branch: string; place?: string }) => json<{ id: string; password: string }>('POST', '/v1/admin/people', p),

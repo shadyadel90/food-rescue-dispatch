@@ -1,7 +1,8 @@
 import { COUNTRY_PROFILES, type CloseReason, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
 import { ARRIVAL, docket, edit, Fmt, listenToReceipt, listenToSteps, readBackText, readReceipt, readWhen, reshapes, reviewed, STRINGS, western } from '@frd/ui';
 import { ADMIN, type Tab } from './admin-words.ts';
-import { ADMIN_ACTS, desk, load, reshapesAdmin, submitted, TABS } from './admin.ts';
+import { ADMIN_ACTS, desk, load, pagesOf, reshapesAdmin, submitted } from './admin.ts';
+import { choseDays, isView, loadView, resetViews, type ViewTab } from './overview.ts';
 import { api, ApiError, session, type Me } from './api.ts';
 import { join, JOIN_ACTS, joinForm, loadTraining, minePage, openMine, resetJoin, sendJoin, sendQuiz, trainingPage, typedInJoin } from './join.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
@@ -50,7 +51,7 @@ function say(e: unknown): void {
   st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${s.errors['other']}.${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
 }
 function leave(note: string | null): void {
-  turn++; session.set(null); resetJoin(); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], places: [], branches: [], applications: [], log: [], at: null, secret: null, error: null, note: null });
+  turn++; session.set(null); resetJoin(); resetViews(); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], places: [], branches: [], applications: [], log: [], at: null, secret: null, error: null, note: null });
   history.replaceState(null, '', location.pathname + location.search);
 }
 /** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
@@ -62,8 +63,9 @@ function show(o: Offer | null): void {
 }
 /** The address says what is open: an offer by its id, or a page of the admin and what is chosen on it. */
 async function route(): Promise<void> {
-  const [first = '', at = null] = location.hash.slice(1).split('/'), tab = st.me!.role === 'admin' && TABS.includes(first as Tab) ? (first as Tab) : 'offers';
+  const [first = '', at = null] = location.hash.slice(1).split('/'), tab = pagesOf(st.me!).includes(first as Tab) ? (first as Tab | ViewTab) : 'offers';
   if (tab === 'offers') { if (desk.tab !== tab) await load(tab); return pick(first || null); }
+  if (isView(tab)) { show(null); await load('offers'); desk.tab = tab; render(); await loadView(tab); return; }
   if (tab !== desk.tab) { show(null); await load(tab); }
   Object.assign(desk, { at, secret: null, error: null, note: null, sure: false, typed: {} });
 }
@@ -142,6 +144,7 @@ const send = async (c: Command | { type: 'claim' | 'reissueCode' | 'reissueArriv
 const counts = (prefix: string) => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>(`[id^="${prefix}-"]`)].map((e) => [e.id.slice(prefix.length + 1), /^\d+$/.test(western(e.value)) ? Number(western(e.value)) : -1]));
 
 const ACTS: Record<string, (arg: string) => unknown> = {
+  'view-again': async () => { try { if (isView(desk.tab)) await loadView(desk.tab); } catch (e) { say(e); } },
   own: () => { st.ownPassword = true; st.error = null; }, 'own-stop': () => { st.ownPassword = false; st.error = null; },
   lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); },
   out: () => leave(null), retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
@@ -196,6 +199,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('input', (e) => {
   if ((e.target as Element).closest('#join, #quiz')) { const x = e.target as HTMLInputElement; if (typedInJoin(x)) render(x.id); return; }
+  if ((e.target as Element).id === 'ov-days') { if (choseDays((e.target as HTMLSelectElement).value)) void loadView('overview').then(() => render('ov-days'), (x: unknown) => { say(x); render(); }); return; }
   if (reshapesAdmin((e.target as Element).id)) { render((e.target as Element).id); return; }
   const el = e.target as HTMLInputElement | HTMLSelectElement, key = el.dataset['f'] ?? (/^l\d+\./.test(el.name) ? el.name : null);
   if (el.id === 'branch') asked.branch = el.value; else if (el.id === 'login') asked.login = el.value; else if (el.id === 'message') st.draft = el.value;
@@ -232,9 +236,9 @@ addEventListener('hashchange', async () => { if (!st.me || (desk.tab === 'offers
 /** The list keeps itself current. Nothing is drawn unless something changed, so a reader's place and focus stay. */
 async function tick(): Promise<void> {
   if (!st.me || st.me.mustChange || st.busy || document.hidden) return;
-  try { await flush(); const fresh = await refresh(); if ((giveBack() || fresh) && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
+  try { await flush(); const changed = desk.tab === 'operations' && (await loadView('operations')), fresh = (await refresh()) || changed; if ((giveBack() || fresh) && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
 }
-const typing = () => st.dirty || desk.tab !== 'offers' || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
+const typing = () => st.dirty || (desk.tab !== 'offers' && desk.tab !== 'operations') || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
 setInterval(tick, 10_000); addEventListener('online', () => { st.offline = false; void tick().then(() => render()); }); addEventListener('offline', () => { st.offline = true; render(); });
 document.addEventListener('visibilitychange', () => { void tick(); });
 render(); void start();
