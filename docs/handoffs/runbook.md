@@ -24,6 +24,32 @@ Local use only. Nothing is deployed.
 3. Run the evals first. **This costs money.** They stop with no report at `FRD_EVAL_MAX_MICRO_USD`, 2 US dollars unless you change it.
 4. The report says `live`. If it says `mock`, the key was not seen.
 
+Contact details are hidden before any reader sees a message ([ADR 0026](../adr/0026-hide-contact-details.md)). Names and addresses in words are not, so try a model with made-up messages.
+
+**In containers,** put the same settings in `.env` and run `npm run up`. Compose reads that file. `docker compose logs api` names the reader in the line `listening`.
+
+**A free service.** Groq was the suggestion on 27 December 2026. Check its terms, the model's name and its limits on the day. The free limit was 100 calls a day, so stay below it:
+
+```sh
+FRD_OPENAI_COMPAT_API_KEY=<your key>
+FRD_OPENAI_COMPAT_BASE_URL=https://api.groq.com/openai/v1
+FRD_OPENAI_COMPAT_MODEL=openai/gpt-oss-120b
+FRD_OPENAI_COMPAT_INPUT_MICRO_USD_PER_MTOK=0
+FRD_OPENAI_COMPAT_OUTPUT_MICRO_USD_PER_MTOK=0
+FRD_MAX_CALLS_PER_DAY=90
+```
+
+The limit is for each tenant in one region, and the evals set their own, so one run of the evals can use up the day.
+
+**A model on your own computer.** Nothing leaves it, and it needs several GB of disk and memory. Ollama is in `compose.yml` and starts only when you ask:
+
+```sh
+docker compose --profile local-model up -d ollama
+docker compose exec ollama ollama pull <model>
+```
+
+Use the lines above with any word as the key, `http://ollama:11434/v1` as the address, the name of that model, and `FRD_READER_TIMEOUT_SECONDS=120`. Then `npm run up`. **Nobody has tried this yet.**
+
 `FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY` limit the API for each tenant in one region. Without them the limits are 200 calls and 1 US dollar a day. Each call is booked at its worst-case cost and corrected afterwards, so a burst can be refused a little early.
 
 ## Give somebody the overview
