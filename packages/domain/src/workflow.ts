@@ -405,6 +405,21 @@ function laterThanRead(o: Offer, l: LineFacts): string | null {
   const read = o.warnings.find((w) => w.code === 'label_unreadable' && w.lineId === l.lineId)?.params['read'];
   return typeof read === 'string' && (!l.printedDate?.date || l.printedDate.date > read) ? 'printedDate' : null;
 }
+/**
+ * A person stated the facts while the reader was still at work, so its reading came too late to be the draft.
+ * What it saw about safety must reach a dispatcher all the same. Doubts about counts and units are left out: a person has settled those.
+ */
+export function lateWarnings(o: Offer, read: { lines: LineFacts[]; warnings: { code: WarningCode; lineId: string | null; params: Record<string, string | number> }[] }): Extract<Command, { type: 'raiseWarning' }>[] {
+  const here = (id: string | null) => (o.lines.some((l) => l.lineId === id) ? id : null);
+  const out = read.warnings.filter((w) => isSpoilage(w.code)).map((w) => ({ ...w, lineId: here(w.lineId) }));
+  const stated = o.events.findLast((e) => e.type === 'facts_confirmed')?.actor;
+  if (!(stated?.kind === 'human' && stated.role === 'dispatcher')) for (const d of read.lines) {
+    const line = o.lines.find((l) => l.lineId === d.lineId), unread = read.warnings.find((w) => w.code === 'label_unreadable' && w.lineId === d.lineId)?.params['read'];
+    const field = softened(d, line ?? null, o.countryCode) ?? (typeof unread === 'string' && (!line?.printedDate?.date || line.printedDate.date > unread) ? 'printedDate' : null);
+    if (field) out.push({ code: 'safety_fact_changed', lineId: here(d.lineId), params: { field } });
+  }
+  return out.map((w) => ({ type: 'raiseWarning', ...w }));
+}
 function settled(code: WarningCode, l: LineFacts | undefined): boolean {
   if (!l) return false;
   switch (code) {

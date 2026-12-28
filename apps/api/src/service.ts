@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { fits, type Booking, type ExtractResult, type ExtractionInput, type QuotaStore, type QuotaUsage, type Scope } from '@frd/ai';
-import { addDays, applyCommand, canSee, CLOSED, COUNTRY_PROFILES, createOffer, dueNext, haversineMeters, localParts, nextQuestions, packForCountry, planRun, rankDestinations, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Destination, type FoodKind, type Misfit, type Offer, type PhotoObservation, type PlaceType, type Role, type Status } from '@frd/domain';
+import { addDays, applyCommand, canSee, CLOSED, COUNTRY_PROFILES, createOffer, dueNext, haversineMeters, lateWarnings, localParts, nextQuestions, packForCountry, planRun, rankDestinations, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Destination, type FoodKind, type Misfit, type Offer, type PhotoObservation, type PlaceType, type Role, type Status } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
@@ -125,7 +125,11 @@ export class OfferService {
     const draft = reconcile(r.extraction, input.photos, { capturedAt, timeZone: o.timeZone, countryCode: s.countryCode });
     const warnings = [...draft.warnings, ...r.unsupported.map((u) => ({ code: 'unsupported_evidence' as const, lineId: u.line === null ? null : `l${u.line + 1}`, params: { field: u.field } }))];
     const done = await this.#run(s, id, { type: 'recordExtraction', lines: draft.lines, warnings, questions: nextQuestions(draft).length, pickupWindowEnd: draft.pickupWindowEnd, orders: r.extraction.suspectedInstructions }, r.provider);
-    return { offer: done!.offer, trace: r.trace };
+    if (done!.ok || !done!.offer.confirmedBy) return { offer: done!.offer, trace: r.trace };
+    // Somebody stated the facts first. The reading is no longer a draft, but what it saw still counts.
+    let offer = done!.offer;
+    for (const w of lateWarnings(offer, { lines: draft.lines, warnings })) offer = (await this.#run(s, id, w, { kind: 'system', name: 'intake' }))!.offer;
+    return { offer, trace: r.trace };
   }
 
   command(who: Person, id: string, cmd: Command, seen?: number): Promise<Outcome | null> {

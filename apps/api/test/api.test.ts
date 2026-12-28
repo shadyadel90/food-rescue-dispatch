@@ -370,6 +370,26 @@ test('opening an account and making its owner an admin in one step writes both, 
   assert.equal((await call('PATCH', `/v1/admin/people/${x.id}`, boss, { closed: false, role: 'admin' })).status, 200); const { entries } = (await call('GET', '/v1/admin/log', boss)).body;
   assert.equal(entries[0].action, 'account_opened'); assert.deepEqual(entries[0].delta.changed.role, ['volunteer', 'admin']); assert.doesNotMatch(JSON.stringify((await call('GET', '/v1/admin/log', below)).body), new RegExp(x.id)); await call('PATCH', `/v1/admin/people/${x.id}`, boss, { closed: true });
 });
+test('facts stated while the reader is at work do not lose what it saw about safety', async () => {
+  const whole = gateway, photo = (o: object = {}) => ({ photoId: 'p1', kind: 'product', readable: true, text: null, count: null, suspectedSpoilage: [], ...o });
+  const early = async (place: Place, message: string, photos: object[], change: object) => {
+    const like = (await offer(place, message)).body.offer.draftLines, clientKey = randomUUID(); let read = () => {}, began = () => {};
+    const reading = new Promise<void>((ok) => { began = ok; }), go = new Promise<void>((ok) => { read = ok; });
+    gateway = { extract: async (i: never, s: never, q: never) => { began(); await go; return whole.extract(i, s, q); } } as unknown as Gateway;
+    try {
+      const sent = offer(place, message, { clientKey, photos }); await Promise.race([reading, sent]);
+      const id = (await db.owner.query('SELECT id FROM offers WHERE client_key = $1', [clientKey])).rows[0].id;
+      assert.equal((await cmd(place, 'donor', id, { type: 'confirmFacts', lines: like.map((l: object) => fill(l, change)) })).body.offer.status, 'IN_REVIEW');
+      read(); await sent; return (await call('GET', `/v1/offers/${id}`, await as(place, 'dispatcher'))).body.offer;
+    } finally { read(); gateway = whole; }
+  };
+  const plain = '30 plain loaves, baked at 6 this morning, wrapped';
+  const mould = await early('GB', plain, [photo({ suspectedSpoilage: ['mould'] })], {});
+  assert.deepEqual([mould.status, mould.warnings.map((w: { code: string }) => w.code)], ['ON_HOLD', ['possible_mould']]);
+  const filled = await early('GB', '30 loaves filled with cream, baked at 6 this morning, wrapped', [], { fillings: [], needsChilling: false, keptAs: null });
+  assert.deepEqual([filled.status, filled.warnings.map((w: { code: string }) => w.code)], ['ON_HOLD', ['safety_fact_changed']]);
+  assert.deepEqual([(await early('GB', plain, [], {})).status], ['IN_REVIEW'], 'a reading that agrees changes nothing');
+});
 test('an open screen gives ten tries at the old password, and no more', async () => {
   const x = await joins('GB', 'volunteer', 'gb.london.hackney'), right = 'a longer password', set = (old: string, fresh = 'another long password') => call('POST', '/v1/me/password', x.token, { old, fresh });
   for (let i = 0; i < 9; i++) assert.equal((await set('wrong')).body.error, 'wrong_password');
