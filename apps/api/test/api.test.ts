@@ -223,6 +223,14 @@ test('ten wrong passwords close a login for a while, and only that one', async (
   assert.equal((await inn('charity-de', 'demo-password')).status, 429); assert.equal((await inn('donor-de', 'demo-password')).status, 201);
   try { clock = NOW + 16 * 60_000; assert.equal((await inn('charity-de', 'demo-password')).status, 201); } finally { clock = NOW; }
 });
+test('an id in capitals is the same login, so it wins no more tries', async () => {
+  const d = demo.US, inn = (tenantId: string, regionId: string, password: string) => call('POST', '/v1/sessions', null, { tenantId, regionId, countryCode: 'US', login: 'charity-us', password });
+  assert.notEqual(d.tenantId.toUpperCase() + d.regionId.toUpperCase(), d.tenantId + d.regionId, 'the ids have letters');
+  assert.equal((await inn(d.tenantId.toUpperCase(), d.regionId.toUpperCase(), 'demo-password')).status, 201);
+  for (let i = 0; i < 10; i++) assert.equal((await inn(d.tenantId, d.regionId, 'wrong')).status, 401);
+  assert.equal((await inn(d.tenantId.toUpperCase(), d.regionId, 'wrong')).status, 429); assert.equal((await inn(d.tenantId, d.regionId.toUpperCase(), 'demo-password')).status, 429);
+  try { clock = NOW + 16 * 60_000; assert.equal((await inn(d.tenantId, d.regionId, 'demo-password')).status, 201); } finally { clock = NOW; }
+});
 test('tries sent at the same moment, and a restart, win no more than ten tries', async () => {
   const s = { branch: 'berlin', login: 'volunteer-de' }, inn = (password: string, to = base) => fetch(`${to}/v1/sessions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...s, password }) }).then((r) => r.status);
   // Sixteen wrong ones go out together. The right one behind them is refused as well.
