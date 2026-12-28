@@ -21,6 +21,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `015_every_kind_of_food.sql` | Which facts each kind of food needs before an ALLOW is stored, and the few official numbers that clear food with no review |
 | `016_sign_in_limit.sql` | Tries to sign in, counted before the password is checked, and kept over a restart |
 | `017_places.sql` | Many sources and destinations in one branch, the place of a person, row security by place, the destination in results and approvals, people served |
+| `018_joining.sql` | People who ask to join: a role that sees nothing, requests, training passes, and an approval that only an admin of the area can give |
 
 | Login | May write |
 |---|---|

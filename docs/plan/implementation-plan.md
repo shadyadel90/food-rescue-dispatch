@@ -20,7 +20,7 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 2. `packages/domain/src/training.ts`: cards, questions and version, in both languages.
 3. `apps/api/src/join.ts` and routes. `apps/web/src/join.ts`, and the admin's list.
 
-**To undo:** close the form by setting no area open to join.
+**To undo:** close the form by setting no area open to join. Before a revert of the code, decide the requests that wait: the old code knows no applicant. Row security still shows them nothing.
 
 ## Part 3. Arrival ([ADR 0024](../adr/0024-a-code-at-both-doors.md))
 

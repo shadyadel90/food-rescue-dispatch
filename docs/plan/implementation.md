@@ -9,7 +9,7 @@
 | Second lock | Postgres refuses a move without a result and an approval for the same facts | [0003](../adr/0003-second-lock-in-postgres.md) |
 | Who sees what | Organisation, region and country, then the branch, then the place of a donor or charity person | [0004](../adr/0004-row-security-by-scope.md) |
 | Places | Many sources and destinations for each branch. The nearest that fits is proposed, a dispatcher decides, a "no" goes to the next | [0022](../adr/0022-any-source-any-destination.md) |
-| Joining | An admin adds each person | Part 2, [0023](../adr/0023-people-can-ask-to-join.md) |
+| Joining | People ask on the web, volunteers pass a short quiz, and an admin of the area decides. An admin can still add a person | [0023](../adr/0023-people-can-ask-to-join.md) |
 | Code | Four digits at the pickup, made by the server, shown to the donor | Part 3, [0024](../adr/0024-a-code-at-both-doors.md) |
 | Clients | Web, iPhone and Android, in English and Arabic | [0015](../adr/0015-the-web-app.md), [0018](../adr/0018-one-iphone-app.md) |
 | Totals | One area, 14 days, with a CSV | Part 5, [0025](../adr/0025-one-overview.md) |
@@ -26,3 +26,13 @@
 - Routes for the choices, people served and the places of an admin. Web screens for all three, in both languages.
 - Made-up data: Alexandria has four sources and four destinations. The other areas have one of each, and work as before.
 - No phone code changed. Their words file has the new texts.
+
+**Part 2, joining** ([ADR 0023](../adr/0023-people-can-ask-to-join.md)), 27 December 2026.
+
+- `018_joining.sql`: the applicant role, which sees nothing of an area, requests, training passes, and the two functions that are the only way in and the only way up.
+- `packages/domain/src/training.ts`: five cards and five questions in both languages. Demo training, not approved by any expert. The cards name no limit.
+- `apps/api/src/join.ts` and its routes. The quiz is marked on the server.
+- Web: the form, also at `/#join`, the page of the applicant, the cards and the quiz, and **Joining** for admins, where a branch is opened or closed.
+- Volunteers from before see a reminder above their runs, and nothing is held up.
+- Every demo area is open to join. A real area stays closed until its admin opens it.
+- No phone code changed. An applicant who signs in on a phone cannot get further, and needs the web. The words file has the new admin texts.

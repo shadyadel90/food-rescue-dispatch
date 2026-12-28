@@ -10,6 +10,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 | States, two people, code tries, timer | `packages/domain/test/workflow.test.ts` |
 | Locks, scopes, audit chain, admin | `packages/db/test/*.test.ts` |
 | Many places: the order, a pick, a "no", no answer, who sees what, people served | `packages/domain/test/destinations.test.ts`, `packages/db/test/places.test.ts`, `apps/api/test/places.test.ts` |
+| Joining: what an applicant cannot see, the quiz, who approves, the tries | `packages/db/test/joining.test.ts`, `apps/api/test/join.test.ts`, `packages/domain/test/training.test.ts` |
 | Whole path, roles, broken saves, caps | `apps/api/test/api.test.ts` |
 | Reader, evidence, hidden orders | `packages/ai/test/*.test.ts`, `evals/` |
 | Screens, keyboard, right to left, offline | `apps/web/e2e/web.e2e.ts` |
@@ -27,7 +28,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 7. The old sample area and the phone fixtures pass unchanged.
 8. "People served" takes a number and no text.
 
-**Part 2** ([ADR 0023](../adr/0023-people-can-ask-to-join.md))
+**Part 2** ([ADR 0023](../adr/0023-people-can-ask-to-join.md)). All four are built.
 1. An applicant gets nothing from every other route and table.
 2. No pass, no approval, in the API and in Postgres. An admin of another area cannot approve.
 3. The form takes no role and no closed area. Tries together cannot pass the limit.

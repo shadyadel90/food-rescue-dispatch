@@ -10,3 +10,4 @@ export * from './geo.ts';
 export * from './locale.ts';
 export * from './reasons.ts';
 export * from './breaker.ts';
+export * from './training.ts';
