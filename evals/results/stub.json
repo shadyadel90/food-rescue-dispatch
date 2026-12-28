@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-28T17:41:13.977Z",
+ "generatedAt": "2026-12-28T17:41:44.404Z",
  "reader": {
   "mode": "mock",
   "providers": [
@@ -232,7 +232,7 @@
    "fault": "timeout",
    "outcome": "no reading, a person fills it in",
    "decision": "NEEDS INFO",
-   "microUsd": 0
+   "microUsd": 40646
   }
  ],
  "dishonest": {

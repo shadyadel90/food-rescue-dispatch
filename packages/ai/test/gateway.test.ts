@@ -125,3 +125,11 @@ test('evidence is whole words that say something, and a quantity needs its numbe
   for (const [m, n] of [['20 plain loaves', 20], ['٤٠ رغيف', 40], ['خمسة وأربعين رغيف', 45], ['مية وعشرين رغيف', 120], ['two hundred rolls', 200], ['a hundred rolls', 100], ['a dozen buns', 12], ['2 boxes of 12', 24], ['كيسين فينو', 2], ['a cake', 1]] as const) assert.ok(q(m, n, m), m);
   assert.ok(q('30 to 40 rolls', null, '30 to 40', 30, 40)); assert.equal(q('30 to 40 rolls', null, '30 to 40', 30, 90), false);
 });
+test('a failed call is booked at what it cost, or at its worst case when nobody knows', async () => {
+  const price = { inputMicroUsdPerMTok: 2_000_000, outputMicroUsdPerMTok: 10_000_000 }, day = '2026-12-23';
+  const spent = async (e: Error) => { const quota = new MemoryQuotaStore({ maxCallsPerDay: 9, maxMicroUsdPerDay: 1_000_000 }), r = await gw([{ ...down('http'), price, complete: async () => { throw e; } }], { quota }).extract(input(T1), scope), { calls, microUsd } = await quota.usage('t1', day); assert.equal(calls, 1); assert.equal(r.trace.totalCostMicroUsd, microUsd, 'the trace says the same'); return microUsd; };
+  const p = buildPrompt(input(T1)), worst = costMicroUsd({ inputTokens: Math.ceil((p.system.length + p.user.length) / 2), outputTokens: 8000 }, price);
+  assert.equal(await spent(new ProviderError('incomplete', 'cut off', { inputTokens: 1000, outputTokens: 8000 })), 82_000);
+  for (const e of [new ProviderError('timeout', 'x'), new ProviderError('refusal', 'x'), new ProviderError('incomplete', 'x'), new Error('the answer broke off')]) assert.equal(await spent(e), worst, e.message);
+  for (const reason of ['http', 'rejected', 'network'] as const) assert.equal(await spent(new ProviderError(reason, 'x')), 0, reason);
+});

@@ -18,7 +18,8 @@ export interface ProviderRequest extends Prompt {
   /** For the offline mock only. Real adapters send `system` and `user`. */
   input: ExtractionInput;
 }
-export interface ProviderReply { text: string; inputTokens: number; outputTokens: number; estimated: boolean }
+export interface Usage { inputTokens: number; outputTokens: number }
+export interface ProviderReply extends Usage { text: string; estimated: boolean }
 export interface Provider {
   readonly id: string;
   readonly model: string;
@@ -31,7 +32,9 @@ export type ProviderFailure = 'timeout' | 'http' | 'rejected' | 'refusal' | 'inc
 export const httpFailure = (status: number | undefined): ProviderFailure => (status === 400 || status === 413 || status === 422 ? 'rejected' : 'http');
 export class ProviderError extends Error {
   readonly reason: ProviderFailure;
-  constructor(reason: ProviderFailure, message: string) { super(message); this.name = 'ProviderError'; this.reason = reason; }
+  /** What the provider bills for the failed call, when it said so. */
+  readonly usage: Usage | null;
+  constructor(reason: ProviderFailure, message: string, usage: Usage | null = null) { super(message); this.name = 'ProviderError'; this.reason = reason; this.usage = usage; }
 }
 
 export type TraceStage = 'input' | 'injection' | 'quota' | 'cache' | 'provider' | 'schema' | 'evidence' | 'result';
