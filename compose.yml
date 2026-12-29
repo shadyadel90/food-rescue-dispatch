@@ -26,6 +26,7 @@ services:
       FRD_DATABASE_URL: postgres://frd_app:${FRD_LOGIN_PASSWORD}@db:5432/frd
       FRD_SECRET: ${FRD_SECRET:?run npm run up}
       HOST: 0.0.0.0
+      FRD_PUBLIC_URL: ${FRD_PUBLIC_URL:-http://localhost} # the port below is open to this machine only
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       FRD_MAX_CALLS_PER_DAY: ${FRD_MAX_CALLS_PER_DAY:-}
       FRD_MAX_MICRO_USD_PER_DAY: ${FRD_MAX_MICRO_USD_PER_DAY:-}

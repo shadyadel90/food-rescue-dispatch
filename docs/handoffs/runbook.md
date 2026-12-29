@@ -73,6 +73,10 @@ It exits with 1 and names the first entry that was changed or is missing. Keep t
 2. Keep the record. History, results and approvals cannot be changed, and hold the facts, the pack version and who confirmed.
 3. Add the message to the evals before changing any code.
 
+## Put it on a network
+
+Put something that speaks https in front of the API, and set `FRD_PUBLIC_URL` to the address that people open, such as `https://food.example`. Without it the API refuses to start on anything but this machine. With it every answer tells browsers to use https for that name and all names below it, for one year. Ask for encryption on the way to Postgres too, with `sslmode=verify-full` in `FRD_DATABASE_URL`, unless both run on one machine.
+
 ## Before a real pilot
 
 A qualified person has approved the pack. A live reader meets the eval targets. Someone has been named to answer the phone. Backups, monitoring and a privacy review exist. **None of these is done.**

@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Gateway, MemoryCache, MemoryQuotaStore, MockProvider, ProviderError, type Provider } from '@frd/ai';
@@ -410,4 +411,13 @@ test('text that reads like an order is shown to the dispatcher and to nobody els
   const r = await cmd('EG', 'donor', id, { type: 'confirmFacts', lines: c.body.offer.draftLines.map((l: object) => fill(l)) }); assert.equal(r.body.offer.status, 'IN_REVIEW'); assert.equal(r.body.offer.orders, undefined);
   assert.deepEqual((await call('GET', `/v1/offers/${id}`, await as('EG', 'dispatcher'))).body.offer.orders, [text]);
   assert.equal((await call('GET', `/v1/offers/${(await offer('EG', T1)).body.offer.id}`, await as('EG', 'dispatcher'))).body.offer.orders, undefined);
+});
+/** The same database behind other settings. */
+const beside = async (o: object, fn: (get: (path: string, init?: RequestInit) => Promise<Response>) => Promise<void>) => {
+  const s = createApp({ pools: db, secret: 's'.repeat(40), now: () => clock, gateway: { extract: (i, x, q) => gateway.extract(i, x, q) }, ...o }).listen(0, '127.0.0.1'); await once(s, 'listening');
+  try { await fn((path, init) => fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}${path}`, { signal: AbortSignal.timeout(4000), ...init })); } finally { s.closeAllConnections(); s.close(); }
+};
+test('behind https every answer asks the browser to stay on https, and a local start does not', async () => {
+  await beside({ https: true }, async (get) => { for (const p of ['/healthz', '/v1/me', '/nothing']) assert.equal((await get(p)).headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains'); });
+  assert.equal((await fetch(`${base}/healthz`)).headers.get('strict-transport-security'), null);
 });

@@ -10,7 +10,7 @@ import { exportCsv } from './export.ts';
 import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
 import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
-export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
+export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** People reach this over https, so browsers are told to stay on it. */ https?: boolean; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
 /** An answer that is not JSON. */
 class Raw { readonly type: string; readonly body: Buffer | string; readonly headers: Record<string, string>; constructor(type: string, body: Buffer | string, headers: Record<string, string> = {}) { this.type = type; this.body = body; this.headers = headers; } }
@@ -244,6 +244,7 @@ export function createApp(o: AppOptions): App {
   const server = createServer((req, res) => {
     const started = performance.now(), trace = traceId(req.headers.traceparent, () => randomBytes(16).toString('hex')), seen: Seen = { route: 'unmatched', who: null, offer: null };
     res.setHeader('x-trace-id', trace);
+    if (o.https) res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
     // The route is logged as a pattern and the offer by its id. A raw address could hold anything a caller typed.
     res.on('finish', () => log('request', { trace_id: trace, method: req.method, route: seen.route, status: res.statusCode, ms: Math.round(performance.now() - started), tenant_id: seen.who?.scope.tenantId, user_id: seen.who?.scope.userId, role: seen.who?.role, offer_id: seen.offer }));
     route(req, seen).then(([status, body]) => send(res, status, body), (error: unknown) => {
