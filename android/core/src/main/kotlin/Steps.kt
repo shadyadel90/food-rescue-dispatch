@@ -1,5 +1,6 @@
 package app.stillwarm.core
 
+import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -20,7 +21,11 @@ sealed interface Command {
     data object ReleaseClaim : Command
     data object ReissueCode : Command
     data class Handover(val code: String, val counts: Map<String, Int>, val spoiled: Boolean, val torn: Boolean) : Command
-    data class Receive(val good: Boolean) : Command
+    data class Arrive(val code: String) : Command
+    data object ReissueArrivalCode : Command
+    /** Without lines it means all of it, as the server still allows. The time is stated only when nobody typed the arrival code. */
+    data class Receive(val good: Boolean, val lines: Map<String, Got>? = null, val arrivedAt: String? = null) : Command
+    data class CloseUnconfirmed(val reason: String) : Command
     data object Cancel : Command
 
     /** `seen` is the version of the facts on the screen. The server refuses a judgement about older facts. */
@@ -38,15 +43,31 @@ sealed interface Command {
             ReleaseClaim -> type("releaseClaim")
             ReissueCode -> type("reissueCode")
             is Handover -> { type("handover"); put("code", c.code); counts("counts", c.counts); put("spoilage", JsonArray(if (c.spoiled) listOf(JsonPrimitive("damage")) else emptyList())); put("packagingDamaged", c.torn) }
-            is Receive -> { type("receive"); put("result", if (c.good) "received" else "rejected") }
+            is Arrive -> { type("arrive"); put("code", c.code) }
+            ReissueArrivalCode -> type("reissueArrivalCode")
+            is Receive -> {
+                type("receive"); put("result", if (c.good) "received" else "rejected")
+                if (c.lines != null) put("lines", JsonObject(c.lines.mapValues { (_, got) -> got.body() }))
+                if (c.arrivedAt != null) put("arrivedAt", c.arrivedAt)
+            }
+            is CloseUnconfirmed -> { type("closeUnconfirmed"); put("reason", c.reason) }
             Cancel -> type("cancel")
         }
         put("seen", seen)
     }
 }
 
+/** What the destination takes of one item, and why it is not all of it. */
+data class Got(val received: Int, val reason: String? = null) {
+    /** The server refuses a reason that is null, so it is left out. */
+    fun body(): JsonObject = buildJsonObject { put("received", received); if (reason != null) put("reason", reason) }
+}
+/** The codes of the server. A test compares them. */
+val REFUSE_REASONS = listOf("quality", "temperature", "damaged", "missing", "not_needed", "other")
+val CLOSE_REASONS = listOf("no_answer", "not_delivered", "other")
+
 /** What the person who is signed in can do with an offer now. It decides only what to draw. The server decides what is allowed. */
-enum class Step { WAIT, CLOSED, RESULT, STATE_FACTS, OFFER_TO_STATE, SETTLE, APPROVE, COLLEAGUE, ANSWER, TAKE, SHOW_CODE, RUN_DESK, HANDOVER, RECEIVE }
+enum class Step { WAIT, CLOSED, RESULT, STATE_FACTS, OFFER_TO_STATE, SETTLE, APPROVE, COLLEAGUE, ANSWER, TAKE, SHOW_CODE, RUN_DESK, HANDOVER, ARRIVE, SHOW_ARRIVAL, ARRIVAL_DESK, END_RUN, RECEIVE }
 
 fun Offer.step(me: Me): Step {
     val locked = handover?.locked == true
@@ -58,13 +79,18 @@ fun Offer.step(me: Me): Step {
         Status.OFFERED -> if (me.role == Role.charity) Step.ANSWER else Step.WAIT
         Status.ACCEPTED -> if (me.role == Role.volunteer) Step.TAKE else Step.WAIT
         Status.CLAIMED -> when (me.role) { Role.donor -> if (locked) Step.WAIT else Step.SHOW_CODE; Role.dispatcher -> Step.RUN_DESK; Role.volunteer -> if (locked) Step.WAIT else Step.HANDOVER; else -> Step.WAIT }
-        Status.PICKED_UP -> if (me.role == Role.charity) Step.RECEIVE else Step.WAIT
+        Status.PICKED_UP -> when (me.role) {
+            Role.charity -> if (arrival == null && arrivalCode != null) Step.SHOW_ARRIVAL else Step.RECEIVE
+            Role.volunteer -> if (arrival == null && arrivalCode != null && !arrivalCode.locked) Step.ARRIVE else Step.WAIT
+            Role.dispatcher -> if (receiptOverdue) Step.END_RUN else if (arrival == null) Step.ARRIVAL_DESK else Step.WAIT
+            else -> Step.WAIT
+        }
         else -> Step.CLOSED
     }
 }
 /** The word that says what an offer waits for. */
 fun Offer.waitsFor(): String = when (status) {
-    Status.OFFERED -> "waits.charity"; Status.ACCEPTED -> "waits.volunteer"; Status.PICKED_UP -> "travelling"
+    Status.OFFERED -> "waits.charity"; Status.ACCEPTED -> "waits.volunteer"; Status.PICKED_UP -> if (arrival == null) "travelling" else "arrived"
     Status.CLAIMED -> if (handover?.locked == true) "locked" else "settled"
     Status.IN_REVIEW, Status.ON_HOLD -> "waits.dispatcher"
     else -> "waits.donor"
@@ -74,13 +100,20 @@ fun Offer.needsColleague(userId: String): Boolean = confirmedBy?.userId == userI
 
 fun Offer.isMine(role: Role, userId: String): Boolean = when (role) {
     Role.donor -> status.isDraft || status == Status.ON_HOLD || status == Status.CLAIMED
-    Role.dispatcher -> status == Status.IN_REVIEW || status == Status.ON_HOLD || (status == Status.CLAIMED && handover?.locked == true)
+    Role.dispatcher -> status == Status.IN_REVIEW || status == Status.ON_HOLD || (status == Status.CLAIMED && handover?.locked == true) || (status == Status.PICKED_UP && (receiptOverdue || (arrival == null && arrivalCode?.locked == true)))
     Role.charity -> status == Status.OFFERED || status == Status.PICKED_UP
     Role.volunteer -> claim?.volunteerId == userId && (status == Status.CLAIMED || status == Status.PICKED_UP)
     Role.admin -> false
 }
 /** The donor may withdraw until a volunteer is on the way. So may a dispatcher. */
 fun Offer.canWithdraw(role: Role): Boolean = (role == Role.donor || role == Role.dispatcher) && !status.isClosed && status != Status.CLAIMED && status != Status.PICKED_UP
+
+/** One step of five minutes on the time that somebody states, between the pickup and now. The first step is now, because nothing is proposed. */
+fun Offer.stepArrival(was: String?, by: Int, now: Instant): String {
+    val first = handover?.at?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: now
+    val next = if (was == null) now else Instant.parse(was).plusSeconds(by * 300L)
+    return Formats.iso(next.coerceIn(first, maxOf(first, now)))
+}
 
 /** Food that a dispatcher has to look at, and what for. */
 data class ToReview(val line: LineFacts, val date: Boolean, val food: Boolean)

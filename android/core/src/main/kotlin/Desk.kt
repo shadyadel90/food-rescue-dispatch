@@ -20,8 +20,11 @@ sealed interface Page {
     data object People : Page
     data class Person(val id: String) : Page
     data object AddPerson : Page
+    data object Notes : Page
 }
 data class Door(val code: String = "", val counts: Map<String, Int> = emptyMap(), val torn: Boolean? = null, val spoiled: Boolean? = null)
+/** What the destination types when it signs. `alone` means without the volunteer's phone, and then it states the time. `late` is what the server stopped for that time. */
+data class Signing(val alone: Boolean = false, val refusing: Boolean = false, val counts: Map<String, Int> = emptyMap(), val why: Map<String, String> = emptyMap(), val arrivedAt: String? = null, val late: List<Offer.Report.Result> = emptyList())
 data class Secret(val login: String, val password: String)
 
 data class State(
@@ -31,7 +34,8 @@ data class State(
     val note: String? = null, val error: String? = null,
     val draft: String = "",
     /** The offer that is open, and what the person is typing about it. */
-    val offer: Offer? = null, val form: Form? = null, val stale: Boolean = false, val dirty: Boolean = false, val code: String? = null, val door: Door = Door(), val looks: Map<String, Boolean> = emptyMap(),
+    val offer: Offer? = null, val form: Form? = null, val stale: Boolean = false, val dirty: Boolean = false, val code: String? = null, val door: Door = Door(), val sign: Signing = Signing(), val looks: Map<String, Boolean> = emptyMap(),
+    val inbox: Inbox = Inbox(),
     val people: List<Account> = emptyList(), val branches: List<Branch> = emptyList(), /** Shown until the admin moves on, and kept nowhere. */ val secret: Secret? = null,
     /** The server's clock is the one that counts. */
     val skew: Duration = Duration.ZERO,
@@ -41,9 +45,13 @@ data class State(
     val mine get() = me?.let { m -> open.filter { it.isMine(m.role, m.id) } }.orEmpty()
     val others get() = me?.let { m -> open.filterNot { it.isMine(m.role, m.id) } }.orEmpty()
     fun donor(o: Offer) = me?.parties?.get(o.donorId) ?: o.place?.donor ?: me?.place?.donor ?: ""
-    fun receiver(o: Offer) = o.receiverId?.let { me?.parties?.get(it) } ?: o.place?.receiver ?: me?.place?.receiver ?: ""
+    /** Empty while no place is chosen. The place of the person is never shown in its stead where there are several. */
+    fun receiver(o: Offer) = o.receiverId?.let { me?.parties?.get(it) } ?: o.place?.receiver ?: me?.place?.takeIf { it.several == null }?.receiver ?: ""
     fun place(o: Offer) = o.place ?: me!!.place
 }
+
+/** What the arrival check stopped: from the code, or else from the time that somebody stated. */
+fun Offer.late(s: Signing): List<Offer.Report.Result> = arrival?.report?.results ?: s.late
 
 /** What differs between the phone, the sample and a test. */
 class Services(
@@ -85,7 +93,7 @@ class Desk(private val s: Services, lang: Lang) {
             send(); refresh()
         } catch (e: ApiError) {
             if (mine != turn) return
-            if (e.endsSession) leave(w("ended")) else set { it.copy(failed = true, offline = e.isOffline, trace = e.trace, phase = Phase.READY) }
+            if (e.endsSession) leave(w("ended")) else if (e.code == "web") leave(w("onTheWeb")) else set { it.copy(failed = true, offline = e.isOffline, trace = e.trace, phase = Phase.READY) }
         }
     }
     private fun skewTo(iso: String) = runCatching { Duration.between(s.now(), Instant.parse(iso)) }.getOrDefault(Duration.ZERO)
@@ -121,7 +129,7 @@ class Desk(private val s: Services, lang: Lang) {
     suspend fun go(page: Page) {
         if (st.pages.lastOrNull() == page) return // a second tap on the same row
         set { it.copy(pages = it.pages + page, error = null, note = null, secret = null) }
-        when (page) { is Page.One -> { set { it.copy(offer = null, form = null) }; load(page.id) }; Page.People -> loadPeople(); else -> {} }
+        when (page) { is Page.One -> { set { it.copy(offer = null, form = null) }; load(page.id); read(page.id) }; Page.People -> loadPeople(); else -> {} }
     }
     /** One step back: out of a question, then out of the page. Returns false when there is nothing to go back from. */
     fun back(): Boolean {
@@ -143,14 +151,17 @@ class Desk(private val s: Services, lang: Lang) {
     suspend fun refresh() {
         val me = st.me ?: return; val api = api ?: return; val mine = turn
         try {
-            val (a, b, t) = coroutineScope {
+            val (first, b, t) = coroutineScope {
                 val a = async { api.offers() }; val b = async { api.offers(closed = true) }; val t = async { if (me.role == Role.dispatcher || me.role == Role.admin) api.totals() else emptyList() }
-                Triple(a.await(), b.await(), t.await())
+                // Without the notes the lists still show, for example while an older server answers.
+                val n = async { try { api.inbox() } catch (_: ApiError) { null } }
+                Triple(a.await() to n.await(), b.await(), t.await())
             }
             if (mine != turn) return
+            val (a, notes) = first
             // Older offers that somebody asked for stay on the list, as long as the two parts still meet.
             val had = st.closed.takeIf { old -> b.offers.any { n -> old.any { it.id == n.id } } }
-            set { it.copy(open = a.offers, closed = (b.offers + had.orEmpty()).distinctBy { o -> o.id }, older = if (had == null) b.next else it.older, totals = t, loaded = true, failed = false, offline = false, trace = null, seenAt = a.now, skew = skewTo(a.now)) }
+            set { it.copy(open = a.offers, closed = (b.offers + had.orEmpty()).distinctBy { o -> o.id }, older = if (had == null) b.next else it.older, totals = t, inbox = notes ?: it.inbox, loaded = true, failed = false, offline = false, trace = null, seenAt = a.now, skew = skewTo(a.now)) }
             news()
         } catch (e: ApiError) { if (mine == turn) listFailed(e) }
     }
@@ -173,17 +184,18 @@ class Desk(private val s: Services, lang: Lang) {
     /** A slow answer about an offer that was left is dropped, so nobody acts on one offer while they think of another. */
     private suspend fun put(o: Offer) {
         val me = st.me ?: return; if (!isOn(o.id)) return
-        set { it.copy(offer = o, stale = false, dirty = false, code = null, looks = emptyMap(), door = Door(counts = o.travelling.associate { t -> t.line.lineId to t.most }), form = if (me.role == Role.donor && o.status.isDraft) Form.of(o).start(food) else null) }
+        set { it.copy(offer = o, stale = false, dirty = false, code = null, looks = emptyMap(), door = Door(counts = o.travelling.associate { t -> t.line.lineId to t.most }), sign = Signing(counts = o.carried.associate { t -> t.line.lineId to t.most }), form = if (me.role == Role.donor && o.status.isDraft) Form.of(o).start(food) else null) }
         readCode()
     }
-    private suspend fun readCode() { val o = st.offer ?: return; val me = st.me ?: return; if (o.step(me) == Step.SHOW_CODE) runCatching { api!!.code(o.id) }.onSuccess { c -> set { if (it.offer?.id == o.id) it.copy(code = c) else it } } }
+    private suspend fun readCode() { val o = st.offer ?: return; val me = st.me ?: return; val step = o.step(me)
+        if (step == Step.SHOW_CODE || (step == Step.SHOW_ARRIVAL && o.arrivalCode?.locked != true)) runCatching { if (step == Step.SHOW_CODE) api!!.code(o.id) else api!!.arrivalCode(o.id) }.onSuccess { c -> set { if (it.offer?.id == o.id) it.copy(code = c) else it } } }
     /** A form that someone is filling in is never drawn over. It says that the offer has moved on. */
     private suspend fun news() {
         val o = st.offer ?: return; val now = (st.open + st.closed).find { it.id == o.id } ?: return
-        if (now.status != o.status || now.factsVersion != o.factsVersion || now.handover != o.handover || now.claim != o.claim) { if (st.form != null || st.dirty) set { it.copy(stale = true) } else load(o.id, keep = true) } else readCode()
+        if (now.status != o.status || now.factsVersion != o.factsVersion || now.handover != o.handover || now.claim != o.claim || now.arrivalCode != o.arrivalCode || now.arrival != o.arrival || now.receiptOverdue != o.receiptOverdue) { if (st.form != null || st.dirty) set { it.copy(stale = true) } else load(o.id, keep = true) } else readCode()
     }
     suspend fun run(c: Command) = busy {
-        val o = st.offer ?: return@busy; val mine = turn; val kept = st.form; val door = st.door
+        val o = st.offer ?: return@busy; val mine = turn; val kept = st.form; val door = st.door; val sign = st.sign
         try { val fresh = api!!.run(c, o.id, o.factsVersion, st.lang); if (mine != turn) return@busy; put(fresh); refresh() } catch (e: ApiError) {
             if (mine != turn) return@busy
             // A refusal can still change the offer, such as a counted wrong code, so the server's copy is shown then too.
@@ -192,6 +204,7 @@ class Desk(private val s: Services, lang: Lang) {
             // After a refusal, what the person typed is still there. Only a wrong code is cleared.
             if (c is Command.ConfirmFacts && e.code != "facts_changed" && kept != null) set { it.copy(form = kept, dirty = true) }
             if (st.offer?.status == Status.CLAIMED) set { it.copy(door = if (e.code == "wrong_code" || e.code == "handover_locked") door.copy(code = "") else door, dirty = it.dirty || (c is Command.Handover && it.offer?.handover?.locked != true)) }
+            if (st.offer?.status == Status.PICKED_UP) set { it.copy(door = if (c is Command.Arrive && !e.isOffline) door.copy(code = "") else door, sign = sign.copy(refusing = false, late = if (c is Command.Receive && e.stopped.isNotEmpty()) e.stopped else sign.late), dirty = it.dirty || c is Command.Receive) }
             say(e)
         }
     }
@@ -228,7 +241,33 @@ class Desk(private val s: Services, lang: Lang) {
 
     fun door(f: (Door) -> Door) = set { it.copy(door = f(it.door), dirty = true, error = null) }
     suspend fun handOver() { val d = st.door; if (d.torn == null || d.spoiled == null) { set { it.copy(error = w("answerBoth")) }; return }; run(Command.Handover(Formats.western(d.code), d.counts, d.spoiled, d.torn)) }
+    suspend fun arrive() = run(Command.Arrive(Formats.western(st.door.code)))
+    fun sign(f: (Signing) -> Signing) = set { it.copy(sign = f(it.sign), dirty = true, error = null) }
+    /** The destination signs without the volunteer's phone, or goes back to the code. */
+    fun alone(on: Boolean) = set { it.copy(sign = it.sign.copy(alone = on, refusing = false, late = emptyList()), dirty = on, error = null) }
+    /** One count for each item that was picked up. What came too late is always nothing, and the server checks that again. */
+    suspend fun receive(good: Boolean, reason: String? = null) {
+        val o = st.offer ?: return; val s = st.sign; val late = o.late(s).mapNotNull { it.lineId }.toSet(); val lines = LinkedHashMap<String, Got>()
+        for (x in o.carried) {
+            val id = x.line.lineId
+            if (id in late) { lines[id] = Got(0); continue }
+            val n = if (good) s.counts[id] ?: x.most else 0
+            val why = if (good) s.why[id] else reason ?: "other"
+            if (n < x.most && why == null) { set { it.copy(error = w("arrival.whyFirst")) }; return }
+            lines[id] = Got(n, if (n < x.most) why else null)
+        }
+        if (o.arrival == null && s.arrivedAt == null) { set { it.copy(sign = it.sign.copy(refusing = false), error = w("arrival.whenFirst")) }; return }
+        run(Command.Receive(good, lines, if (o.arrival == null) s.arrivedAt else null))
+    }
     suspend fun take() { val o = st.offer ?: return; run(if (o.travelling.all { st.door.counts[it.line.lineId] == it.most }) Command.Accept else Command.AcceptPart(st.door.counts)) }
+
+    // What waits for the person
+
+    /** Opening what a note is about reads it. Without an id, every note is read. A lost answer only leaves them unread. */
+    suspend fun read(about: String? = null) {
+        val ids = st.inbox.notes.filter { !it.read && (about == null || it.offer == about) }.map { it.id }; if (ids.isEmpty()) return; val mine = turn
+        try { val now = api!!.readNotes(ids); if (mine == turn) set { it.copy(inbox = now) } } catch (_: ApiError) {}
+    }
 
     // Writing an offer
 
