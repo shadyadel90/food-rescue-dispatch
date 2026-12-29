@@ -14,13 +14,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val still = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
-            val st by home.desk.state.collectAsStateWithLifecycle()
+            val st by home.desk.state.collectAsState() // the watching with the lifecycle sometimes stopped for good on a slow phone, and the page stayed as it was
             BackHandler { if (!home.desk.back()) finish() }
             Look(st.lang, readex, still) { App(home.desk, st, home.viewModelScope) }
         }
