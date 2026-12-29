@@ -6,7 +6,7 @@ import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Gateway, MemoryCache, MemoryQuotaStore, MockProvider, ProviderError, type Provider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
-import { withScope } from '@frd/db';
+import { poolFor, withScope } from '@frd/db';
 import { JUDGES, type Command } from '@frd/domain';
 import { jsonLog } from '@frd/platform';
 import { createApp, seedDemo, type App } from '../src/index.ts';
@@ -433,4 +433,27 @@ test('odd input is refused and never becomes a fault', async () => {
   }
   assert.equal((await offer('EG', `${T1} 🍞`)).status, 201);
   assert.doesNotMatch(lines.slice(from).join('\n'), /request failed/);
+});
+test('a stuck database gives a clear answer in time, and the server goes on', async () => {
+  const quick = { waitMs: 300, runMs: 300 }, pools = { ...db, app: poolFor(db.url, 'frd_app', quick), rules: poolFor(db.url, 'frd_rules', quick) }, id = (await offer('EG', T1)).body.offer.id;
+  const headers = { authorization: `Bearer ${await as('EG', 'donor')}`, 'content-type': 'application/json' }, cancel = { method: 'POST', headers, body: JSON.stringify({ type: 'cancel' }) };
+  try {
+    await beside({ pools }, async (get) => {
+      const c = await db.owner.connect();
+      try {
+        await c.query('BEGIN'); await c.query('SELECT 1 FROM offers WHERE id = $1 FOR UPDATE', [id]);
+        const r = await get(`/v1/offers/${id}/commands`, cancel); assert.equal(r.status, 503); assert.deepEqual(await r.json(), { error: 'busy' });
+      } finally { await c.query('ROLLBACK'); c.release(); }
+      const all = await Promise.all(Array.from({ length: 5 }, () => pools.app.connect()));
+      try { assert.equal((await get('/v1/me', { headers })).status, 503); assert.equal((await get('/readyz')).status, 503); } finally { for (const x of all) x.release(); }
+      assert.equal((await get(`/v1/offers/${id}/commands`, cancel)).status, 200);
+    });
+  } finally { await pools.app.end(); await pools.rules.end(); }
+});
+test('a connection that Postgres ends for idling takes only its own request with it', async () => {
+  const pool = poolFor(db.url, 'frd_app', { idleMs: 100 }), scope = { tenantId: demo.EG.tenantId, regionId: demo.EG.regionId, countryCode: 'EG', orgPath: 'eg', userId: randomUUID() };
+  try {
+    await assert.rejects(withScope(pool, scope, async (c) => { await c.query('SELECT 1'); await new Promise((r) => setTimeout(r, 400)); await c.query('SELECT 1'); }));
+    assert.equal(await withScope(pool, scope, async (c) => (await c.query<{ n: number }>('SELECT 1 AS n')).rows[0]!.n), 1);
+  } finally { await pool.end(); }
 });

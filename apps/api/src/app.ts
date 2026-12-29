@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { QuotaLimits } from '@frd/ai';
 import { canSee, JUDGES, describeResult, describeWarning, packForCountry, type Lang, type Offer, type Role } from '@frd/domain';
-import { missingMigrations, withScope, type DbScope } from '@frd/db';
+import { missingMigrations, outOfTime, withScope, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log } from '@frd/platform';
 import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
@@ -251,6 +251,7 @@ export function createApp(o: AppOptions): App {
       if (error instanceof HttpError) return send(res, error.status, { error: error.message });
       if (error instanceof SignedOutError) return send(res, 401, { error: 'sign_in_needed' });
       if (error instanceof BusyError) return send(res, 503, { error: 'busy' });
+      if (outOfTime(error)) { log('database too slow', { trace_id: trace, route: seen.route, error }); return send(res, 503, { error: 'busy' }); }
       log('request failed', { trace_id: trace, route: seen.route, error });
       return send(res, 500, { error: 'internal', trace_id: trace });
     });

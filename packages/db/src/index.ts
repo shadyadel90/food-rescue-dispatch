@@ -33,18 +33,21 @@ export async function setLoginPasswords(owner: pg.Client | pg.Pool, password: st
   for (const role of LOGINS) await owner.query(`ALTER ROLE ${role} PASSWORD ${pg.escapeLiteral(password)}`);
 }
 /** The same database under another login. A password in the address is kept. */
-export function poolFor(adminUrl: string, role: DbRole): pg.Pool {
+export function poolFor(adminUrl: string, role: DbRole, { waitMs = 5_000, runMs = 15_000, idleMs = 30_000 } = {}): pg.Pool {
   const u = new URL(adminUrl); u.username = role;
-  return new pg.Pool({ connectionString: u.toString(), max: 5 });
+  return new pg.Pool({ connectionString: u.toString(), max: 5, connectionTimeoutMillis: waitMs, statement_timeout: runMs, idle_in_transaction_session_timeout: idleMs });
 }
+/** One of the time limits above was reached. Nothing was saved, so the same request may be sent again. */
+export const outOfTime = (e: unknown): boolean => ['57014', '25P03'].includes((e as { code?: string } | null)?.code ?? '') || (e instanceof Error && /^(timeout exceeded when trying to connect|Connection terminated due to connection timeout)$/.test(e.message));
+const lost = () => {}; // the query that waits on it, or the next one, gives the error
 /** Every query runs inside a scope. The settings are local to the transaction, so a pooled connection never carries one over. */
 export async function withScope<T>(pool: pg.Pool, s: DbScope, fn: (c: Client) => Promise<T>): Promise<T> {
-  const c = await pool.connect();
+  const c = await pool.connect(); c.on('error', lost); // without a listener a lost connection would end the process
   try {
     await c.query('BEGIN');
     await c.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.region_id', $2, true), set_config('app.country_code', $3, true), set_config('app.org_path', $4, true), set_config('app.user_id', $5, true)", [s.tenantId, s.regionId, s.countryCode, s.orgPath, s.userId]);
     const out = await fn(c);
     await c.query('COMMIT');
     return out;
-  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.off('error', lost); c.release(); }
 }
