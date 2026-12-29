@@ -39,13 +39,13 @@ jobs:
           - { name: VoiceOver, tests: testAccessibilityAudit }
           - { name: dark and no signal, tests: "testDarkMode testOfflineQueue" }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: What the app knows and does
         if: strategy.job-index == 0
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           swift test --package-path ios/FoodRescueKit
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       # Homebrew would build PostgreSQL from its source on an Intel Mac. Conda has it ready.
@@ -88,7 +88,7 @@ jobs:
           tail -60 xcodebuild.log; exit 1
       - name: Keep the pictures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: "pictures-${{ strategy.job-index }}", path: docs/design/screenshots/iphone, retention-days: 7 }
       - if: failure()
         run: tail -40 api.log; grep -B2 -A12 "error:" xcodebuild.log | head -150
