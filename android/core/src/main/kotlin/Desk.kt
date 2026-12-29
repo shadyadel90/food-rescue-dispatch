@@ -50,6 +50,8 @@ class Services(
     val server: Server?, val sample: (String) -> Server, val saveToken: (String?) -> Unit = {}, val token: () -> String? = { null },
     /** One shelf for each person, so an offer written by one is never sent in the name of another. Null when the phone cannot keep it safely. */
     val shelf: (userId: String) -> Shelf?, val saveLang: (Lang) -> Unit = {}, val now: () -> Instant = Instant::now,
+    /** Makes the phone's key before the first thing is sealed. That can take long on a slow phone, so it must not hold up the screen. */
+    val prepare: suspend () -> Unit = {},
 )
 
 /** Everything the app knows and does, without a single view. Runs on one thread, so nothing here is locked. */
@@ -90,7 +92,7 @@ class Desk(private val s: Services, lang: Lang) {
     suspend fun signIn(branch: String, login: String, password: String) = busy {
         val api = api ?: return@busy
         try { api.token = api.signIn(branch.trim().lowercase(), login.trim(), password) } catch (e: ApiError) { val key = "signInErrors.${e.code}"; set { it.copy(error = w(if (w.has(key)) key else "signInErrors.other")) }; return@busy }
-        s.saveToken(api.token); start()
+        s.prepare(); s.saveToken(api.token); start()
     }
     /** The sample: invented people on a server inside the app. The person chooses who to be. */
     suspend fun signInToSample(login: String) = busy {
