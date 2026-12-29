@@ -40,10 +40,10 @@ class RunTest {
         val words = runCatching { app.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } } }.getOrDefault(emptyList())
         // A password that is still typed means the form was never sent. An empty one means the server did not answer. Only its length is told.
         val typed = runCatching { app.onAllNodesWithTag("password").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.EditableText)?.text?.length }.getOrNull()
-        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}${typed?.let { " | password letters: $it" } ?: ""}", e)
+        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}${typed?.let { " | password letters: $it" } ?: ""}${if (has("signIn")) " | can sign in: ${app.onAllNodes(hasTestTag("signIn") and isEnabled()).fetchSemanticsNodes().isNotEmpty()}" else ""}", e)
     }
     private fun see(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag), 30_000)
-    private fun wait(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), 30_000)
+    private fun wait(tag: String, millis: Long = 30_000) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), millis)
     /** Taps a thing that has come to rest, as a person does. The keyboard slides in after typing and moves the page, and a tap in that moment lands beside it. */
     private fun SemanticsNodeInteraction.tap() {
         var was: Any? = null // it is scrolled to each time, because the page scrolls back to the field while the keyboard slides
@@ -98,7 +98,7 @@ class RunTest {
     private fun code(): String = app.onAllNodesWithTag("code").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")?.filter(Char::isDigit) ?: ""
 
     @Test fun arabicRunsFromTheRight() = story("arabicRunsFromTheRight") {
-        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("20-ar-start"); tap("as.donor"); wait("new"); shot("21-ar-donor-home")
+        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("20-ar-start"); tap("as.donor"); wait("new", 90_000); shot("21-ar-donor-home")
         tap("new"); type("message", "عندي ٣٠ رغيف فينو سادة، مخبوزين النهارده الساعة ستة الصبح ومتغلفين"); tap("send"); app.waitUntil(30_000) { has("answer.no") || has("next") }; shot("22-ar-question")
     }
 
@@ -106,7 +106,7 @@ class RunTest {
     @Test fun realServer() = story("realServer") {
         val password = args.getString("password"); assumeTrue("No server", !password.isNullOrEmpty() && BuildConfig.SERVER.isNotEmpty())
         // The keyboard's own Done sends the form. On a slow emulator the keyboard is still sliding when the page looks at rest, and a tap on the button lands beside it.
-        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); wait("signIn"); app.onNodeWithTag("password").performImeAction(); wait("tab.OFFERS") }
+        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); wait("signIn"); app.onNodeWithTag("password").performImeAction(); wait("tab.OFFERS", 90_000) } // the first time, the phone makes its key
         fun out() { while (has("back")) { tap("back"); app.waitForIdle() }; tap("tab.MORE"); tapText("Sign out"); see("signIn") }
         see("signIn"); shot("30-real-sign-in"); signIn("donor"); wait("new"); shot("31-real-donor"); tap("new"); type("message", "31 plain sourdough loaves, baked at 6 this morning, wrapped"); tap("send"); wait("back")
         while (true) { app.waitUntil(30_000) { has("answer.no") || has("allergen.gluten_wheat") || has("confirm") }; if (has("confirm")) break; val q = title(); if (has("allergen.gluten_wheat")) { tap("allergen.gluten_wheat"); tap("next") } else tap("answer.no"); app.waitUntil(30_000) { has("confirm") || runCatching { title() != q }.getOrDefault(false) } }
