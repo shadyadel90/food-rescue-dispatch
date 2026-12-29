@@ -1,0 +1,7 @@
+# The secret scan reads every commit of every branch, so this file has to be on the main branch before the tests that use these values are.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The published example of RFC 8291, section 5. It is printed in the standard, and nothing is protected by it."
+regexes = ['''^BTBZMqHH6r4Tts7J_aSIgg$''', '''^yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw$''']
