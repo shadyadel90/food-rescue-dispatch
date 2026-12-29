@@ -457,3 +457,8 @@ test('a connection that Postgres ends for idling takes only its own request with
     assert.equal(await withScope(pool, scope, async (c) => (await c.query<{ n: number }>('SELECT 1 AS n')).rows[0]!.n), 1);
   } finally { await pool.end(); }
 });
+test('a spreadsheet that would leave offers out is refused, and says so', async () => {
+  const headers = { authorization: `Bearer ${await as('DE', 'dispatcher')}` }, n = (await db.owner.query("SELECT count(*)::int n FROM offers WHERE country_code = 'DE' AND counted")).rows[0].n as number; assert.ok(n > 1);
+  await beside({ exportRows: n - 1 }, async (get) => { const r = await get('/v1/offers.csv?days=92', { headers }); assert.equal(r.status, 409); assert.deepEqual(await r.json(), { error: 'too_many_rows' }); });
+  await beside({ exportRows: n }, async (get) => assert.equal((await get('/v1/offers.csv?days=92', { headers })).status, 200));
+});

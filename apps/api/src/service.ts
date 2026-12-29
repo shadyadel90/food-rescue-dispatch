@@ -68,11 +68,11 @@ export class OfferService {
       return (await c.query<{ day: string; status: Status; n: number }>(`SELECT to_char(created_at AT TIME ZONE $1, 'YYYY-MM-DD') AS day, status, count(*)::int AS n FROM offers WHERE created_at >= $2 AND counted GROUP BY 1, 2 ORDER BY 1, 2`, [zone, from])).rows;
     });
   }
-  /** Every line of every offer in those days, for a spreadsheet. Codes and numbers only, no names. */
-  async export(who: Person, days: number): Promise<{ timeZone: string; offers: Offer[] }> {
+  /** Every line of every offer in those days, for a spreadsheet. One offer over the limit means that there are more. Codes and numbers only, no names. */
+  async export(who: Person, days: number, max = 20_000): Promise<{ timeZone: string; offers: Offer[] }> {
     return withScope(this.#p.app, who.scope, async (c) => {
       const zone = (await this.#site(c, who.scope.userId)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
-      return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND counted ORDER BY created_at, id LIMIT 20000`, [from])).rows.map((r) => r.state) };
+      return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND counted ORDER BY created_at, id LIMIT $2`, [from, max + 1])).rows.map((r) => r.state) };
     });
   }
   /** Names for the dockets. An admin can see offers of several branches. */

@@ -10,7 +10,7 @@ import { exportCsv } from './export.ts';
 import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
 import { isCommand, isCursor, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
-export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** People reach this over https, so browsers are told to stay on it. */ https?: boolean; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
+export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; /** The most offers in one spreadsheet. */ exportRows?: number; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** People reach this over https, so browsers are told to stay on it. */ https?: boolean; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
 /** An answer that is not JSON. */
 class Raw { readonly type: string; readonly body: Buffer | string; readonly headers: Record<string, string>; constructor(type: string, body: Buffer | string, headers: Record<string, string> = {}) { this.type = type; this.body = body; this.headers = headers; } }
@@ -97,10 +97,11 @@ export function createApp(o: AppOptions): App {
       }
       case 'GET /v1/totals': case 'GET /v1/offers.csv': {
         if (who.role !== 'dispatcher' && who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
-        const days = Number(q.get('days') ?? 14);
+        const days = Number(q.get('days') ?? 14), max = o.exportRows ?? 20_000;
         if (!Number.isInteger(days) || days < 1 || days > 92) throw new HttpError(400, 'not_valid');
         if (at === 'GET /v1/totals') return [200, { days, totals: await offers.totals(who, days) }];
-        const { timeZone, offers: xs } = await offers.export(who, days);
+        const { timeZone, offers: xs } = await offers.export(who, days, max);
+        if (xs.length > max) throw new HttpError(409, 'too_many_rows'); // a file with days missing would look complete
         return [200, new Raw('text/csv; charset=utf-8', exportCsv(xs, timeZone), { 'content-disposition': `attachment; filename="offers-${days}-days.csv"` })];
       }
       case 'POST /v1/offers': {
