@@ -40,7 +40,7 @@ class RunTest {
         val words = runCatching { app.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } } }.getOrDefault(emptyList())
         // A password that is still typed means the form was never sent. An empty one means the server did not answer. Only its length is told.
         val typed = runCatching { app.onAllNodesWithTag("password").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.EditableText)?.text?.length }.getOrNull()
-        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}${typed?.let { " | password letters: $it" } ?: ""} | the app is ${runCatching { app.activity.lifecycle.currentState.name }.getOrDefault("gone")}", e)
+        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}${typed?.let { " | password letters: $it" } ?: ""} | the app is ${runCatching { app.activity.lifecycle.currentState.name }.getOrDefault("gone")} and knows: ${runCatching { app.activity.home.desk.state.value.run { "$phase, busy $busy, error $error, note $note" } }.getOrDefault("nothing")}", e)
     }
     private fun see(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag), 30_000)
     private fun wait(tag: String, millis: Long = 30_000) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), millis)

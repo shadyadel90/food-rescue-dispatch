@@ -15,4 +15,4 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w -e password "$password" app.stillwarm.test/androidx.test.runner.AndroidJUnitRunner | tee run.log
 mkdir -p shots && adb pull /sdcard/Android/data/app.stillwarm/files/shots/. shots/ || true
-if ! grep -q '^OK (' run.log; then grep -v Password api.log | tail -40; adb logcat -d -t 2000 TestRunner:S '*:E' chromium:V | tail -100; adb shell dumpsys window | grep mCurrentFocus; echo 'Was the screen held up?'; adb logcat -d -s Choreographer:I OpenGLRenderer:I keystore2:V ActivityManager:W | tail -40; exit 1; fi
+if ! grep -q '^OK (' run.log; then grep -v Password api.log | tail -40; adb logcat -d -t 2000 TestRunner:S '*:E' chromium:V | tail -100; adb shell dumpsys window | grep mCurrentFocus; echo 'Was the screen held up?'; adb logcat -d -s Stillwarm:I | tail -60; adb logcat -d -s Choreographer:I OpenGLRenderer:I keystore2:V ActivityManager:W | tail -40; exit 1; fi

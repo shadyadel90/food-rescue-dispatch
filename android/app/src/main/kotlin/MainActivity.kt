@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -29,6 +30,7 @@ import app.stillwarm.core.Lang
 import app.stillwarm.core.SealedFile
 import app.stillwarm.core.SealedShelf
 import app.stillwarm.core.Sealer
+import app.stillwarm.core.Server
 import app.stillwarm.core.Services
 import app.stillwarm.ui.App
 import app.stillwarm.ui.Look
@@ -63,6 +65,13 @@ class KeystoreSealer(private val alias: String = "stillwarm.files") : Sealer {
     override fun open(sealed: ByteArray): ByteArray = cipher().run { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, sealed, 0, 12)); doFinal(sealed, 12, sealed.size - 12) }
 }
 
+/** Only in a debug build: which request went out and when its answer came. Never what was in it. */
+private fun told(real: Server) = Server { method, path, token, body ->
+    val at = System.nanoTime(); val what = "$method ${path.substringBefore('?')}"
+    Log.i("Stillwarm", "$what went out")
+    try { real.send(method, path, token, body).also { Log.i("Stillwarm", "$what ${it.status} after ${(System.nanoTime() - at) / 1_000_000} ms") } } catch (e: java.io.IOException) { Log.i("Stillwarm", "$what no answer, ${e.javaClass.simpleName}"); throw e }
+}
+
 class Home(app: Application) : AndroidViewModel(app) {
     private val files = File(app.noBackupFilesDir, "stillwarm")
     private val sealer = KeystoreSealer()
@@ -71,7 +80,7 @@ class Home(app: Application) : AndroidViewModel(app) {
     /** What the person chose before, or Arabic on an Arabic phone, or English. */
     private val lang = settings.getString("lang", null)?.let { runCatching { Lang.valueOf(it) }.getOrNull() } ?: if (Locale.getDefault().language == "ar") Lang.ar else Lang.en
     val desk = Desk(Services(
-        server = BuildConfig.SERVER.takeIf { it.isNotEmpty() }?.also { check(URI(it).run { scheme == "https" || (BuildConfig.DEBUG && host in setOf("10.0.2.2", "localhost")) }) { "stillwarm.server needs an https address" } }?.let { HttpServer(it) },
+        server = BuildConfig.SERVER.takeIf { it.isNotEmpty() }?.also { check(URI(it).run { scheme == "https" || (BuildConfig.DEBUG && host in setOf("10.0.2.2", "localhost")) }) { "stillwarm.server needs an https address" } }?.let { url -> HttpServer(url).let { real -> if (BuildConfig.DEBUG) told(real) else real } },
         sample = { country -> (app as StillwarmApp).sample.of(country) },
         saveToken = { t -> runCatching { session.write(t?.encodeToByteArray()) } }, token = { runCatching { session.read()?.decodeToString() }.getOrNull() },
         shelf = { user -> SealedShelf(SealedFile(File(files, "queue-${user.filter { it.isLetterOrDigit() || it == '-' }}"), sealer)) },
@@ -84,7 +93,7 @@ class Home(app: Application) : AndroidViewModel(app) {
 private val readex = FontFamily(Font(R.font.readex_pro_regular), Font(R.font.readex_pro_medium, FontWeight.Medium))
 
 class MainActivity : ComponentActivity() {
-    private val home by viewModels<Home>()
+    internal val home by viewModels<Home>() // the emulator test compares what the app knows with what it draws
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
