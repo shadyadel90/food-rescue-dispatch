@@ -43,10 +43,11 @@ export async function load(o: { people: number; runs: number; seconds: number })
     const tokens = new Map<string, string>(), queue = [...logins];
     await Promise.all(Array.from({ length: 10 }, async () => { for (let p = queue.shift(); p; p = queue.shift()) { const r = await call('Sign in, ten at once', 'POST', '/v1/sessions', null, { branch: 'london', login: p.login, password: PASSWORD }); if (r) tokens.set(p.login, r.token); } }));
 
-    let finished = 0; const until = Date.now() + o.seconds * 1000;
+    let finished = 0; const from = Date.now(), whole = o.seconds * 1000;
     const watch = async (login: string, i: number) => {
-      const token = tokens.get(login); if (!token) return; await sleep((i / o.people) * Math.min(EVERY, o.seconds * 1000)); // people do not all look in the same second
-      while (Date.now() < until) { await Promise.all([call('Open list', 'GET', '/v1/offers', token), call('Inbox', 'GET', '/v1/inbox', token)]); await sleep(Math.min(EVERY, Math.max(0, until - Date.now()))); }
+      const token = tokens.get(login); if (!token) return;
+      // People do not all look in the same second. The looks are counted out, because a timer may ring a moment early.
+      for (let at = (i / o.people) * Math.min(EVERY, whole); at < whole; at += EVERY) { await sleep(Math.max(0, from + at - Date.now())); await Promise.all([call('Open list', 'GET', '/v1/offers', token), call('Inbox', 'GET', '/v1/inbox', token)]); }
     };
     const run = async (n: number) => {
       const as = (role: string) => tokens.get(`${role}-load-${n}`) ?? null, ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString(); let offer: any;
