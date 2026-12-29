@@ -96,4 +96,5 @@ input.text { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0;
 /* notes */
 .turn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--soft); font-size: var(--size-s); text-decoration: none; white-space: nowrap; } .turn:hover, .turn[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; } .turn .late { color: var(--ink); font-weight: 500; }
 .inbox ul { max-width: 560px; margin-block: 24px 16px; list-style: none; padding: 0; } .inbox li + li { border-block-start: 1px solid var(--line); }
+.push { max-width: 560px; margin-block-start: 32px; padding-block-start: 16px; border-block-start: 1px solid var(--line); } .push p { margin-block: 8px 12px; color: var(--soft); }
 @media (max-width: 760px) { #top .me:has(+ .turn) { flex: 1 0 0; min-width: 40%; } #top .turn { order: 9; } #top .turn + .lang [aria-pressed='true'] { display: none; } }

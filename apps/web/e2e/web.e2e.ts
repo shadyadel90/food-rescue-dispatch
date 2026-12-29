@@ -1,8 +1,10 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { createECDH } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
+import { runInNewContext } from 'node:vm';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { Gateway, MemoryQuotaStore, MockProvider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
@@ -380,4 +382,48 @@ test('an admin with the overview gives it to somebody and takes it back, and ano
   const { p, faults } = await signIn('alexandria', 'admin-eg', { lang: 'en' }); await p.evaluate((x) => { location.hash = `#people/${x}`; }, id);
   await act(p, 'overview-give'); await p.waitForSelector('[data-act="overview-take"]'); assert.equal(await has(), 1); await act(p, 'overview-take'); await p.waitForSelector('[data-act="overview-give"]'); assert.equal(await has(), 0); assert.deepEqual(faults, []); await p.context().close();
   const other = await signIn('smouha', 'admin-eg2', { lang: 'en' }), near = (await db.owner.query<{ id: string }>("SELECT id FROM people WHERE login = 'dispatcher-eg2'")).rows[0]!.id; await other.p.evaluate((x) => { location.hash = `#people/${x}`; }, near); await other.p.waitForSelector('[data-act="admin-password"]'); assert.equal(await other.p.locator('[data-act="overview-give"]').count(), 0); await other.p.context().close();
+});
+
+test('a push is asked for by a tap, ended by a tap or by signing out, and not offered where it cannot work', async () => {
+  const server = createApp({ pools: db, secret, now, gateway: new Gateway({ providers: [new MockProvider()], cache: null, clock: now, quota: new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 }) }), web: await files(), push: { key: Buffer.alloc(32, 7).toString('base64url'), contact: 'https://stillwarm.example', reach: async () => { throw new Error('nothing is sent here'); } } });
+  await new Promise<void>((ok) => { server.listen(0, '127.0.0.1', ok); }); const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`, p256dh = createECDH('prime256v1').generateKeys('base64url');
+  const devices = async () => (await db.owner.query('SELECT 1 FROM push_devices')).rowCount;
+  /** The browser's own part is made up, because a real one would ask its maker for an address over the network. */
+  const seat = async (o: { lang?: 'ar' | 'en'; phone?: boolean; without?: boolean; userAgent?: string; answer?: string } = {}) => {
+    const ctx = await browser.newContext({ viewport: o.phone ? PHONE : DESK, reducedMotion: 'reduce', ...(o.userAgent ? { userAgent: o.userAgent } : {}) }), p = await ctx.newPage(), faults: string[] = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => faults.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/status of 4/.test(m.text())) faults.push(m.text()); });
+    await p.addInitScript(`(() => { if (!localStorage.getItem('frd.lang')) localStorage.setItem('frd.lang', '${o.lang ?? 'en'}');
+      if (${!!o.without}) { delete window.PushManager; return; }
+      let has = localStorage.getItem('made.up') === '1', right = localStorage.getItem('made.right') ?? 'default'; window.asked = 0;
+      const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/e2e', toJSON: () => ({ keys: { p256dh: '${p256dh}', auth: '${Buffer.alloc(16, 1).toString('base64url')}' } }), unsubscribe: async () => { has = false; localStorage.removeItem('made.up'); return true; } };
+      window.PushManager ??= class {}; window.Notification = class { static get permission() { return right; } static async requestPermission() { window.asked++; right = '${o.answer ?? 'granted'}'; localStorage.setItem('made.right', right); return right; } };
+      const pm = { getSubscription: async () => (has ? sub : null), subscribe: async (x) => { if (!x.userVisibleOnly || x.applicationServerKey.length !== 87) throw new Error('not asked right'); has = true; localStorage.setItem('made.up', '1'); return sub; } };
+      Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', { get: () => pm }); })()`);
+    const enter = async (login: string) => { await p.goto(`${at}/#inbox`); await p.waitForSelector('#sign'); await p.fill('#branch', 'alexandria'); await p.fill('#login', login); await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.inbox .push'); };
+    return { p, faults, enter, text: async () => (await p.textContent('.push'))! };
+  };
+  try {
+    const a = await seat(); await a.enter('dispatcher-eg'); assert.equal(await a.p.evaluate('window.asked'), 0, 'nobody is asked before a tap'); assert.equal(await devices(), 0); await scan(a.p, 'push, off');
+    await act(a.p, 'push-on'); await a.p.waitForSelector('[data-act="push-off"]'); assert.equal(await devices(), 1); assert.equal(await a.p.evaluate('window.asked'), 1);
+    assert.deepEqual(await a.p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => [new URL(r.scope).pathname, new URL((r.active ?? r.waiting ?? r.installing)!.scriptURL).pathname])), [['/', '/sw.js']]);
+    await act(a.p, 'push-off'); await a.p.waitForSelector('[data-act="push-on"]'); assert.equal(await devices(), 0); assert.match(await a.text(), /not told any more/);
+    await act(a.p, 'push-on'); await a.p.waitForSelector('[data-act="push-off"]'); await act(a.p, 'out'); await a.p.waitForSelector('#sign'); for (let i = 0; i < 40 && (await devices()) !== 0; i++) await a.p.waitForTimeout(50); assert.equal(await devices(), 0, 'signing out ends it'); assert.equal(await a.p.evaluate("localStorage.getItem('made.up')"), null);
+    // The tab was closed without signing out. The next person here does not get the notes of the one before.
+    await a.enter('dispatcher-eg'); await act(a.p, 'push-on'); await a.p.waitForSelector('[data-act="push-off"]'); await a.p.evaluate(() => { sessionStorage.clear(); }); await a.p.goto(`${at}/?again`); await a.enter('volunteer-eg'); await a.p.waitForSelector('[data-act="push-on"]'); assert.equal(await a.p.evaluate("localStorage.getItem('made.up')"), null); assert.deepEqual(a.faults, []);
+    const no = await seat({ answer: 'denied' }); await no.enter('charity-eg'); await act(no.p, 'push-on'); await no.p.waitForFunction(() => /blocked in this browser/.test(document.querySelector('.push')?.textContent ?? '')); assert.equal(await no.p.locator('.push button').count(), 0);
+    const old = await seat({ without: true }); await old.enter('charity-eg'); assert.match(await old.text(), /cannot show notes/); assert.equal(await old.p.locator('.push button').count(), 0);
+    const phone = await seat({ without: true, phone: true, lang: 'ar', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' }); await phone.enter('charity-eg'); assert.match(await phone.text(), /الشاشة الرئيسية/); await fits(phone.p, 'push in Arabic'); await scan(phone.p, 'push in Arabic');
+    const off = await signIn('alexandria', 'charity-eg'); await off.p.evaluate(() => { location.hash = '#inbox'; }); await off.p.waitForSelector('.inbox'); assert.equal(await off.p.locator('.push').count(), 0, 'no keys, no button');
+    const page = await fetch(`${at}/sw.js`); assert.match(page.headers.get('content-type')!, /javascript/); assert.match(page.headers.get('content-security-policy')!, /worker-src 'self'; manifest-src 'self'/); assert.equal(((await (await fetch(`${at}/app.webmanifest`)).json()) as { display: string }).display, 'standalone');
+  } finally { server.closeAllConnections(); server.close(); await db.owner.query('DELETE FROM push_devices'); }
+});
+test('the worker makes the words from the kind, opens the inbox, and does nothing else', async () => {
+  const heard = new Map<string, (e: object) => void>(), shown: [string, NotificationOptions][] = [], opened: string[] = []; let pages: object[] = [], work: Promise<unknown> = Promise.resolve();
+  const waitUntil = (p: Promise<unknown>) => { work = p; };
+  runInNewContext((await files()).get('/sw.js')!.body.toString(), { self: { addEventListener: (t: string, f: (e: object) => void) => heard.set(t, f), registration: { showNotification: async (...x: [string, NotificationOptions]) => { shown.push(x); } }, clients: { matchAll: async () => pages, openWindow: async (u: string) => { opened.push(u); } } } });
+  assert.deepEqual([...heard.keys()].sort(), ['notificationclick', 'push'], 'no fetch, no cache');
+  const push = async (json: () => unknown) => { heard.get('push')!({ data: { json }, waitUntil }); await work; return shown.at(-1)!; };
+  assert.equal((await push(() => ({ kind: 'approve', lang: 'en' })))[0], 'An offer is ready to approve'); const ar = await push(() => ({ kind: 'run', lang: 'ar' })); assert.equal(ar[0], 'رحلة متاحة'); assert.equal(ar[1].dir, 'rtl');
+  for (const bad of [() => ({ kind: 'constructor' }), () => ({ kind: '<b>', title: 'x' }), () => null, () => { throw new Error('not json'); }]) assert.equal((await push(bad))[0], 'Your turn');
+  const tap = async () => { let closed = false; heard.get('notificationclick')!({ notification: { close: () => { closed = true; } }, waitUntil }); await work; assert.ok(closed); };
+  await tap(); assert.deepEqual(opened, ['/#inbox']); const told: string[] = []; pages = [{ focus: async () => { told.push('focus'); }, postMessage: (x: string) => told.push(x) }]; await tap(); assert.deepEqual(told, ['focus', 'inbox']); assert.equal(opened.length, 1);
 });

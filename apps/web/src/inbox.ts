@@ -2,6 +2,7 @@ import type { Lang } from '@frd/domain';
 import { button, Fmt, icon } from '@frd/ui';
 import { api, type Inbox, type Me } from './api.ts';
 import { INBOX } from './inbox-words.ts';
+import { pushPart } from './push.ts';
 
 export const inbox: Inbox = { unread: 0, notes: [] };
 export const setInbox = (x: Inbox = { unread: 0, notes: [] }): void => { Object.assign(inbox, x); };
@@ -21,5 +22,5 @@ export function inboxLink(lang: Lang, me: Me, here: boolean): string {
 }
 export function inboxPage(nav: string, lang: Lang, me: Me, now: string): string {
   const w = INBOX[lang], f = format(lang, me);
-  return `<section class="app inbox">${nav}<h1 id="work-h" tabindex="-1">${w.title}</h1><p class="lead">${w.lead}</p>${inbox.notes.length === 0 ? `<p class="none">${w.none}</p>` : `<ul>${inbox.notes.map((n) => `<li><a class="slip" href="#${n.offer ?? `joining/${n.request}`}"><span class="what">${w.kinds[n.kind]}</span><time>${f.at(n.at, now)}</time>${n.read ? '' : `<span class="state">${icon('clock')}${w.fresh}</span>`}</a></li>`).join('')}</ul>${inbox.unread > 0 ? button('notes-read', w.all) : ''}`}</section>`;
+  return `<section class="app inbox">${nav}<h1 id="work-h" tabindex="-1">${w.title}</h1><p class="lead">${w.lead}</p>${inbox.notes.length === 0 ? `<p class="none">${w.none}</p>` : `<ul>${inbox.notes.map((n) => `<li><a class="slip" href="#${n.offer ?? `joining/${n.request}`}"><span class="what">${w.kinds[n.kind]}</span><time>${f.at(n.at, now)}</time>${n.read ? '' : `<span class="state">${icon('clock')}${w.fresh}</span>`}</a></li>`).join('')}</ul>${inbox.unread > 0 ? button('notes-read', w.all) : ''}`}${pushPart(lang, me)}</section>`;
 }

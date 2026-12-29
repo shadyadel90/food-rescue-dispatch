@@ -7,6 +7,7 @@ import { api, ApiError, session, type Me } from './api.ts';
 import { inbox, readNotes, setInbox } from './inbox.ts';
 import { join, JOIN_ACTS, joinForm, loadTraining, minePage, openMine, resetJoin, sendJoin, practiceChosen, sendQuiz, trainingPage, typedInJoin } from './join.ts';
 import { PRACTICE } from './practice-words.ts';
+import { openPush, PUSH_ACTS, signOutPush } from './push.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
 
@@ -134,6 +135,7 @@ async function start(): Promise<void> {
     st.queue = JSON.parse(localStorage.getItem(queueKey(st.me)) ?? '[]') as State['queue']; st.note = st.error = null;
     render(); if (st.me.mustChange) return;
     if (st.me.role === 'volunteer') await loadTraining().catch(() => {}); // only a reminder, so the runs do not wait for it
+    void openPush(st.me, st.lang).then(() => { if (mine === turn && desk.tab === 'inbox') render(); });
     await flush(); await refresh(); if (mine !== turn) return; await route(); if (mine === turn) giveBack();
   } catch (e) { if (mine !== turn) return; if (e instanceof ApiError && e.status === 401) leave(words().ended); else { st.load = 'failed'; st.trace = e instanceof ApiError ? e.trace : null; st.offline = e instanceof ApiError && e.code === 'offline'; if (!st.me) return failedEarly(); } }
   render();
@@ -153,9 +155,10 @@ const counts = (prefix: string) => Object.fromEntries([...document.querySelector
 const ACTS: Record<string, (arg: string) => unknown> = {
   'view-again': async () => { try { if (isView(desk.tab)) await loadView(desk.tab); } catch (e) { say(e); } },
   own: () => { st.ownPassword = true; st.error = null; }, 'own-stop': () => { st.ownPassword = false; st.error = null; },
-  lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); },
+  lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); if (st.me && !st.me.mustChange) void openPush(st.me, st.lang); },
   'notes-read': () => readNotes(),
-  out: () => leave(null), retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
+  'push-on': () => PUSH_ACTS.on(st.me!, st.lang), 'push-off': () => PUSH_ACTS.off(),
+  out: () => { signOutPush(); leave(null); }, retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
   older: async () => { try { const r = await api.list('closed', st.next!); st.closed.push(...r.offers); st.next = r.next; } catch (e) { say(e); } },
   submit: async () => {
     const message = st.draft.trim(); if (!message) { $('message')!.focus(); return; }
@@ -202,7 +205,7 @@ document.addEventListener('click', async (e) => {
   if (name === 'back') return;
   if (name === 'arrive' && st.offer && !st.offer.arrival && !st.offer.arrivalCode?.locked) return render('arrival-code');
   const still = name === 'handover' && before === 'CLAIMED' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked;
-  render(still ? (st.error ? undefined : 'code') : ['lang', 'csv', 'older'].includes(name) ? undefined : st.me ? (st.offer ? 'work-h' : 'g-mine') : 'branch');
+  render(still ? (st.error ? undefined : 'code') : ['lang', 'csv', 'older', 'push-on', 'push-off'].includes(name) ? (name.startsWith('push') ? 'push-h' : undefined) : st.me ? (st.offer ? 'work-h' : 'g-mine') : 'branch');
   if (['lang', 'csv', 'older'].includes(name)) document.querySelector<HTMLElement>(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true });
 });
 document.addEventListener('input', (e) => {
@@ -247,6 +250,8 @@ async function tick(): Promise<void> {
   try { await flush(); const changed = desk.tab === 'operations' && (await loadView('operations')), fresh = (await refresh()) || changed; if ((giveBack() || fresh) && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
 }
 const typing = () => st.dirty || !['offers', 'operations', 'inbox'].includes(desk.tab) || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
+// A push was tapped while the app was open.
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'inbox') location.hash = '#inbox'; });
 setInterval(tick, 10_000); addEventListener('online', () => { st.offline = false; void tick().then(() => render()); }); addEventListener('offline', () => { st.offline = true; render(); });
 document.addEventListener('visibilitychange', () => { void tick(); });
 render(); void start();

@@ -1,4 +1,4 @@
-import type { CardId, Command, FoodKind, Misfit, Offer, PlaceType, Role, Status, Training } from '@frd/domain';
+import type { CardId, Command, FoodKind, Lang, Misfit, Offer, PlaceType, Role, Status, Training } from '@frd/domain';
 
 export interface Account { id: string; name: string; login: string | null; role: Role; branch: string; place: string | null; closed: boolean; mustChange: boolean; you: boolean; /** Only where the admin has the overview too. */ overview?: boolean }
 interface Party { id: string; name: string; lat: number; lng: number }
@@ -24,7 +24,7 @@ export interface AdminApplication extends Application { id: string; name: string
 export type Decision = { decision: 'refuse'; reason: Refusal } | { decision: 'approve'; placeId?: string; place?: PlaceBody };
 export interface AdminEntry { at: string; action: string; actorId: string | null; delta: Record<string, unknown> }
 type BranchBody = { donor: Omit<Party, 'id'>; receiver: Omit<Party, 'id'> & { closes: string; nonprofit: boolean | null } };
-export interface Me { id: string; name: string; role: Role; country: string; branch: string; mustChange: boolean; parties: Record<string, string>; /** An admin has not said yet where this person belongs. */ noPlace?: true; /** May see the counts of the whole organisation. */ overview?: true; /** This is a practice area, with these made-up people in it. */ practice?: { partners: string[] }; now: string; place: { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number; /** Only where there are several destinations. */ several?: { type: PlaceType } }; reader: 'offline' | 'live' }
+export interface Me { id: string; name: string; role: Role; country: string; branch: string; mustChange: boolean; parties: Record<string, string>; /** An admin has not said yet where this person belongs. */ noPlace?: true; /** The key to ask this browser for a push address with. Missing while push is off. */ push?: string; /** May see the counts of the whole organisation. */ overview?: true; /** This is a practice area, with these made-up people in it. */ practice?: { partners: string[] }; now: string; place: { timeZone: string; donor: string; receiver: string; closes: string | null; pickupAt: string; dropoffAt: string; meters: number; /** Only where there are several destinations. */ several?: { type: PlaceType } }; reader: 'offline' | 'live' }
 /** `code` is the server's word for what went wrong. "offline" means that no answer came at all. */
 export class ApiError extends Error { readonly code: string; readonly status: number; readonly trace: string | null; readonly detail: Record<string, unknown>; readonly offer: Offer | null;
   constructor(code: string, status = 0, trace: string | null = null, detail: Record<string, unknown> = {}, offer: Offer | null = null) { super(code); this.code = code; this.status = status; this.trace = trace; this.detail = detail; this.offer = offer; } }
@@ -64,6 +64,8 @@ export const api = {
   totals: async () => (await json<{ totals: { day: string; status: Status; n: number }[] }>('GET', '/v1/totals?days=14')).totals,
   inbox: () => json<Inbox>('GET', '/v1/inbox'),
   readNotes: (ids: string[]) => json<Inbox>('POST', '/v1/inbox/read', { ids }),
+  saveDevice: (d: { endpoint: string; keys: Record<string, string>; lang: Lang }) => json('POST', '/v1/me/push', d),
+  removeDevice: (endpoint: string) => json('DELETE', '/v1/me/push', { endpoint }),
   operations: () => json<Operations>('GET', '/v1/operations'),
   overview: async (days: number) => (await json<{ counts: Count[] }>('GET', `/v1/overview?days=${days}`)).counts,
   ownPassword: (old: string, fresh: string) => json('POST', '/v1/me/password', { old, fresh }),

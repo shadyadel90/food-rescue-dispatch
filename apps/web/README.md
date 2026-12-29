@@ -8,6 +8,7 @@
 | `src/screens.ts` | What each role sees for an offer in each state |
 | `src/admin.ts` | People, branches and the list of changes, for admins |
 | `src/inbox.ts` | What waits for this person, and the number of new notes |
+| `src/push.ts`, `src/sw.ts` | The yes to web push on this device, and the worker that shows one |
 | `src/overview.ts` | Who has the food now, and the counts of the whole organisation |
 | `src/join.ts` | Asking to join, the applicant's page, the training and its quiz |
 | `src/api.ts` | Every request, and what a failure means |
