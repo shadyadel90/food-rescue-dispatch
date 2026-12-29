@@ -91,6 +91,31 @@ export function evaluateRules(lines: readonly LineFacts[], pack: PolicyPack, ctx
   return { decision, lines: lineDecisions, results, packId: pack.id, packVersion: pack.version, evaluatedAt: ctx.now };
 }
 
+/** What the rules say about each line when the food is at the door. It carries its own clock, because the plan of the drive no longer counts. */
+export interface ArrivalReport { arrivedAt: string; pickedUpAt: string; lines: { lineId: string; decision: 'ALLOW' | 'BLOCK' }[]; /** Only what stops a line. */ results: RuleResult[]; packId: string; packVersion: string }
+/**
+ * Runs the limits that time can break once more, with the real minutes on the way in place of the planned ones.
+ * Nobody measures again, and the closing time is left out, because somebody opened the door. Food without an official time gets no invented one.
+ * There is no HOLD here: nobody can settle a doubt at the door, so what would wait is refused.
+ */
+export function arrivalReport(lines: readonly LineFacts[], pack: PolicyPack, trip: { pickedUpAt: string; arrivedAt: string; timeZone: string }): ArrivalReport {
+  const results: RuleResult[] = [], arrived = Date.parse(trip.arrivedAt), way = Math.ceil((arrived - Date.parse(trip.pickedUpAt)) / 60_000);
+  if (!(way >= 0)) throw new Error('Food cannot arrive before it was picked up');
+  const perLine = lines.map((l) => {
+    const stops: RuleResult[] = [], add = (ruleId: RuleId, reason: ReasonCode, params: RuleResult['params']) => stops.push({ ruleId, lineId: l.lineId, outcome: 'BLOCK', reason, params });
+    const kind = kindOf(l, pack), max = foodRule(l, pack)?.maxMinutesOut, d = l.printedDate;
+    if (max !== undefined) { const all = (l.minutesOut ?? max) + way; if (!(all < max)) add('R2', 'out_too_long', { minutes: all, limit: max }); }
+    if (d?.date && d.date < localParts(trip.arrivedAt, trip.timeZone).date && (pack.passedDate[d.kind as Exclude<typeof d.kind, 'unreadable'>] === 'BLOCK' || l.qualityInspection?.ok !== true)) add('R3', 'date_passed', { date: d.date });
+    if ((kind === null || kind === 'dry_bakery') && !(l.packaged === true && d?.date)) {
+      const age = l.bakedAt === null ? NaN : (arrived - Date.parse(l.bakedAt)) / 3_600_000;
+      if (!(age <= pack.maxAgeHours)) add('R4', 'too_old', { hours: Number.isFinite(age) ? Math.floor(age) : pack.maxAgeHours, limit: pack.maxAgeHours });
+    }
+    results.push(...stops);
+    return { lineId: l.lineId, decision: stops.length > 0 ? 'BLOCK' as const : 'ALLOW' as const };
+  });
+  return { arrivedAt: trip.arrivedAt, pickedUpAt: trip.pickedUpAt, lines: perLine, results, packId: pack.id, packVersion: pack.version };
+}
+
 function evaluateLine(l: LineFacts, pack: PolicyPack, ctx: RuleContext): RuleResult[] {
   const out: RuleResult[] = [];
   const add = (ruleId: RuleId, outcome: RuleResult['outcome'], reason: ReasonCode, params: RuleResult['params'] = {}) => out.push({ ruleId, lineId: l.lineId, outcome, reason, params });

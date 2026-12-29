@@ -12,7 +12,8 @@ The short version is in the [README](../README.md).
 | Anthropic and OpenAI style adapters | Written and tested on hand-written HTTP answers. **No live call has been made** |
 | The reader in the demo and evals | An offline keyword reader, **not a model**. Its cost is simulated |
 | Web app for five roles, and its HTTP API | Real, on Postgres. Runs locally or in containers. Not deployed |
-| Notifications, storage, data regions | Interfaces and logic with fakes. No provider is wired in |
+| Notes to people | An inbox on the web. Nothing is sent out |
+| Push, storage, data regions | Interfaces and logic with fakes. No provider is wired in |
 | Voice and photos | Typed transcripts and staged photo notes. No speech or image recognition |
 | Audit trail | Real. The database writes it, and a changed or missing entry is found |
 | Admin panel | Real: people, branches, roles and every change made to them |

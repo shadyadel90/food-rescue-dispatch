@@ -59,6 +59,9 @@ const EARLIER: [Kind, Until][] = [['plain', 'received'], ['plain', 'received'], 
 
 const blank: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: 'piece', fillings: [], needsChilling: false, bakedAt: null, printedDate: null, allergens: [], allergenCheckExhausted: false, packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 
+/** The last 14:00 UTC that has passed, when Alexandria, Berlin, London and Austin are all at work. It is never ahead of the database, which refuses food that arrives later than now. */
+export const lastAfternoon = (now: number): number => { const today = Date.parse(`${new Date(now).toISOString().slice(0, 10)}T14:00:00Z`); return today > now ? today - 86_400_000 : today; };
+
 /** Fills a database that has only the demo people. Every offer is moved by the real workflow, so no row shows something that could not happen. */
 export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds; secret: string; now: number; days?: number }): Promise<Record<string, Record<string, number>>> {
   if ((await o.owner.query('SELECT 1 FROM offers LIMIT 1')).rowCount) throw new Error('This database already has offers. Sample data goes only into an empty one.');
@@ -72,23 +75,27 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
   const out: Record<string, Record<string, number>> = {};
   let n = 0;
 
-  for (const key of Object.keys(ZONE) as Key[]) {
-    const writer = (login: string): Person => { const p = logins.get(`${login}-${key.toLowerCase()}`)!; return { role: 'donor', scope: { ...o.demo[key], orgPath: p.org_path, userId: p.id } }; };
-    const who = (role: Role, second = false): Person => { const p = logins.get(`${role}${second ? '2' : ''}-${key.toLowerCase()}`)!; return { role, scope: { ...o.demo[key], orgPath: p.org_path, userId: p.id } }; };
+  for (const area of [...Object.keys(ZONE), 'GB2'] as (Key | 'GB2')[]) {
+    const key = area.slice(0, 2) as Key;
+    const writer = (login: string): Person => { const p = logins.get(`${login}-${area.toLowerCase()}`)!; return { role: 'donor', scope: { ...o.demo[area], orgPath: p.org_path, userId: p.id } }; };
+    const who = (role: Role, second = false): Person => { const p = logins.get(`${role}${second ? '2' : ''}-${area.toLowerCase()}`)!; return { role, scope: { ...o.demo[area], orgPath: p.org_path, userId: p.id } }; };
     const step = async (id: string, by: Person, cmd: Command, minutes: number): Promise<Offer> => {
       clock += minutes * 60_000;
       const r = await offers.command(by, id, cmd);
       if (!r?.ok) throw new Error(`${key}: ${cmd.type} was refused, ${r ? r.error.code : 'not found'}`);
       return r.offer;
     };
-    const taker = (f: Offer): Person => { const p = takers.get(f.receiverId!)!; return { role: 'charity', scope: { ...o.demo[key], orgPath: p.org_path, userId: p.id } }; };
+    const taker = (f: Offer): Person => { const p = takers.get(f.receiverId!)!; return { role: 'charity', scope: { ...o.demo[area], orgPath: p.org_path, userId: p.id } }; };
     /** From the yes of the destination to the signature. */
     const carry = async (f: Offer, until: Until): Promise<Offer> => {
       const by = taker(f), id = f.id;
       f = await step(id, by, { type: 'charityRespond', answer: 'accept_all' }, 8);
       if (until !== 'accepted') f = await step(id, who('volunteer'), { type: 'claim', codeHash: '' }, 4);
       if (['picked', 'received', 'refused'].includes(until)) f = await step(id, who('volunteer'), { type: 'handover', code: offers.revealCode(f)!, counts: { ...f.charity!.quantities }, spoilage: [], packagingDamaged: false }, 25);
-      if (until === 'received' || until === 'refused') f = await step(id, by, { type: 'receive', result: until === 'received' ? 'received' : 'rejected' }, 21);
+      if (until === 'received' || until === 'refused') {
+        f = await step(id, who('volunteer'), { type: 'arrive', code: offers.revealArrivalCode(f)! }, 18);
+        f = await step(id, by, until === 'received' ? { type: 'receive', result: 'received' } : { type: 'receive', result: 'rejected', lines: Object.fromEntries(Object.keys(f.handover!.counts!).map((l) => [l, { received: 0, reason: 'quality' as const }])) }, 3);
+      }
       return f;
     };
     /** Where there is another place, a "no" is not the end. The dispatcher looks again, and the next one takes it. */
@@ -100,7 +107,7 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       const yesterday = localParts(new Date(at - 86_400_000).toISOString(), ZONE[key]).date;
       const photo = (p: Partial<PhotoObservation>): PhotoObservation[] => [{ photoId: 'p1', kind: 'label', text: null, readable: true, count: null, suspectedSpoilage: [], ...p }];
       const photos = kind === 'count' ? photo({ kind: 'product', count: count - 12 }) : kind === 'expired' ? photo({ text: `USE BY ${yesterday}` }) : kind === 'old' ? photo({ text: `BEST BEFORE ${yesterday}` }) : [];
-      const made = await offers.submit(who('donor'), { clientKey: `sample-${key}-${n}`, message, photos });
+      const made = await offers.submit(who('donor'), { clientKey: `sample-${area}-${n}`, message, photos });
       if (typeof made === 'string') throw new Error(`${key} is not a branch`);
       let f = made.offer!; const id = f.id;
       if (until !== 'draft') {
@@ -116,12 +123,12 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
         if (until === 'declined') { f = await sayNo(f); if (f.status === 'IN_REVIEW') f = await carry(await step(id, who('dispatcher'), { type: 'approve' }, 5), 'received'); }
         else if (until !== 'approved') f = await carry(f, until);
       }
-      (out[key] ??= {})[f.status] = (out[key]![f.status] ?? 0) + 1;
+      if (area === key) (out[key] ??= {})[f.status] = (out[key]![f.status] ?? 0) + 1;
     };
     /** Food that is not bread. The donor types the facts, because no reader fills in a temperature. */
     const other = async (x: Food, at: number): Promise<void> => {
       clock = at; n += 1;
-      const donor = x.from ? writer(x.from) : who('donor'), made = await offers.submit(donor, { clientKey: `sample-${key}-${n}`, message: x.say(x.count), photos: [] });
+      const donor = x.from ? writer(x.from) : who('donor'), made = await offers.submit(donor, { clientKey: `sample-${area}-${n}`, message: x.say(x.count), photos: [] });
       if (typeof made === 'string') throw new Error(`${key} is not a branch`);
       const id = made.offer!.id, ago = (m: number) => new Date(at - m * 60_000).toISOString(), day = (d: number) => addDays(localParts(ago(0), ZONE[key]).date, d);
       const line: LineFacts = { ...blank, itemCode: x.item, quantity: x.count, ...(typeof x.facts === 'function' ? x.facts(ago, day) : x.facts) };
@@ -139,6 +146,7 @@ export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds
       const date = localParts(new Date(o.now - day * 86_400_000).toISOString(), ZONE[key]).date;
       await one(kind, 12 + ((day * 7 + i * 11) % 30), until, Date.parse(zonedToUtc(date, 11 + i, 20, ZONE[key])));
     }
+    if (area !== key) continue; // the second area has only days that are over, and is not in what is returned
     // Far enough back that the longest run above has ended by now. At night nothing would pass the rules, so the last afternoon stands in.
     const start = o.now - 80 * 60_000, here = localParts(new Date(start).toISOString(), ZONE[key]), mins = here.hour * 60 + here.minute;
     const base = mins >= 390 && mins <= 1020 ? start : Date.parse(zonedToUtc(mins > 1020 ? here.date : localParts(new Date(start - 86_400_000).toISOString(), ZONE[key]).date, 15, 0, ZONE[key]));

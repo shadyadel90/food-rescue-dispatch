@@ -30,6 +30,9 @@
     "ios:words": "node ios/words.ts",
     "ios:fixtures": "node scripts/with-postgres.ts node ios/fixtures.ts",
     "query:speed": "node scripts/with-postgres.ts node scripts/query-speed.ts",
+    "backup": "node scripts/backup.ts",
+    "restore:check": "node scripts/restore-check.ts",
+    "load": "node scripts/with-postgres.ts node scripts/load.ts",
     "app": "node scripts/with-postgres.ts node apps/api/src/main.ts",
     "web:build": "node apps/web/build.ts"
   },
