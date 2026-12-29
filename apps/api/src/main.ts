@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { gatewayFromEnv, limitsFromEnv } from '@frd/ai/node';
 import { migrate, poolFor } from '@frd/db';
+import { pushFromEnv } from '@frd/platform';
 import { files } from '../../web/build.ts';
 import { makePractice } from './first.ts';
 import { createApp, lastAfternoon, sampleOffers, seedDemo } from './index.ts';
@@ -20,8 +21,8 @@ await sampleOffers({ owner, pools, demo, secret, now: now() });
 await makePractice(owner, 'GB');
 await owner.end();
 const gateway = gatewayFromEnv(), mode = gateway.providerIds;
-const app = createApp({ web: await files(), pools, secret, now, gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock', log: (msg, more) => { if (msg.includes('failed')) console.error(msg, more); } });
-void app.timer.start();
+const app = createApp({ web: await files(), pools, secret, now, gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock', push: pushFromEnv(process.env), log: (msg, more) => { if (msg.includes('failed')) console.error(msg, more); } });
+void app.start();
 const port = Number(process.env['PORT'] ?? 8787);
 app.listen(port, '127.0.0.1', () => { console.log(`
 Open http://127.0.0.1:${port}   Password for everyone: ${password}

@@ -10,6 +10,9 @@ test('the API container gets every reader setting that the code reads, and none 
   assert.equal(names.length, 10);
   for (const n of names) assert.ok(service('api').includes(`${n}: \${${n}:-}\n`), n);
 });
+test('push is off in the containers until its two settings are filled in', () => {
+  for (const n of ['FRD_PUSH_KEY', 'FRD_PUSH_CONTACT']) { assert.match(read('.env.example'), new RegExp(`^${n}=$`, 'm')); assert.ok(service('api').includes(`${n}: \${${n}:-}\n`), n); assert.ok(!service('setup').includes(n), n); }
+});
 test('the set-up gets the settings of the first organisation, and the API never sees the first password', () => {
   for (const n of ['FRD_FIRST_ORG', 'FRD_FIRST_AREA', 'FRD_FIRST_COUNTRY', 'FRD_FIRST_TIME_ZONE', 'FRD_FIRST_ADMIN_LOGIN', 'FRD_FIRST_ADMIN_PASSWORD', 'FRD_PRACTICE']) { assert.match(read('.env.example'), new RegExp(`^${n}=$`, 'm')); assert.ok(service('setup').includes(`${n}: \${${n}:-}\n`), n); assert.ok(!service('api').includes(n), n); }
 });

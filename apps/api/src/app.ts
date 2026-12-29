@@ -3,18 +3,19 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { validate, type QuotaLimits } from '@frd/ai';
 import { canSee, JUDGES, describeResult, describeWarning, packForCountry, type Lang, type Offer, type Role } from '@frd/domain';
 import { missingMigrations, withScope, type DbScope } from '@frd/db';
-import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log } from '@frd/platform';
+import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log, type PushOptions } from '@frd/platform';
 import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
 import { Practice, SOONEST } from './practice.ts';
 import { Timer } from './timer.ts';
 import { InboxService, parseRead } from './inbox.ts';
+import { parseDevice, parseEndpoint, PushService } from './push.ts';
 import { OverviewService } from './overview.ts';
 import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
 import { bool, obj, isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
-export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
+export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** Web push. Without it there is no button, no route and no call out. */ push?: PushOptions; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
 /** An answer that is not JSON. */
 class Raw { readonly type: string; readonly body: Buffer | string; readonly headers: Record<string, string>; constructor(type: string, body: Buffer | string, headers: Record<string, string> = {}) { this.type = type; this.body = body; this.headers = headers; } }
@@ -23,7 +24,7 @@ interface Applicant extends Omit<Person, 'role'> { role: 'applicant' }
 type Who = (Person | Applicant) & { name: string; mustChange: boolean; practice: boolean };
 interface Seen { route: string; who: Who | null; offer: string | null }
 class HttpError extends Error { readonly status: number; constructor(status: number, code: string) { super(code); this.status = status; } }
-export interface App extends Server { /** Moves what is due, and lets the partners in practice take their turn. */ sweep(): Promise<number>; /** Calls it when something is due. Nothing happens before it is started. */ timer: Timer }
+export interface App extends Server { /** Moves what is due, and lets the partners in practice take their turn. */ sweep(): Promise<number>; /** Calls it when something is due. Nothing happens before it is started. */ timer: Timer; /** Sends the notes, by a timer of its own. Null while push is off. */ push: PushService | null; start(): Promise<void>; stop(): Promise<void> }
 
 export function createApp(o: AppOptions): App {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true), log = o.log ?? (() => {});
@@ -31,7 +32,8 @@ export function createApp(o: AppOptions): App {
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
   const admin = new AdminService(o.pools.app, hasher, now), joining = new JoinService(o.pools.app, hasher, now, o.secret), overview = new OverviewService(o.pools.app, now), inbox = new InboxService(o.pools.app, now);
   const saved = (at: number) => timer.hear(at), offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor, saved }), practice = new Practice({ pools: o.pools, codes, now, joining, log, saved });
-  const sweep = async () => (await offers.sweep((offer_id, error) => log('timer could not move an offer', { offer_id, error }))) + (await quietly(practice.round()) ?? 0);
+  const push = o.push ? new PushService({ pools: o.pools, now, push: o.push, log }) : null, noted = () => push?.timer.hear(now()); // after a save that can leave a note
+  const sweep = async () => { try { return (await offers.sweep((offer_id, error) => log('timer could not move an offer', { offer_id, error }))) + (await quietly(practice.round()) ?? 0); } finally { noted(); } };
   const timer = new Timer({ now, log, round: sweep, next: async () => { const at = [await offers.nextDue(), practice.next].filter((x) => x !== null); return at.length > 0 ? Math.min(...at) : null; } });
   /** Practice never holds up anything else. */
   const quietly = <T>(work: Promise<T>) => work.catch((error: unknown) => { log('practice failed', { error }); return null; });
@@ -79,13 +81,14 @@ export function createApp(o: AppOptions): App {
     if (at === 'POST /v1/join') {
       seen.route = at; const p = parseJoin(await json(req)); if (!p) throw new HttpError(400, 'not_valid');
       const r = await joining.apply(p); if (r !== 'ok') throw new HttpError(r === 'too_many_tries' ? 429 : 409, r);
+      noted();
       await quietly(practice.welcome(p.area.trim().toLowerCase()));
       return [201, { ok: true }]; // no id and no name: they sign in to see more
     }
     const t = tokens.verify((req.headers.authorization ?? '').replace(/^Bearer /, ''));
     if (!t) throw new HttpError(401, 'sign_in_needed');
     // The whole request first, then who sent it. Someone who sends slowly must not outlast their account.
-    const sent = req.method === 'POST' || req.method === 'PATCH' ? await raw(req) : '', body = () => parsed(sent);
+    const sent = req.method === 'POST' || req.method === 'PATCH' || at === 'DELETE /v1/me/push' ? await raw(req) : '', body = () => parsed(sent);
     const who = await person(t);
     seen.who = who;
     if (parts[1] === 'offers' && isUuid(parts[2] ?? '')) seen.offer = parts[2]!;
@@ -96,14 +99,21 @@ export function createApp(o: AppOptions): App {
     if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, body);
     const lang = q.get('lang') === 'ar' ? 'ar' : q.get('lang') === 'en' ? 'en' : null;
     switch (at) {
-      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), ...(await overview.allowed(who) ? { overview: true } : {}), ...(who.practice ? { practice: { partners: await practice.partners(who.scope) } } : {}), reader: who.practice || simulated() ? 'offline' : 'live' }];
+      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), ...(await overview.allowed(who) ? { overview: true } : {}), ...(who.practice ? { practice: { partners: await practice.partners(who.scope) } } : {}), reader: who.practice || simulated() ? 'offline' : 'live', ...(push ? { push: push.publicKey } : {}) }];
+      case 'POST /v1/me/push': case 'DELETE /v1/me/push': {
+        if (!push) throw new HttpError(404, 'not_found');
+        if (at.startsWith('DELETE')) { const e = parseEndpoint(body()); if (!e) throw new HttpError(400, 'not_valid'); await push.remove(who, e); return [200, { ok: true }]; }
+        const d = parseDevice(body()); if (!d) throw new HttpError(400, 'not_valid');
+        if (!(await push.save(who, d))) throw new HttpError(403, 'role_not_permitted');
+        return [201, { ok: true }];
+      }
       case 'POST /v1/me/password': return ownPassword(who, body());
       case 'GET /v1/me/training': case 'POST /v1/me/training': if (who.role !== 'volunteer') throw new HttpError(403, 'role_not_permitted'); return training(at, who, body);
       case 'GET /v1/offers': {
         const before = q.get('before');
         if (before !== null && !/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z_[0-9a-f-]{36}$/.test(before)) throw new HttpError(400, 'not_valid');
         const r = await offers.list(who, q.get('state') !== 'closed', before);
-        if (who.practice && q.get('state') !== 'closed' && r.offers.length === 0) { await quietly(practice.fill(who)); timer.hear(now() + SOONEST); }
+        if (who.practice && q.get('state') !== 'closed' && r.offers.length === 0) { await quietly(practice.fill(who)); noted(); timer.hear(now() + SOONEST); }
         return [200, { offers: r.offers.map((x) => view(who.role, x)), next: r.next, now: new Date(now()).toISOString() }];
       }
       case 'GET /v1/totals': case 'GET /v1/offers.csv': {
@@ -180,6 +190,7 @@ export function createApp(o: AppOptions): App {
         if (cmd.type !== 'claim' && !canSee(offer, who.role, who.scope.userId)) { await offers.refused(who, parts[2]!, cmd.type, 'role_not_permitted'); throw new HttpError(403, 'role_not_permitted'); }
         const r = await offers.command(who, parts[2]!, cmd, seen);
         if (!r) throw new HttpError(404, 'not_found');
+        if (r.ok) noted();
         if (who.practice) timer.hear(now() + SOONEST); // a partner may be next
         const seesIt = canSee(r.offer, who.role, who.scope.userId);
         // A charity that said no is done with it. Where the food goes next is not theirs to see, so they get what they knew, closed.
@@ -291,12 +302,13 @@ export function createApp(o: AppOptions): App {
       return send(res, 500, { error: 'internal', trace_id: trace });
     });
   });
-  return Object.assign(server, { sweep, timer });
+  const both = [timer, ...(push ? [push.timer] : [])];
+  return Object.assign(server, { sweep, timer, push, start: async () => { await Promise.all(both.map((t) => t.start())); }, stop: async () => { await Promise.all(both.map((t) => t.stop())); } });
 }
 const daysOf = (q: URLSearchParams): number => { const days = Number(q.get('days') ?? 14); if (!Number.isInteger(days) || days < 1 || days > 92) throw new HttpError(400, 'not_valid'); return days; };
 /** The page may load its own files, talk to its own server, and nothing else. */
-const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'POST /v1/admin/people/:id/overview', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/overview', 'GET /v1/operations', 'GET /v1/inbox', 'POST /v1/inbox/read', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/arrival-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
+const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'POST /v1/me/push', 'DELETE /v1/me/push', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'POST /v1/admin/people/:id/overview', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/overview', 'GET /v1/operations', 'GET /v1/inbox', 'POST /v1/inbox/read', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/arrival-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** A charity does not see which other places were asked before it, or that they said no. */
 const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
 function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }
