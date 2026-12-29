@@ -74,3 +74,14 @@
 - A note goes away when the offer moves on. An admin hears of a request to join, which part 2 had left open.
 - No phone code changed, and the phones do not show the inbox yet.
 - Next: web push, with its keys, the sender and the service worker.
+
+**Part 7, first half** ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)), 29 December 2026, before part 4.
+
+- `023_practice.sql`: the marks on a practice area and its people, and what an owner that is no superuser may do.
+- `apps/api/src/timer.ts`: it asks the database nothing while nothing is due.
+- `apps/api/src/first.ts`: the first organisation with its admin, and the practice area. Each is made once.
+- `apps/api/src/practice.ts`: the partners.
+- Web: a line above every page of practice, what a partner says at the door, and a button that gives or takes the overview.
+- Tried with the two real programs on a database whose owner is an ordinary login. Nothing was put online.
+- No phone code changed. A phone shows practice only by the names of its places, and does not show what a partner says at the door, so a volunteer on a phone cannot finish a practice run.
+- Next: `scripts/backup.ts`, `scripts/restore-check.ts`, `scripts/load.ts` and `render.yaml`. The host must ask `/healthz` and not `/readyz`, or the database never sleeps. A restore needs the same owner's name, because the policies of `023` name it.

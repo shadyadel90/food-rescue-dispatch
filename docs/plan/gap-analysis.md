@@ -17,7 +17,7 @@ What was asked for on 27 December 2026 against commit `5420d6e`. Security work i
 | Joining | **Have** on the web, for volunteers, sources and destinations. An admin decides. **Missing** on the phones | 2, 4, [ADR 0023](../adr/0023-people-can-ask-to-join.md) |
 | Signing in and out, on web and phones | **Have** | |
 | A language model, free or not | **Partly.** The adapters, a free service and a local model can be set up without code, and contact details are hidden first. None was ever called. The offline reader works for free | 6, [ADR 0026](../adr/0026-hide-contact-details.md) |
-| Somebody can really try it | **Partly.** A demo page, and the full app on one computer | 7, [ADR 0027](../adr/0027-one-small-place-to-run-it.md) |
+| Somebody can really try it | **Partly.** A demo page, and the full app on one computer, with a practice area where one person finishes a run on the web. Not online yet | 7, [ADR 0027](../adr/0027-one-small-place-to-run-it.md) |
 | More than one country | **Have** in the rules, for four countries, and as one page of counts for one organisation. Countries in separate databases are not added up | 5, [ADR 0025](../adr/0025-one-overview.md) |
 | Fast queries | **Have.** [Measured](../query-speed.md) on 100,160 made-up offers. Many people at once: not measured | 7 |
 | The three apps | **Have.** The phones lack the end of an unsigned run | 4 |

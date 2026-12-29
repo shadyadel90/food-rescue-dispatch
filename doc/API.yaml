@@ -302,6 +302,22 @@ paths:
       responses:
         '200': { description: password shown once }
         '409': { description: own_account }
+  /v1/admin/people/{id}/overview:
+    post:
+      tags: [admin]
+      summary: Give or take the overview; only for an admin who has it, and not for their own account
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [allowed], properties: { allowed: { type: boolean } } }
+      responses:
+        '200': { description: ok }
+        '403': { $ref: '#/components/responses/Role' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: own_account }
   /v1/admin/branches:
     get:
       tags: [admin]

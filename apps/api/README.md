@@ -19,6 +19,7 @@
 | `GET, POST /v1/admin/people` | Admin | Lists people, adds one and shows their first password once |
 | `PATCH /v1/admin/people/:id` | Admin | Changes name, role or branch. Closes or opens the account |
 | `POST /v1/admin/people/:id/password` | Admin | Makes a new password and shows it once |
+| `POST /v1/admin/people/:id/overview` | Admin who has the overview | Gives the overview to that person, or takes it back |
 | `GET, POST /v1/admin/branches` | Admin | Lists branches, adds one with its bakery and charity |
 | `PATCH /v1/admin/branches/:path` | Admin | Changes the bakery and the charity, where there is one of each |
 | `GET, POST /v1/admin/places` | Admin | Lists sources and destinations, adds one |

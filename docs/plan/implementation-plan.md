@@ -55,9 +55,9 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 
 ## Part 7. Online ([ADR 0027](../adr/0027-one-small-place-to-run-it.md))
 
-1. The timer moves to `apps/api/src/timer.ts` and sleeps until the next due time.
-2. `setup.ts`: first organisation, area and admin. `023_practice.sql` and `practice.ts`.
-3. `scripts/backup.ts`, `scripts/restore-check.ts`, `scripts/load.ts`. `render.yaml`, with no secret in it.
+1. **Built.** The timer moves to `apps/api/src/timer.ts` and sleeps until the next due time.
+2. **Built.** `first.ts`: first organisation, area and admin. `023_practice.sql` and `practice.ts`.
+3. Next: `scripts/backup.ts`, `scripts/restore-check.ts`, `scripts/load.ts`. `render.yaml`, with no secret in it.
 4. The runbook. Then the owner makes the accounts.
 
 **To undo:** stop the service. The database stays.

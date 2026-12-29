@@ -58,7 +58,7 @@ test('a place person gets an open place of the same area and side, and is decide
   assert.equal(await decide(admin, to, true, a.receiver), true); assert.deepEqual([(await row(to)).role, (await row(to)).place_id], ['charity', a.receiver]); await assert.rejects(decide(admin, to, false), /already decided/);
 });
 test('the form makes applicants only, in open areas only', async () => {
-  assert.deepEqual((await db.app.query('SELECT * FROM join_areas()')).rows, [{ code: 'area-a', country: 'EG' }, { code: 'area-gb', country: 'GB' }]);
+  assert.deepEqual((await db.app.query('SELECT * FROM join_areas()')).rows, [{ code: 'area-a', country: 'EG', practice: false }, { code: 'area-gb', country: 'GB', practice: false }]);
   for (const area of ['area-b', 'nowhere', '']) assert.equal(await apply('volunteer', area), null, area); await assert.rejects(apply('admin'), /check constraint/);
   await assert.rejects(apply('source', 'area-a', null), /check constraint/); await assert.rejects(apply('volunteer', 'area-a', PLACE), /check constraint/); await assert.rejects(apply('source', 'area-a', { ...PLACE, role: 'admin' }), /a type, a name/);
   await apply('volunteer', 'area-a', null, 'Same-One'); await assert.rejects(apply('volunteer', 'area-a', null, 'same-one'), /people_tenant_id_login_key/);

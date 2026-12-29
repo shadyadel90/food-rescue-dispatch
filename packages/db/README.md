@@ -26,13 +26,14 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `020_overview.sql` | The right to see counts over all areas and countries of an organisation, the one function that gives them, and a mark for practice areas |
 | `021_reading_dates.sql` | Readings are deleted after 30 days |
 | `022_notes.sql` | Notes that say whose turn it is, written inside the save, read only by their own person, and deleted after 30 days |
+| `023_practice.sql` | A practice area and its made-up people, who has the overview, and what the owner may do where it is an ordinary login |
 
 | Login | May write |
 |---|---|
 | `frd_app` | Offers, approvals, history, files and some fields of a person. It reads notes and marks them as read. For an admin also people, branches and parties. **Not** rule results |
 | `frd_rules` | Rule results and arrival results, and nothing else |
 | `frd_ai` | Readings and costs. It may correct the cost of a call, and nothing else |
-| `frd_timer` | Nothing. It sees where an offer is and when it is due |
+| `frd_timer` | Nothing. It sees where an offer is and when it is due, and which areas are practice |
 | `frd_audit` | Nothing. It reads the audit trail of one tenant |
 
 `npm run test:db` starts a throwaway Postgres. Set `FRD_ADMIN_DATABASE_URL` to use your own **empty** database. It must be a superuser's address on a server with trust authentication, because the three logins have no password. That is for tests only.

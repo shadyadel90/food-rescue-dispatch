@@ -36,7 +36,7 @@ npm run android:assets
 
 ## Where to start
 
-Part 4. Parts 5 and 6 and the inbox of part 8 are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
+Part 4, or the second half of part 7: backups, the restore check, the load check and `render.yaml`. Parts 5 and 6, the first half of part 7 and the inbox of part 8 are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
 
 Things that are easy to miss:
 - `rule_results` is saved in a transaction of its own, so a version can be taken although the offer never reached it.
@@ -47,6 +47,9 @@ Things that are easy to miss:
 - `audit_keep` drops every field that it does not list. The newest list is in `019`.
 - A new table needs the policy `not_applicant` of `018`. The test in `joining.test.ts` walks every table that the API may read, and fails without it.
 - A new table that hangs on an offer needs the policy `own_offer` of `019`. For `offer_events` it holds for writing too, so a move writes its history before it hands the offer to another place.
+- The owner may be held by row security ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)). A function that runs as the owner, or a migration that changes rows, needs a policy `owner_*` as in `023` for each table and act. Without one it finds nothing and says nothing. Test it with `freshDb({ plain: true })`.
+- `audit_append` was replaced in `023`, and `join_areas` too.
+- Whatever makes an offer due at a new time has to go through `#run` or `submit`, which tell the timer.
 - `most_minutes_out` in `019` repeats the official minutes of the packs, as `clears_by_rule` in `015` does. A changed number needs a new migration.
 - A client from before signs with no time and no lines. Keep accepting that until both phone apps have changed.
 - Everything below the first line of `extract` in the gateway sees the hidden text only. A new reader or a new use of the message belongs below it.

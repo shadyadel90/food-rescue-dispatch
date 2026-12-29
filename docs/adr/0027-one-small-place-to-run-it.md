@@ -1,6 +1,6 @@
 # 0027. One small free place to run it, and a practice area
 
-**Accepted, 27 December 2026. Not built yet.**
+**The timer, the first set-up and the practice area are built, 29 December 2026. Backups, the restore check, the load check and the hosting file are not.**
 
 ## Why a decision was needed
 
@@ -15,6 +15,15 @@ The full app has only run on one computer, so two people on two phones cannot sh
 **The first organisation, area and admin come from settings**, once and only on an empty database. The admin must change the password at the first sign-in.
 
 **A practice area, clearly labelled on every screen.** Whoever joins is approved at once. Made-up partners answer after a short while, so one person can finish a run. They are ordinary accounts marked as made-up. They use the same commands, rules and database checks as everybody, and the history marks their steps as automatic. An area is made as practice or real and can never change. A practice account has no way into a real area except a new application.
+
+**Added 29 December 2026, when it was built:**
+
+- The practice area has an organisation of its own. Everything in the app is separated by organisation already, so its food, people and logins cannot meet real ones, and the overview of a real organisation cannot see it. Postgres refuses to mix the two.
+- A partner takes its step after 20 to 60 seconds. Where a visitor has that part and was there in the last five minutes, the partner leaves it to them for five minutes.
+- A partner never states the facts of a visitor's food, never settles a doubt and never does a review. What the rules hold stays held.
+- At a door, the page writes what the made-up donor or charity says. The code is still typed and still checked.
+- The practice charity shuts at 23:59, so for some minutes before midnight the rules let nothing start.
+- The owner of a hosted database may be an ordinary login that row security holds too. Then the locks that run as the owner would find nothing. `023_practice.sql` lets the owner, and no login of the services, do what those locks do. Of the food it may only read.
 
 **Before real users:** encrypted backups with a restore that was tried, the newest audit hash kept beside them, and a load check with many people at once.
 

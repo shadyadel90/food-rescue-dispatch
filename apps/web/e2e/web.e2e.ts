@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { Gateway, MemoryQuotaStore, MockProvider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
-import { createApp, sampleOffers, seedDemo, type App } from '../../api/src/index.ts';
+import { createApp, makePractice, sampleOffers, seedDemo, type App } from '../../api/src/index.ts';
 import { files } from '../build.ts';
 
 /** People in a browser, on the real API and a real Postgres. Only the reader is the offline one. */
@@ -363,3 +363,21 @@ for (const [lang, phone] of [['en', false], ['ar', true]] as const)
     await p.evaluate(() => { location.hash = '#inbox'; }); await p.waitForSelector('.inbox'); if (before > 1) { await act(p, 'notes-read'); await p.waitForSelector('#top .turn .late', { state: 'detached' }); } assert.equal(await p.locator('.inbox .state').count(), 0);
     await act(donor.p, 'ask'); await act(donor.p, 'withdraw'); await p.waitForSelector(`.inbox .slip[href="#${id}"]`, { state: 'detached', timeout: 15_000 }); assert.deepEqual(s.faults, []);
   });
+
+test('practice says that it is practice, before anybody joins and on every page, in both languages', async () => {
+  await makePractice(db.owner, 'GB');
+  const { p, faults } = await open({ phone: true, lang: 'en' }), line = async () => (await p.isHidden('#practice') ? null : p.textContent('#practice'));
+  assert.equal(await line(), null); await act(p, 'join'); await p.waitForSelector('#join'); await p.selectOption('#j-area', 'london'); assert.equal(await line(), null);
+  await p.selectOption('#j-area', 'practice'); assert.match((await line())!, /practice area/); await p.check('#j-wants-source'); assert.match((await line())!, /practice area/);
+  const login = `v-${Date.now()}`; await p.fill('#j-place', 'Invented Oven'); await p.fill('#j-where', 'By the canal'); await p.fill('#j-name', 'Invented Visitor'); await p.fill('#j-login', login); await p.fill('#j-password', 'bread before seven'); await p.click('#join [type="submit"]');
+  await p.waitForSelector('#message'); assert.match((await line())!, /^Practice\. No real food/); await fits(p, 'practice'); await scan(p, 'practice');
+  await p.evaluate(() => { location.hash = '#inbox'; }); await p.waitForFunction(() => document.querySelector('.app h1')?.textContent === 'Your turn'); assert.match((await line())!, /^Practice/);
+  await act(p, 'lang', 'ar'); assert.match((await line())!, /^تدريب/); await fits(p, 'practice in Arabic'); await act(p, 'out'); assert.equal(await line(), null); assert.deepEqual(faults, []); await p.context().close();
+  const real = await signIn('london', 'donor-gb'); assert.equal(await real.p.isHidden('#practice'), true); await real.p.context().close();
+});
+test('an admin with the overview gives it to somebody and takes it back, and another admin has no button for it', async () => {
+  const id = (await db.owner.query<{ id: string }>("SELECT id FROM people WHERE login = 'dispatcher2-eg'")).rows[0]!.id, has = async () => (await db.owner.query('SELECT 1 FROM overseers WHERE person_id = $1', [id])).rowCount;
+  const { p, faults } = await signIn('alexandria', 'admin-eg', { lang: 'en' }); await p.evaluate((x) => { location.hash = `#people/${x}`; }, id);
+  await act(p, 'overview-give'); await p.waitForSelector('[data-act="overview-take"]'); assert.equal(await has(), 1); await act(p, 'overview-take'); await p.waitForSelector('[data-act="overview-give"]'); assert.equal(await has(), 0); assert.deepEqual(faults, []); await p.context().close();
+  const other = await signIn('smouha', 'admin-eg2', { lang: 'en' }), near = (await db.owner.query<{ id: string }>("SELECT id FROM people WHERE login = 'dispatcher-eg2'")).rows[0]!.id; await other.p.evaluate((x) => { location.hash = `#people/${x}`; }, near); await other.p.waitForSelector('[data-act="admin-password"]'); assert.equal(await other.p.locator('[data-act="overview-give"]').count(), 0); await other.p.context().close();
+});

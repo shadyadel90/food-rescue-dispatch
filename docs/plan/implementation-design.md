@@ -104,12 +104,12 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 
 ## Part 7
 
-[ADR 0027](../adr/0027-one-small-place-to-run-it.md).
+[ADR 0027](../adr/0027-one-small-place-to-run-it.md). The first four points are built.
 
-- **Timer:** `next_due()` for `frd_timer` gives the earliest due time and nothing else. After each save the process compares it with the time it is set for. At start it does a full round. It never sleeps for longer than six hours.
-- **First set-up:** `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY`, `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD`. Used only when there is no organisation.
-- **The owner's login** must be able to pass row security, because the functions that run as the owner read forced tables. The app's logins must not. The set-up checks both and stops with a clear message.
-- **Practice:** `org_nodes.practice`, from `020_overview.sql`, is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
+- **Timer:** `apps/api/src/timer.ts`. At start it does a full round, then sets itself for the earliest due time. Each save tells it when the offer is due, also in the middle of a round. It never sleeps for longer than six hours. `frd_timer` could already read `due_at`, so there is no new function: `nextDue` leaves out what could not be moved, until its hour is over. A save in another process is not heard, so run one.
+- **First set-up:** `apps/api/src/first.ts`, called by `setup.ts`. `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY`, `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD`, and `FRD_FIRST_TIME_ZONE` where the country has several. Used only when there is no real organisation. The admin gets the overview.
+- **The owner's login** passes row security through the policies `owner_*` of `023_practice.sql`, or because it is a superuser. The app's logins must not pass it. The set-up checks both and stops with a clear message.
+- **Practice:** `FRD_PRACTICE=GB` makes one practice area, in an organisation of its own. `org_nodes.practice` is set when the area is made, and a trigger refuses a change or a mix. `people.made_up` marks the partners, who can have no password. `practice.ts` finds an offer that waits for a partner and sends that person's ordinary command. The trail has `practice: true`, written by `audit_append`. The offline reader is always used there, with a day limit of its own.
 - **Backups:** an encrypted dump, and a small file with the newest audit hash of each organisation. `restore-check` restores into an empty database, runs the audit check and compares.
 - **Load check:** 200 made-up people with open lists and 20 runs at once, against a local container. The report gives the numbers, whatever they are.
 

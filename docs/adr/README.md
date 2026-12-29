@@ -1,6 +1,6 @@
 # Decision records
 
-One page for each choice that would be hard to reverse. Each record has its own date. 0022 to 0028 were accepted on 27 December 2026. 0022 to 0026 are built, 0028 is half built, and 0027 is [planned](../plan/README.md). A changed decision gets a new record that names the one it replaces.
+One page for each choice that would be hard to reverse. Each record has its own date. 0022 to 0028 were accepted on 27 December 2026. 0022 to 0026 are built, and 0027 and 0028 are half built ([the plan](../plan/README.md)). A changed decision gets a new record that names the one it replaces.
 
 | | Decision |
 |---|---|

@@ -24,5 +24,6 @@ test('setup prepares the database once, and the service starts, answers and stop
   for (let i = 0; i < 100 && !out.join('').includes('listening'); i++) await new Promise((r) => setTimeout(r, 50));
   assert.equal((await fetch(`http://127.0.0.1:${port}/readyz`)).status, 200, out.join(''));
   child.kill('SIGTERM'); const [code] = await once(child, 'exit'); assert.equal(code, 0, out.join(''));
-  assert.deepEqual(out.join('').trim().split('\n').map((l) => (JSON.parse(l) as { msg: string }).msg), ['listening', 'request', 'stopped']);
+  // The first round at the start may find something due among the sample offers, and says so.
+  assert.deepEqual(out.join('').trim().split('\n').map((l) => (JSON.parse(l) as { msg: string }).msg).filter((m) => m !== 'timer'), ['listening', 'request', 'stopped']);
 });

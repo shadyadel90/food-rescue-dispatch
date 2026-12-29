@@ -17,6 +17,21 @@ Local use only. Nothing is deployed.
 | Stop the containers | `docker compose down`. Add `-v` to delete the data |
 | Stop either | Ctrl+C. The throwaway database is deleted |
 
+## Set up a real organisation
+
+Set these for `apps/api/src/setup.ts`, or in `.env` for the containers. With `npm run up`, which makes demo people, use a database of your own instead: `FRD_ADMIN_DATABASE_URL=... FRD_LOGIN_PASSWORD=... node apps/api/src/setup.ts`.
+
+| Setting | What it is |
+|---|---|
+| `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY` | The name, the short name that people type to sign in, and `EG`, `GB`, `DE` or `US` |
+| `FRD_FIRST_TIME_ZONE` | Needed in the US, such as `America/Chicago` |
+| `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD` | The first admin, who has the overview. At least 12 characters, and another one is chosen at the first sign-in |
+| `FRD_PRACTICE` | A country code makes the practice area, for example `GB` |
+
+It happens once. With an organisation in the database the settings change nothing. Take the password out of the settings afterwards. The admin then adds places and people in the app.
+
+The owner of the database may be an ordinary login that can make roles. The set-up stops if it cannot see its own rows, or if a login of the services can pass row security.
+
 ## Use a real model
 
 1. Put `ANTHROPIC_API_KEY` in your shell. Never commit it. `.env` is ignored by git, but nothing loads it for you. Use `node --env-file=.env evals/run.ts`, or for the API `node --env-file=.env scripts/with-postgres.ts node apps/api/src/main.ts`.
