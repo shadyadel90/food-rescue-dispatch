@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -37,7 +38,9 @@ class RunTest {
     } catch (e: org.junit.AssumptionViolatedException) { throw e } catch (e: Throwable) {
         runCatching { shot("stopped-$name") }
         val words = runCatching { app.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } } }.getOrDefault(emptyList())
-        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}", e)
+        // A password that is still typed means the form was never sent. An empty one means the server did not answer. Only its length is told.
+        val typed = runCatching { app.onAllNodesWithTag("password").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.EditableText)?.text?.length }.getOrNull()
+        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}${typed?.let { " | password letters: $it" } ?: ""}", e)
     }
     private fun see(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag), 30_000)
     private fun wait(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), 30_000)
@@ -102,7 +105,8 @@ class RunTest {
     /** The same run against the real API and its database, which the workflow starts beside the emulator. */
     @Test fun realServer() = story("realServer") {
         val password = args.getString("password"); assumeTrue("No server", !password.isNullOrEmpty() && BuildConfig.SERVER.isNotEmpty())
-        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); tap("signIn"); wait("tab.OFFERS") }
+        // The keyboard's own Done sends the form. On a slow emulator the keyboard is still sliding when the page looks at rest, and a tap on the button lands beside it.
+        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); wait("signIn"); app.onNodeWithTag("password").performImeAction(); wait("tab.OFFERS") }
         fun out() { while (has("back")) { tap("back"); app.waitForIdle() }; tap("tab.MORE"); tapText("Sign out"); see("signIn") }
         see("signIn"); shot("30-real-sign-in"); signIn("donor"); wait("new"); shot("31-real-donor"); tap("new"); type("message", "31 plain sourdough loaves, baked at 6 this morning, wrapped"); tap("send"); wait("back")
         while (true) { app.waitUntil(30_000) { has("answer.no") || has("allergen.gluten_wheat") || has("confirm") }; if (has("confirm")) break; val q = title(); if (has("allergen.gluten_wheat")) { tap("allergen.gluten_wheat"); tap("next") } else tap("answer.no"); app.waitUntil(30_000) { has("confirm") || runCatching { title() != q }.getOrDefault(false) } }

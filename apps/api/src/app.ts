@@ -7,6 +7,7 @@ import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Lo
 import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
+import { OverviewService } from './overview.ts';
 import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
 import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
@@ -25,7 +26,7 @@ export function createApp(o: AppOptions): App {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true), log = o.log ?? (() => {});
   const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret);
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
-  const admin = new AdminService(o.pools.app, hasher, now), joining = new JoinService(o.pools.app, hasher, now, o.secret);
+  const admin = new AdminService(o.pools.app, hasher, now), joining = new JoinService(o.pools.app, hasher, now, o.secret), overview = new OverviewService(o.pools.app, now);
   const offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor });
 
   /** The token says who and where. The role and the branch are read from the database on every request. */
@@ -86,7 +87,7 @@ export function createApp(o: AppOptions): App {
     if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, body);
     const lang = q.get('lang') === 'ar' ? 'ar' : q.get('lang') === 'en' ? 'en' : null;
     switch (at) {
-      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), reader: simulated() ? 'offline' : 'live' }];
+      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), ...(await overview.allowed(who) ? { overview: true } : {}), reader: simulated() ? 'offline' : 'live' }];
       case 'POST /v1/me/password': return ownPassword(who, body());
       case 'GET /v1/me/training': case 'POST /v1/me/training': if (who.role !== 'volunteer') throw new HttpError(403, 'role_not_permitted'); return training(at, who, body);
       case 'GET /v1/offers': {
@@ -97,11 +98,19 @@ export function createApp(o: AppOptions): App {
       }
       case 'GET /v1/totals': case 'GET /v1/offers.csv': {
         if (who.role !== 'dispatcher' && who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
-        const days = Number(q.get('days') ?? 14);
-        if (!Number.isInteger(days) || days < 1 || days > 92) throw new HttpError(400, 'not_valid');
+        const days = daysOf(q);
         if (at === 'GET /v1/totals') return [200, { days, totals: await offers.totals(who, days) }];
         const { timeZone, offers: xs } = await offers.export(who, days);
         return [200, new Raw('text/csv; charset=utf-8', exportCsv(xs, timeZone), { 'content-disposition': `attachment; filename="offers-${days}-days.csv"` })];
+      }
+      case 'GET /v1/overview': {
+        // The right belongs to the account, whatever its role is. The function in Postgres asks again and gives no row without it.
+        if (!(await overview.allowed(who))) throw new HttpError(403, 'role_not_permitted');
+        const days = daysOf(q); return [200, { days, counts: await overview.counts(who, days) }];
+      }
+      case 'GET /v1/operations': {
+        if (who.role !== 'dispatcher' && who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
+        return [200, await overview.operations(who)];
       }
       case 'POST /v1/offers': {
         if (who.role !== 'donor' && who.role !== 'dispatcher') throw new HttpError(403, 'role_not_permitted');
@@ -130,6 +139,13 @@ export function createApp(o: AppOptions): App {
         const offer = await mine(who, parts[2]!);
         if (who.role !== 'donor') throw new HttpError(403, 'role_not_permitted');
         const code = offers.revealCode(offer);
+        if (!code) throw new HttpError(409, 'wrong_status');
+        return [200, { code }];
+      }
+      case 'GET /v1/offers/:id/arrival-code': {
+        const offer = await mine(who, parts[2]!);
+        if (who.role !== 'charity') throw new HttpError(403, 'role_not_permitted');
+        const code = offers.revealArrivalCode(offer);
         if (!code) throw new HttpError(409, 'wrong_status');
         return [200, { code }];
       }
@@ -256,15 +272,16 @@ export function createApp(o: AppOptions): App {
   });
   return Object.assign(server, { sweep: () => offers.sweep((offer_id, error) => log('timer could not move an offer', { offer_id, error })) });
 }
+const daysOf = (q: URLSearchParams): number => { const days = Number(q.get('days') ?? 14); if (!Number.isInteger(days) || days < 1 || days > 92) throw new HttpError(400, 'not_valid'); return days; };
 /** The page may load its own files, talk to its own server, and nothing else. */
 const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/overview', 'GET /v1/operations', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/arrival-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** A charity does not see which other places were asked before it, or that they said no. */
 const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
 function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }
-/** The code hash is never sent out, not even to the volunteer. */
+/** The hash of a code is never sent out, not even to the volunteer. */
 /** With a language, the rule results and warnings also come as sentences, so the iPhone app explains a rule in the same words. */
-function view(role: Role, o: Offer, lang: Lang | null = null, place?: Place) { const { handover, codeTries: _, ...all } = o, rest = role === 'charity' ? ownPart(all) : all; return { ...rest, ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }
+function view(role: Role, o: Offer, lang: Lang | null = null, place?: Place) { const { handover, arrivalCode: second, codeTries: _, ...all } = o, rest = role === 'charity' ? ownPart(all) : all; return { ...rest, ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at }, ...(second ? { arrivalCode: { attempts: second.attempts, locked: second.locked } } : {}) }; }
 function send(res: ServerResponse, status: number, body: unknown): void {
   if (body instanceof Raw) { res.writeHead(status, { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-type': body.type, ...body.headers }).end(body.body); return; }
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(body)); }

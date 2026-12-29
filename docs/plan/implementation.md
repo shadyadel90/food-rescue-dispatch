@@ -1,6 +1,6 @@
 # Implementation: what exists today
 
-27 December 2026. Each part updates this page when it lands. [What was measured](../status.md).
+28 December 2026. Each part updates this page when it lands. [What was measured](../status.md).
 
 | Area | Today | Decision |
 |---|---|---|
@@ -10,9 +10,10 @@
 | Who sees what | Organisation, region and country, then the branch, then the place of a donor or charity person | [0004](../adr/0004-row-security-by-scope.md) |
 | Places | Many sources and destinations for each branch. The nearest that fits is proposed, a dispatcher decides, a "no" goes to the next | [0022](../adr/0022-any-source-any-destination.md) |
 | Joining | People ask on the web, volunteers pass a short quiz, and an admin of the area decides. An admin can still add a person | [0023](../adr/0023-people-can-ask-to-join.md) |
-| Code | Four digits at the pickup, made by the server, shown to the donor | Part 3, [0024](../adr/0024-a-code-at-both-doors.md) |
+| Codes | Four digits at the pickup, shown to the donor, and four others on arrival, shown to the destination. The server makes both | [0024](../adr/0024-a-code-at-both-doors.md) |
+| Arrival | The rules run again with the real time on the way. Late lines are refused, the others are received | [0024](../adr/0024-a-code-at-both-doors.md) |
 | Clients | Web, iPhone and Android, in English and Arabic | [0015](../adr/0015-the-web-app.md), [0018](../adr/0018-one-iphone-app.md) |
-| Totals | One area, 14 days, with a CSV | Part 5, [0025](../adr/0025-one-overview.md) |
+| Totals | One area, 14 days, with a CSV. One page says who has the food now. Whoever has the right sees counts over all areas and countries of the organisation | [0025](../adr/0025-one-overview.md) |
 | Reader | Offline keywords. Two live adapters that were never called | Part 6, [0026](../adr/0026-hide-contact-details.md) |
 | Running it | On one computer or in containers | Part 7, [0027](../adr/0027-one-small-place-to-run-it.md) |
 | Notes to people | An interface and an unused table | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
@@ -36,3 +37,22 @@
 - Volunteers from before see a reminder above their runs, and nothing is held up.
 - Every demo area is open to join. A real area stays closed until its admin opens it.
 - No phone code changed. An applicant who signs in on a phone cannot get further, and needs the web. The words file has the new admin texts.
+
+**Part 3, arrival** ([ADR 0024](../adr/0024-a-code-at-both-doors.md)), 28 December 2026.
+
+- `packages/domain/src/rules.ts` has `arrivalReport`, and `workflow.ts` has `arrive`, `reissueArrivalCode` and a `receive` with a count and a reason for each line.
+- `019_arrival.sql`: arrival results, the lock on a receipt, and row security that lets the history, results, approvals, readings and trail follow the offer.
+- The route for the second code, and the arrival and the refused counts in the spreadsheet and the trail.
+- Web: the code for the destination, the box for the volunteer, a receipt for each line, and signing alone with a stated time. Late food is shown with its reason and has no box.
+- The one-page demo has the second door too, with a button that makes the drive four hours longer.
+- No phone code changed. A phone signs for everything or refuses everything, and is judged at the moment of signing. The answers that the Swift tests read and the words file were written again.
+
+**Part 5, overview** ([ADR 0025](../adr/0025-one-overview.md)), 28 December 2026, before part 4.
+
+- `020_overview.sql`: the right, the one function that counts, and the end of the right when somebody else sets the password.
+- `apps/api/src/overview.ts` and its two routes. The counts hold no id and no person.
+- Web: **Right now** for dispatchers and admins, and **Overview** for whoever has the right, in both languages.
+- Made-up data: the organisation of Alexandria also has a branch in Leeds, and `admin-eg` has the overview.
+- [Measured](../query-speed.md): 4.4 ms for 14 days and 15.8 ms for 90 days.
+- The right is given with one line in the database. There is no form for it.
+- No phone code changed. The words file has the two new entries of the admin trail.

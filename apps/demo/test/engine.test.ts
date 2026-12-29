@@ -51,6 +51,12 @@ test('the food reaches the charity after the drive, once', async () => {
   const due = r.arrival; assert.ok(Date.parse(due) > Date.parse(r.now)); r.act({ type: 'receive', result: 'received' }, 'charity'); assert.equal(r.offer!.receipt!.at, due);
 });
 
+test('the second code is not the first, a wrong one keeps the clock where it was, and a long drive ends with a refusal', async () => {
+  const r = new DemoRun('GB'); r.load(scenario('GB', 'prepared')); await r.read(); r.fillTruthfully(); r.confirm(); r.act({ type: 'approve' }, 'dispatcher'); r.act({ type: 'charityRespond', answer: 'accept_all' }, 'charity'); r.claim(); assert.ok(r.handover(r.code!, { l1: 12 }, [], false).ok);
+  assert.match(r.arrivalCode!, /^\d{4}$/); assert.notEqual(r.arrivalCode, r.code); const was = r.now; assert.equal(r.arrive(r.code!).ok, false); assert.equal(r.now, was); r.waitHours(4); assert.ok(r.arrive(r.arrivalCode!).ok); assert.equal(r.offer!.arrival!.report.lines[0]!.decision, 'BLOCK');
+  const signed = r.act({ type: 'receive', result: 'received' }, 'charity'); assert.ok(!signed.ok); assert.equal(signed.error.code, 'rules_not_allow'); assert.ok(r.act({ type: 'receive', result: 'rejected' }, 'charity').ok); assert.equal(r.offer!.status, 'REJECTED');
+});
+
 const OTHER = FOOD_KINDS.filter((k) => k !== 'dry_bakery');
 test('every other kind of food can be offered in every city, and one that no rule clears waits for a review', async () => {
   for (const place of Object.keys(PLACES) as PlaceKey[]) for (const kind of OTHER) {

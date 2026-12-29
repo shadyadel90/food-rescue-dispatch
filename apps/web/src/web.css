@@ -63,8 +63,8 @@ input.text { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0;
 }
 
 /* admin */
-.tabs { display: flex; gap: 0 20px; margin-block-end: 20px; overflow-x: auto; scrollbar-width: none; }
-.tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); text-decoration: none; border-block-end: 2px solid transparent; } .tabs a[aria-current] { color: var(--ink); border-color: var(--accent); font-weight: 500; }
+:is(.tabs, .pages) { display: flex; gap: 0 20px; margin-block-end: 20px; overflow-x: auto; scrollbar-width: none; }
+:is(.tabs, .pages) a { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); text-decoration: none; border-block-end: 2px solid transparent; } :is(.tabs, .pages) a[aria-current] { color: var(--ink); border-color: var(--accent); font-weight: 500; }
 .manage .lists { gap: 16px; } .slip.shut .what { color: var(--soft); text-decoration: line-through; } .slip > .note { text-align: end; }
 .picked.one { grid-template: none / minmax(0, 460px); } .stack { display: grid; gap: 18px; } .stack fieldset { display: grid; gap: 14px; border-block-start: 1px solid var(--line); padding-block-start: 14px; } .stack legend { font-weight: 500; padding-inline-end: 12px; } .stack > button { justify-self: start; }
 .two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
@@ -72,7 +72,7 @@ input.text { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0;
 .picked .secret { max-width: none; text-align: start; } .secret p:first-child { justify-content: flex-start !important; } .secret output { font-size: 1.5rem; letter-spacing: 0.04em; user-select: all; font-family: var(--mono); } [lang='ar'] .secret output { letter-spacing: 0; text-align: right; }
 .log-table { margin-block-start: 24px; font-size: var(--size-s); } .log-table .note { display: block; } .log-table :is(td, th) { padding-block: 10px; }
 #foot button { background: transparent; padding-inline: 0; text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 760px) { [data-picked='true'] .tabs { display: none; } .log-table { min-width: 620px; } }
+@media (max-width: 760px) { [data-picked='true'] :is(.tabs, .pages) { display: none; } .log-table { min-width: 620px; } }
 @media (max-width: 640px) { .two-up { grid-template-columns: minmax(0, 1fr); } }
 
 /* places */
@@ -87,3 +87,8 @@ input.text { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0;
 .cards { display: grid; gap: 20px; } .cards h2 { font-size: 1.0625rem; font-weight: 500; } .cards p { margin-block-start: 4px; }
 .takes .tick input { flex: none; } .learn .takes { border-block-start: 1px solid var(--line); padding-block-start: 16px; } .learn legend { font-weight: 500; float: inline-start; width: 100%; margin-block-end: 4px; } .learn legend ~ * { clear: both; } .again { background: var(--sink); border-radius: var(--radius-md); padding: 12px 16px; margin-block: 8px; } .again p + p { margin-block-start: 8px; }
 .joining { border-block-start: 1px solid var(--line); padding-block-start: 16px; } .joining h2 { font-size: 1.0625rem; font-weight: 500; } .joining ul { margin-block-start: 8px; } .joining li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; }
+
+/* the area now, and the overview */
+.board h2 { font-size: 1.125rem; font-weight: 500; margin-block-start: 32px; } .board .log-table { margin-block-start: 12px; font-variant-numeric: tabular-nums; } .board .log-table th { text-align: start; } .board tbody th { font-weight: 500; } .board tbody :is(td, th) { vertical-align: middle; } .board tbody a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: 4px; }
+.board .late { display: inline-flex; align-items: center; gap: 6px; color: var(--hold); font-weight: 500; } .board .sum :is(td, th) { font-weight: 500; }
+.board .days { max-width: 240px; margin-block: 20px 8px; } .board .closed { margin-block-start: 20px; } .board > .note:last-child { margin-block-start: 20px; max-width: 64ch; }

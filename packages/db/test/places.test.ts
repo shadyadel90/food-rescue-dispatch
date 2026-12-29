@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { withScope, type DbScope } from '../src/index.ts';
-import { addResult, approve, freshDb, LINE, newOffer, seed, setFacts, type Db, type Seeded } from './helpers.ts';
+import { addResult, approve, carry, freshDb, LINE, newOffer, seed, setFacts, type Db, type Seeded } from './helpers.ts';
 
 let db: Db, a: Seeded, b: Seeded, gb: Seeded, area2: Seeded, source2: string, dest2: string; const who: Record<'donor' | 'donor2' | 'charity' | 'charity2', DbScope> = {} as never;
 const run = (s: DbScope, sql: string, v: unknown[] = []) => withScope(db.app, s, (c) => c.query(sql, v));
@@ -80,7 +80,8 @@ test('only an admin adds or closes a place, and types and foods come from the li
 test('people served is a number from the destination itself, after it signed, and stays', async () => {
   const id = await sent(), count = (s: DbScope, n: unknown, by = s.userId) => run(s, "INSERT INTO served (offer_id, tenant_id, region_id, country_code, people, by) VALUES ($1,$2,$3,$4,$5,$6)", [id, s.tenantId, s.regionId, s.countryCode, n, by]);
   await assert.rejects(count(who.charity, 12), /row-level security/, 'not before the receipt');
-  for (const s of ['ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED']) await setFacts(db, a.scope, id, s, 1, [LINE], { approval: { factsVersion: 1 } });
+  for (const s of ['ACCEPTED', 'CLAIMED']) await setFacts(db, a.scope, id, s, 1, [LINE], { approval: { factsVersion: 1 } });
+  await carry(db, a.scope, id, 1, [LINE], { approval: { factsVersion: 1 } });
   await count(who.charity, 12); await count(who.charity, 14);
   for (const s of [who.charity2, who.donor, a.scope, scopeOf(gb.scope, gb.charityPerson)]) await assert.rejects(count(s, 5), /row-level security|foreign key/);
   await assert.rejects(count(who.charity, 5, a.dispatcher), /row-level security/); for (const bad of [-1, 10_001]) await assert.rejects(count(who.charity, bad), /check constraint/); await assert.rejects(count(who.charity, 'the family on the corner'), /invalid input/);
