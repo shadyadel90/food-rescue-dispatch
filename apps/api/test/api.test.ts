@@ -421,3 +421,16 @@ test('behind https every answer asks the browser to stay on https, and a local s
   await beside({ https: true }, async (get) => { for (const p of ['/healthz', '/v1/me', '/nothing']) assert.equal((await get(p)).headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains'); });
   assert.equal((await fetch(`${base}/healthz`)).headers.get('strict-transport-security'), null);
 });
+test('odd input is refused and never becomes a fault', async () => {
+  const from = lines.length, t = await as('EG', 'dispatcher'), id = '0'.repeat(8) + '-0000-0000-0000-' + '0'.repeat(12), d = demo.EG;
+  const port = new URL(base).port, plain = await new Promise<number>((ok, no) => { httpRequest({ port, host: '127.0.0.1', path: '//' }, (r) => { r.resume(); ok(r.statusCode!); }).on('error', no).end(); });
+  assert.equal(plain, 400);
+  for (const before of [`2026-99-99T00:00:00.000Z_${id}`, `2026-02-30T00:00:00.000Z_${id}`, `2026-12-23T10:00:00.000Z_${'-'.repeat(36)}`]) assert.equal((await call('GET', `/v1/offers?before=${before}`, t)).status, 400, before);
+  for (const odd of ['\0', '\ud800', '\udc00x']) {
+    assert.equal((await call('POST', '/v1/sessions', null, { branch: `alex${odd}`, login: 'donor-eg', password: 'x' })).status, 400);
+    assert.equal((await call('POST', '/v1/sessions', null, { tenantId: d.tenantId, regionId: d.regionId, countryCode: 'EG', login: `donor${odd}`, password: 'x' })).status, 400);
+    assert.equal((await offer('EG', `${T1}${odd}`)).status, 400); assert.equal((await offer('EG', T1, { clientKey: `key-key-${odd}` })).status, 400);
+  }
+  assert.equal((await offer('EG', `${T1} 🍞`)).status, 201);
+  assert.doesNotMatch(lines.slice(from).join('\n'), /request failed/);
+});

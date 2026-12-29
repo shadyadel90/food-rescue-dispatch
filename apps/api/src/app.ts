@@ -8,7 +8,7 @@ import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, typ
 import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
 import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
-import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
+import { isCommand, isCursor, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** People reach this over https, so browsers are told to stay on it. */ https?: boolean; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
@@ -61,7 +61,7 @@ export function createApp(o: AppOptions): App {
   }
 
   async function route(req: IncomingMessage, seen: Seen): Promise<[number, unknown]> {
-    const { pathname, searchParams: q } = new URL(req.url ?? '/', 'http://localhost'), parts = pathname.split('/').filter(Boolean), at = `${req.method} /${parts.map((p, i) => ((parts[1] === 'offers' && i === 2) || (parts[1] === 'admin' && i === 3) ? ':id' : p)).join('/')}`;
+    const { pathname, searchParams: q } = address(req.url ?? '/'), parts = pathname.split('/').filter(Boolean), at = `${req.method} /${parts.map((p, i) => ((parts[1] === 'offers' && i === 2) || (parts[1] === 'admin' && i === 3) ? ':id' : p)).join('/')}`;
     if (at === 'GET /healthz') { seen.route = at; return [200, { ok: true }]; }
     if (at === 'GET /readyz') { seen.route = at; return ready(); }
     const file = req.method === 'GET' ? o.web?.get(pathname) : undefined;
@@ -91,7 +91,7 @@ export function createApp(o: AppOptions): App {
       case 'GET /v1/me/training': case 'POST /v1/me/training': if (who.role !== 'volunteer') throw new HttpError(403, 'role_not_permitted'); return training(at, who, body);
       case 'GET /v1/offers': {
         const before = q.get('before');
-        if (before !== null && !/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z_[0-9a-f-]{36}$/.test(before)) throw new HttpError(400, 'not_valid');
+        if (before !== null && !isCursor(before)) throw new HttpError(400, 'not_valid');
         const r = await offers.list(who, q.get('state') !== 'closed', before);
         return [200, { offers: r.offers.map((x) => view(who.role, x)), next: r.next, now: new Date(now()).toISOString() }];
       }
@@ -274,5 +274,6 @@ async function raw(req: IncomingMessage): Promise<string> {
   for await (const p of req as AsyncIterable<Buffer>) { size += p.length; if (size > 100_000) throw new HttpError(413, 'too_large'); parts.push(p); }
   return Buffer.concat(parts).toString('utf8');
 }
+function address(s: string): URL { try { return new URL(s, 'http://localhost'); } catch { throw new HttpError(400, 'not_valid'); } }
 function parsed(s: string): unknown { try { return JSON.parse(s); } catch { throw new HttpError(400, 'not_json'); } }
 const json = async (req: IncomingMessage): Promise<unknown> => parsed(await raw(req));
