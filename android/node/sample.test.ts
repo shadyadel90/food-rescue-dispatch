@@ -32,7 +32,34 @@ test('a whole run, and a wrong code is counted', async () => {
   const { list, step, call } = await open(); let o = (await list('volunteer')).find((x) => x.status === 'ACCEPTED')!;
   o = (await step('volunteer', o, { type: 'claim' })).offer; const code = (await call<{ code: string }>('donor', 'GET', `v1/offers/${o.id}/handover-code`)).code, hand = { type: 'handover', counts: o.charity!.quantities, spoilage: [], packagingDamaged: false };
   const wrong = await step('volunteer', o, { ...hand, code: code === '1234' ? '4321' : '1234' }); assert.equal(wrong.error, 'wrong_code'); assert.equal(wrong.offer.handover!.attempts, 1);
-  o = (await step('volunteer', o, { ...hand, code })).offer; assert.equal(o.status, 'PICKED_UP'); assert.equal((await step('charity', o, { type: 'receive', result: 'received' })).offer.status, 'RECEIVED');
+  o = (await step('volunteer', o, { ...hand, code })).offer; assert.equal(o.status, 'PICKED_UP');
+  const second = (await call<{ code: string }>('charity', 'GET', `v1/offers/${o.id}/arrival-code`)).code; assert.match(second, /^\d{4}$/); assert.notEqual(second, code);
+  assert.equal((await call('volunteer', 'GET', `v1/offers/${o.id}/arrival-code`)).status, 404, 'the volunteer has to ask at the door');
+  const bad = await step('volunteer', o, { type: 'arrive', code }); assert.equal(bad.error, 'wrong_code'); assert.equal(bad.offer.arrivalCode!.attempts, 1);
+  o = (await step('volunteer', o, { type: 'arrive', code: second })).offer; assert.equal(o.arrival!.how, 'code');
+  const n = o.handover!.counts!['l1']!; assert.equal((await step('charity', o, { type: 'receive', result: 'received', lines: { l1: { received: n - 1 } } })).error, 'finding_required');
+  o = (await step('charity', o, { type: 'receive', result: 'received', lines: { l1: { received: n - 1, reason: 'damaged' } } })).offer; assert.equal(o.status, 'RECEIVED'); assert.deepEqual(o.receipt!.lines!['l1'], { received: n - 1, refused: 1, reason: 'damaged' });
+});
+const pickedUp = async () => {
+  const x = await open(); let o = (await x.list('volunteer')).find((y) => y.status === 'ACCEPTED')!;
+  o = (await x.step('volunteer', o, { type: 'claim' })).offer; const { code } = await x.call<{ code: string }>('donor', 'GET', `v1/offers/${o.id}/handover-code`);
+  return { ...x, o: (await x.step('volunteer', o, { type: 'handover', code, counts: o.charity!.quantities, spoilage: [], packagingDamaged: false })).offer };
+};
+test('without the volunteer the destination states the time, between the pickup and now', async () => {
+  const { step, o } = await pickedUp(), n = o.handover!.counts!['l1']!, sign = { type: 'receive', result: 'received', lines: { l1: { received: n } } };
+  assert.equal((await step('charity', o, { ...sign, arrivedAt: new Date(Date.parse(o.handover!.at!) - 60_000).toISOString() })).error, 'time_not_valid');
+  const done = await step('charity', o, { ...sign, arrivedAt: o.handover!.at! }); assert.equal(done.offer.status, 'RECEIVED'); assert.equal(done.offer.arrival!.how, 'stated');
+});
+test('the old way of signing still works, and a dispatcher can make a new arrival code', async () => {
+  const { step, call, o } = await pickedUp(), code = async () => (await call<{ code: string }>('charity', 'GET', `v1/offers/${o.id}/arrival-code`)).code;
+  assert.equal((await step('charity', o, { type: 'reissueArrivalCode' })).status, 409); await code(); assert.equal((await step('dispatcher', o, { type: 'reissueArrivalCode' })).status, 200); assert.match(await code(), /^\d{4}$/);
+  assert.equal((await step('charity', o, { type: 'receive', result: 'received' })).offer.status, 'RECEIVED');
+});
+test('a note waits for the person whose turn it is, and is read once', async () => {
+  const { call, step } = await open(), box = async (who: string) => call<{ unread: number; notes: { id: string; kind: string; offer: string; read: boolean }[] }>(who, 'GET', 'v1/inbox');
+  const first = await box('charity'); assert.equal(first.unread, 1); assert.equal(first.notes[0]!.kind, 'answer'); assert.match(first.notes[0]!.id, /^\d+$/); assert.ok((await box('donor')).notes.every((n) => n.offer !== first.notes[0]!.offer));
+  const read = await call<{ unread: number }>('charity', 'POST', 'v1/inbox/read', { ids: [first.notes[0]!.id] }); assert.equal(read.unread, 0);
+  const { offer } = await call('charity', 'GET', `v1/offers/${first.notes[0]!.offer}`); await step('charity', offer, { type: 'charityRespond', answer: 'accept_all' }); assert.equal((await box('charity')).notes.length, 0); assert.ok((await box('volunteer')).notes.some((n) => n.offer === offer.id && !n.read));
 });
 test('a question is not an offer, and the same key twice is one offer', async () => {
   const { call } = await open(), say = (message: string) => call('donor', 'POST', 'v1/offers', { clientKey: 'same-key-1', message, photos: [] });
