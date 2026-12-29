@@ -59,6 +59,9 @@ const EARLIER: [Kind, Until][] = [['plain', 'received'], ['plain', 'received'], 
 
 const blank: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: 'piece', fillings: [], needsChilling: false, bakedAt: null, printedDate: null, allergens: [], allergenCheckExhausted: false, packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 
+/** The last 14:00 UTC that has passed, when Alexandria, Berlin, London and Austin are all at work. It is never ahead of the database, which refuses food that arrives later than now. */
+export const lastAfternoon = (now: number): number => { const today = Date.parse(`${new Date(now).toISOString().slice(0, 10)}T14:00:00Z`); return today > now ? today - 86_400_000 : today; };
+
 /** Fills a database that has only the demo people. Every offer is moved by the real workflow, so no row shows something that could not happen. */
 export async function sampleOffers(o: { owner: Pool; pools: Pools; demo: DemoIds; secret: string; now: number; days?: number }): Promise<Record<string, Record<string, number>>> {
   if ((await o.owner.query('SELECT 1 FROM offers LIMIT 1')).rowCount) throw new Error('This database already has offers. Sample data goes only into an empty one.');
