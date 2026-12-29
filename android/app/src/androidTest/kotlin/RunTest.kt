@@ -92,14 +92,16 @@ class RunTest {
         be("volunteer"); shot("14-volunteer-home"); tapText("Waiting for a volunteer"); wait("claim"); shot("15-trip"); tap("claim"); wait("typed"); shot("16-handover")
         type("typed", "0000"); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { app.onAllNodes(hasText("Tries left", substring = true)).fetchSemanticsNodes().isNotEmpty() }; shot("17-wrong-code")
         be("donor"); tapText("At the donor"); app.waitUntil(30_000) { code().length == 4 }; shot("18-code"); val code = code()
-        be("volunteer"); tapText("At the donor"); type("typed", code); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { !has("handover") }
-        be("charity"); tapText("Going to the charity"); tap("received"); waitTitle("Received"); shot("19-received")
+        be("volunteer"); tapText("At the donor"); type("typed", code); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { !has("handover") }; wait("arrivalTyped"); shot("19-arrive")
+        be("charity"); tap("inbox"); wait("note.receive"); shot("20-your-turn"); tap("note.receive"); app.waitUntil(30_000) { code().length == 4 }; shot("21-arrival-code"); val second = code()
+        be("volunteer"); tapText("Going to the charity"); type("arrivalTyped", second); tap("arrive"); app.waitUntil(30_000) { !has("arrive") }
+        be("charity"); tapText("Going to the charity"); wait("received"); tap("rec.l1.less"); tap("why.l1.damaged"); shot("22-receipt"); tap("received"); waitTitle("Received"); shot("23-received")
     }
     private fun code(): String = app.onAllNodesWithTag("code").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")?.filter(Char::isDigit) ?: ""
 
     @Test fun arabicRunsFromTheRight() = story("arabicRunsFromTheRight") {
-        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("20-ar-start"); tap("as.donor"); wait("new", 90_000); shot("21-ar-donor-home")
-        tap("new"); type("message", "عندي ٣٠ رغيف فينو سادة، مخبوزين النهارده الساعة ستة الصبح ومتغلفين"); tap("send"); app.waitUntil(30_000) { has("answer.no") || has("next") }; shot("22-ar-question")
+        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("24-ar-start"); tap("as.donor"); wait("new", 90_000); shot("25-ar-donor-home")
+        tap("new"); type("message", "عندي ٣٠ رغيف فينو سادة، مخبوزين النهارده الساعة ستة الصبح ومتغلفين"); tap("send"); app.waitUntil(30_000) { has("answer.no") || has("next") }; shot("26-ar-question")
     }
 
     /** The same run against the real API and its database, which the workflow starts beside the emulator. */
@@ -117,6 +119,8 @@ class RunTest {
         signIn("volunteer"); tapText("31 pieces"); tap("claim"); wait("typed"); out()
         signIn("donor"); tapText("31 pieces"); app.waitUntil(30_000) { code().length == 4 }; val code = code(); shot("33-real-code"); out()
         signIn("volunteer"); tapText("31 pieces"); type("typed", code); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { !has("handover") }; out()
-        signIn("charity"); tapText("31 pieces"); tap("received"); waitTitle("Received"); shot("34-real-received"); out()
+        signIn("charity"); tapText("31 pieces"); app.waitUntil(30_000) { code().length == 4 }; val second = code(); shot("35-real-arrival-code"); out()
+        signIn("volunteer"); tapText("31 pieces"); type("arrivalTyped", second); tap("arrive"); app.waitUntil(30_000) { !has("arrive") }; out()
+        signIn("charity"); tapText("31 pieces"); tap("received"); waitTitle("Received"); shot("36-real-received"); out()
     }
 }

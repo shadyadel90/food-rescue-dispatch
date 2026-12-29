@@ -34,7 +34,7 @@ class Ui(val desk: Desk, val st: State, private val scope: CoroutineScope) {
 
 @Composable fun App(desk: Desk, st: State, scope: CoroutineScope) {
     val ui = Ui(desk, st, scope)
-    Turn(ui, { x -> x.st.let { s -> listOf(s.phase, s.tab, s.pages, s.offer?.status, s.form != null, s.form?.at, s.lang, s.loaded) } }) { x ->
+    CompositionLocalProvider(LocalBanner provides if (st.me?.practice != null) st.words("practice.here") else null) { Turn(ui, { x -> x.st.let { s -> listOf(s.phase, s.tab, s.pages, s.offer?.status, s.form != null, s.form?.at, s.lang, s.loaded) } }) { x ->
         when (x.st.phase) {
             Phase.STARTING -> Screen(null, "", middle = true) { Spinner() }
             Phase.SIGNED_OUT -> x.SignIn()
@@ -48,9 +48,10 @@ class Ui(val desk: Desk, val st: State, private val scope: CoroutineScope) {
                 Page.People -> x.People()
                 is Page.Person -> x.Person(page.id)
                 Page.AddPerson -> x.AddPerson()
+                Page.Notes -> x.Notes()
             }
         }
-    }
+    } }
 }
 
 private val plainKeys = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Next)
@@ -95,13 +96,15 @@ private val secretKeys = KeyboardOptions(keyboardType = KeyboardType.Password, a
     val role = st.me?.role ?: Role.donor; val start = androidx.compose.ui.text.style.TextAlign.Start
     val write: @Composable ColumnScope.() -> Unit = { if (role == Role.donor) MainButton(w("newOffer"), st.canStore, "new") { open(Page.Write) } }
     if (!st.loaded) { Screen(null, "", middle = true, bar = { Bar() }, actions = { if (st.failed) MainButton(w("retry"), !st.busy, "retry") { go { tick() } } }) { if (st.failed) { Badge(Glyph.Offline, true); Gap(24); Title(w("failed")); Gap(8); Quiet(w("failedHint")); st.trace?.let { Gap(8); Small("${w("trace")} ${it.take(12)}") } } else { Spinner(); Gap(24); Title(w("loading")) } }; return }
-    val none = st.mine.isEmpty() && st.others.isEmpty() && st.waiting.isEmpty()
+    val none = st.mine.isEmpty() && st.others.isEmpty() && st.waiting.isEmpty() && st.inbox.unread == 0 && st.me?.noPlace != true
     Screen(null, "", middle = none, bar = { Bar() }, actions = write) {
         if (none) { Crate(); Gap(24); Title(w("title.$role")); Gap(8); Quiet(w(if (role == Role.admin) "emptyOthers" else "empty.$role")); if (!st.canStore && role == Role.donor) { Gap(16); Small(w("noStore")) }; return@Screen }
         Title(w("title.$role"), start); Gap(24)
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             if (st.offline) Notice(w("offline", st.seenAt?.let { f.at(it, desk.now) } ?: "") + if (role == Role.donor && st.canStore) " " + w("offlineNew") else "", null)
             Notice(st.error, st.note)
+            if (st.me?.noPlace == true) Notice(w("places.noPlace"), null)
+            Rows(listOf(st.inbox.unread)) { n -> LinkRow(w("inbox.title"), end = if (n > 0) w("inbox.count", f.number(n)) else null, tag = "inbox") { open(Page.Notes) } }
             if (st.waiting.isNotEmpty()) { Small(w("queued", f.number(st.waiting.size))); Rows(st.waiting) { x -> LinkRow(x.message, if (x.refused) w("refused") else null, warn = true, arrow = x.refused, tag = "queued") { if (x.refused) go { remove(x, correct = true) } } }; Gap(12) }
             if (role != Role.admin) { Small(w("groups.$role.mine")); if (st.mine.isEmpty()) Card { Box(Modifier.padding(vertical = 20.dp)) { Txt(w("empty.$role"), type = Type.Row, color = c.quiet) } } else OfferRows(st.mine); Gap(12) }
             Small(w("groups.$role.others")); if (st.others.isEmpty()) Card { Box(Modifier.padding(vertical = 20.dp)) { Txt(w("emptyOthers"), type = Type.Row, color = c.quiet) } } else OfferRows(st.others)
@@ -111,7 +114,21 @@ private val secretKeys = KeyboardOptions(keyboardType = KeyboardType.Password, a
 @Composable private fun Ui.OfferRows(offers: List<Offer>) = Rows(offers) { o ->
     val held = o.status == Status.ON_HOLD || o.status == Status.BLOCKED || (o.status == Status.CLAIMED && o.handover?.locked == true)
     val state = if (o.status == Status.CLAIMED && o.handover?.locked == true) w("codeLocked") else w("status.${o.status}")
-    LinkRow(o.shown.joinToString("\n") { f.named(it, o.handover?.counts?.get(it.lineId) ?: o.charity?.quantities?.get(it.lineId) ?: it.quantity) }.ifEmpty { w("notKnown") }, state, f.at(o.capturedAt, desk.now), warn = held, tag = "offer.${o.status}") { open(Page.One(o.id)) }
+    LinkRow(o.shown.joinToString("\n") { f.named(it, o.handover?.counts?.get(it.lineId) ?: o.charity?.quantities?.get(it.lineId) ?: it.quantity) }.ifEmpty { w("notKnown") }, state + whereNow(o), f.at(o.capturedAt, desk.now), warn = held, tag = "offer.${o.status}") { open(Page.One(o.id)) }
+}
+/** The name of the place that a row is about, unless it is the person's own. */
+private fun Ui.whereNow(o: Offer): String {
+    val atSource = o.status.isDraft || o.status in setOf(Status.ON_HOLD, Status.BLOCKED, Status.IN_REVIEW, Status.CLAIMED)
+    val own = if (atSource) Role.donor else Role.charity; val name = if (atSource) st.donor(o) else st.receiver(o)
+    return if (st.me?.role == own || name.isEmpty()) "" else f.separator + name
+}
+/** What waits for the person, the newest first. A request to join is decided on the web. */
+@Composable fun Ui.Notes() = Screen(::back, w("back"), actions = { if (st.inbox.unread > 0) QuietButton(w("inbox.all"), !st.busy, "readAll") { go { read() } } }) {
+    Title(w("inbox.title"), androidx.compose.ui.text.style.TextAlign.Start); Gap(8); Quiet(w(if (st.inbox.notes.isEmpty()) "inbox.none" else "inbox.lead"), align = androidx.compose.ui.text.style.TextAlign.Start); Gap(24)
+    if (st.inbox.notes.isNotEmpty()) Rows(st.inbox.notes) { n ->
+        val about = n.offer; val more = listOfNotNull(if (n.read) null else w("inbox.fresh"), if (about == null) w("onTheWeb") else null).joinToString(f.separator)
+        LinkRow(if (w.has("inbox.kinds.${n.kind}")) w("inbox.kinds.${n.kind}") else w("inbox.title"), more.ifEmpty { null }, f.at(n.at, desk.now), tag = "note.${n.kind}", arrow = about != null) { if (about != null) open(Page.One(about)) }
+    }
 }
 @Composable private fun Ui.Closed() = Screen(null, "", middle = st.closed.isEmpty(), bar = { Bar() }) {
     if (st.closed.isEmpty()) { Crate(); Gap(24); Title(w("closed")); Gap(8); Quiet(w("emptyClosed")) } else { Title(w("closed"), androidx.compose.ui.text.style.TextAlign.Start); Gap(24); Notice(st.error, null); OfferRows(st.closed); if (st.older != null) { Gap(8); QuietButton(w("more")) { go { loadOlder() } } } }
