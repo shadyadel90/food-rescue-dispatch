@@ -2,7 +2,7 @@
  {
   "role": "donor",
   "me": {
-   "id": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557",
+   "id": "082dd850-705b-4106-a5b9-13a13e5a64b8",
    "name": "Demo donor",
    "role": "donor",
    "country": "GB",
@@ -19,14 +19,14 @@
     "meters": 1817
    },
    "parties": {
-    "68c45f6c-76a3-43d8-b35a-78db41e4e2e2": "Mare Lane Bakehouse",
-    "9850bf89-e3d5-49cf-8340-fade98465fb4": "Canalside Pantry"
+    "bc045825-13af-4274-b77e-d7f11d3d9b29": "Mare Lane Bakehouse",
+    "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
+    "id": "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
     "claim": null,
     "lines": [
      {
@@ -60,15 +60,15 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-40",
+    "clientKey": "sample-GB-44",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -101,7 +101,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -190,7 +190,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T13:00:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -199,7 +199,7 @@
     "handover": null
    },
    {
-    "id": "42f201e7-acfb-410b-ad75-3c6b9307b412",
+    "id": "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
     "claim": null,
     "lines": [
      {
@@ -230,25 +230,25 @@
     "events": [],
     "status": "ACCEPTED",
     "charity": {
-     "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "at": "2026-12-23T13:11:00.000Z",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 8
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:03:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-39",
+    "clientKey": "sample-GB-43",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -281,7 +281,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -368,7 +368,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:59:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -377,7 +377,7 @@
     "handover": null
    },
    {
-    "id": "6bb0247d-4d6a-456b-9bea-d4498f17b601",
+    "id": "e3c598b5-c0f6-4d1b-b31b-9a4fc18bdfd9",
     "claim": null,
     "lines": [
      {
@@ -411,15 +411,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-37",
+    "clientKey": "sample-GB-41",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -452,7 +452,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -539,7 +539,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:57:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -548,10 +548,10 @@
     "handover": null
    },
    {
-    "id": "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
+    "id": "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -585,24 +585,24 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-35",
+    "clientKey": "sample-GB-39",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -635,7 +635,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -722,7 +722,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -735,13 +735,17 @@
       "l1": 26
      },
      "at": "2026-12-23T13:37:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f",
+    "id": "05c1da5d-ae53-4724-97ed-2b093e5a4630",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -775,24 +779,24 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-34",
+    "clientKey": "sample-GB-38",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -825,7 +829,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -912,7 +916,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -926,7 +930,7 @@
     }
    },
    {
-    "id": "d4ac7ad3-e003-4e0b-8980-5c27f7209a73",
+    "id": "39469c04-0e5e-4ed6-aa88-879890ac5930",
     "claim": null,
     "lines": [
      {
@@ -960,24 +964,24 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-33",
+    "clientKey": "sample-GB-37",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -1010,7 +1014,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -1097,7 +1101,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -1106,7 +1110,7 @@
     "handover": null
    },
    {
-    "id": "baae8178-fd4b-47ec-9366-378c1676e543",
+    "id": "4e1a6730-5f9b-4e1e-b048-438337c2c23f",
     "claim": null,
     "lines": [
      {
@@ -1139,19 +1143,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-32",
+    "clientKey": "sample-GB-36",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -1184,7 +1188,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -1271,7 +1275,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -1280,7 +1284,7 @@
     "handover": null
    },
    {
-    "id": "176f6762-4f58-43d8-afaa-1bd50d1d48da",
+    "id": "aba33b69-dac7-494a-8490-5f7673d336d9",
     "claim": null,
     "lines": [
      {
@@ -1313,19 +1317,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-31",
+    "clientKey": "sample-GB-35",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -1358,7 +1362,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -1445,7 +1449,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -1454,7 +1458,7 @@
     "handover": null
    },
    {
-    "id": "73741669-e12a-4b84-a335-5df84008fde2",
+    "id": "dfd20a0b-62ac-427f-975c-ee01f0726ac1",
     "claim": null,
     "lines": [
      {
@@ -1485,7 +1489,7 @@
       "packagingDamaged": false,
       "qualityInspection": {
        "at": "2026-12-23T12:50:00.000Z",
-       "by": "17fa82ac-2d6b-4db7-a355-db583769607f",
+       "by": "99ce7b2f-58a4-45d3-be7d-4a97c6962ad2",
        "ok": true
       },
       "allergenCheckExhausted": false
@@ -1494,15 +1498,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-30",
+    "clientKey": "sample-GB-34",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -1538,7 +1542,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -1625,7 +1629,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "17fa82ac-2d6b-4db7-a355-db583769607f"
+     "userId": "99ce7b2f-58a4-45d3-be7d-4a97c6962ad2"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -1634,7 +1638,7 @@
     "handover": null
    },
    {
-    "id": "4357fb26-893a-4d65-9b40-55183bc81ee8",
+    "id": "adb83180-3ce3-47ea-a00d-9ac1c207f1c3",
     "claim": null,
     "lines": [
      {
@@ -1667,12 +1671,12 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [
      {
@@ -1688,7 +1692,7 @@
       "resolvedBy": null
      }
     ],
-    "clientKey": "sample-GB-26",
+    "clientKey": "sample-GB-30",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -1721,7 +1725,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -1819,7 +1823,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:46:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -1828,7 +1832,7 @@
     "handover": null
    },
    {
-    "id": "27ae86a5-100f-4b99-8145-c3d2cead4aa3",
+    "id": "d22ed726-7292-4e23-8a63-85f484eace11",
     "claim": null,
     "lines": [
      {
@@ -1861,15 +1865,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-25",
+    "clientKey": "sample-GB-29",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -1902,7 +1906,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -1989,7 +1993,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:45:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -1998,7 +2002,7 @@
     "handover": null
    },
    {
-    "id": "79d4c398-844e-42d7-94f4-4124de5abcbc",
+    "id": "0666ad77-2890-4182-9240-8e7a43af76b7",
     "claim": null,
     "lines": [
      {
@@ -2031,15 +2035,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-24",
+    "clientKey": "sample-GB-28",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -2072,7 +2076,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -2159,7 +2163,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:44:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -2168,21 +2172,21 @@
     "handover": null
    },
    {
-    "id": "cbecb3fa-5b2a-407b-84b2-001bd537f98e",
+    "id": "baba892f-7a8c-4898-b903-5209db9f3fff",
     "claim": null,
     "lines": [],
     "events": [],
     "status": "NEEDS_INFO",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-23",
+    "clientKey": "sample-GB-27",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -2215,7 +2219,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": null,
     "confirmedBy": null,
     "countryCode": "GB",
@@ -2227,7 +2231,7 @@
   ],
   "closed": [
    {
-    "id": "185c93c6-74aa-4256-a47a-41bb9da8c847",
+    "id": "95da2971-17b1-4a1f-87d2-b333555dc674",
     "claim": null,
     "lines": [
      {
@@ -2261,15 +2265,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-38",
+    "clientKey": "sample-GB-42",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -2302,7 +2306,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -2392,7 +2396,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:58:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -2401,10 +2405,10 @@
     "handover": null
    },
    {
-    "id": "ff445e03-5ed0-4f6b-8158-9be7e526058c",
+    "id": "d79afbb5-892e-4cbd-9cdc-73ec88b55d55",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -2436,30 +2440,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-23T13:56:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-23T13:56:00.000Z",
+      "pickedUpAt": "2026-12-23T13:38:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 34
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-36",
+    "clientKey": "sample-GB-40",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -2492,7 +2521,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -2579,7 +2608,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -2592,10 +2621,14 @@
       "l1": 34
      },
      "at": "2026-12-23T13:38:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "ffa75427-f858-4044-9fec-e0bdcfc3e1b8",
+    "id": "a8009df1-09ac-4098-afb5-de7162d95888",
     "claim": null,
     "lines": [
      {
@@ -2630,15 +2663,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-29",
+    "clientKey": "sample-GB-33",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -2673,7 +2706,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -2765,7 +2798,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:49:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -2774,7 +2807,7 @@
     "handover": null
    },
    {
-    "id": "6a1b2a78-ef77-448f-b0c8-c383396f89c6",
+    "id": "484dce79-f0e3-45a9-8d5f-45b5b5ee86cc",
     "claim": null,
     "lines": [
      {
@@ -2810,15 +2843,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-28",
+    "clientKey": "sample-GB-32",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -2854,7 +2887,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -2943,7 +2976,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:48:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -2952,7 +2985,7 @@
     "handover": null
    },
    {
-    "id": "33785617-9dde-48d2-b098-e2e937fb612a",
+    "id": "ca9ec0c2-e47a-4d13-8a5a-24111a3bac68",
     "claim": null,
     "lines": [
      {
@@ -2983,15 +3016,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-27",
+    "clientKey": "sample-GB-31",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -3024,7 +3057,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -3111,7 +3144,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:47:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -3120,10 +3153,10 @@
     "handover": null
    },
    {
-    "id": "82c3e968-5cb0-4def-80e1-b1030d3edeb4",
+    "id": "44a29564-d1f3-48b9-aa75-53b995c9b3dc",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -3155,30 +3188,55 @@
     ],
     "events": [],
     "status": "REJECTED",
+    "arrival": {
+     "at": "2026-12-22T13:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T13:23:00.000Z",
+      "pickedUpAt": "2026-12-22T13:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": "quality",
+       "refused": 30,
+       "received": 0
+      }
+     },
      "result": "rejected",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-22",
+    "clientKey": "sample-GB-26",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -3211,7 +3269,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -3298,7 +3356,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -3311,13 +3369,17 @@
       "l1": 30
      },
      "at": "2026-12-22T13:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "b423e8e0-eb3f-4843-8725-fa5e39d7277c",
+    "id": "5d064135-6bac-476f-bf51-0fec57f91568",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -3349,30 +3411,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-22T12:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T12:23:00.000Z",
+      "pickedUpAt": "2026-12-22T12:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 19
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-21",
+    "clientKey": "sample-GB-25",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -3405,7 +3492,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -3492,7 +3579,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -3505,11 +3592,15 @@
       "l1": 19
      },
      "at": "2026-12-22T12:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    }
   ],
   "one": {
-   "id": "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
+   "id": "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
    "claim": null,
    "lines": [
     {
@@ -3567,7 +3658,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+      "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
      },
      "detail": {
       "changed": {
@@ -3650,15 +3741,15 @@
    ],
    "status": "ON_HOLD",
    "charity": null,
-   "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+   "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": null,
-   "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-   "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+   "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+   "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
    "timeZone": "Europe/London",
    "warnings": [],
-   "clientKey": "sample-GB-40",
+   "clientKey": "sample-GB-44",
    "draftedBy": {
     "kind": "model",
     "model": "offline-keyword-reader",
@@ -3691,7 +3782,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+   "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
    "ruleReport": {
     "lines": [
      {
@@ -3780,7 +3871,7 @@
    },
    "confirmedBy": {
     "at": "2026-12-23T13:00:00.000Z",
-    "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+    "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
    },
    "countryCode": "GB",
    "factsVersion": 1,
@@ -3813,37 +3904,37 @@
    "handover": null
   },
   "mine": [
-   "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
-   "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f",
-   "4357fb26-893a-4d65-9b40-55183bc81ee8",
-   "cbecb3fa-5b2a-407b-84b2-001bd537f98e"
+   "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
+   "05c1da5d-ae53-4724-97ed-2b093e5a4630",
+   "adb83180-3ce3-47ea-a00d-9ac1c207f1c3",
+   "baba892f-7a8c-4898-b903-5209db9f3fff"
   ],
   "colleague": [
-   "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
-   "42f201e7-acfb-410b-ad75-3c6b9307b412",
-   "6bb0247d-4d6a-456b-9bea-d4498f17b601",
-   "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
-   "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f",
-   "d4ac7ad3-e003-4e0b-8980-5c27f7209a73",
-   "baae8178-fd4b-47ec-9366-378c1676e543",
-   "176f6762-4f58-43d8-afaa-1bd50d1d48da",
-   "4357fb26-893a-4d65-9b40-55183bc81ee8",
-   "27ae86a5-100f-4b99-8145-c3d2cead4aa3",
-   "79d4c398-844e-42d7-94f4-4124de5abcbc",
-   "185c93c6-74aa-4256-a47a-41bb9da8c847",
-   "ff445e03-5ed0-4f6b-8158-9be7e526058c",
-   "ffa75427-f858-4044-9fec-e0bdcfc3e1b8",
-   "6a1b2a78-ef77-448f-b0c8-c383396f89c6",
-   "33785617-9dde-48d2-b098-e2e937fb612a",
-   "82c3e968-5cb0-4def-80e1-b1030d3edeb4",
-   "b423e8e0-eb3f-4843-8725-fa5e39d7277c"
+   "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
+   "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
+   "e3c598b5-c0f6-4d1b-b31b-9a4fc18bdfd9",
+   "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
+   "05c1da5d-ae53-4724-97ed-2b093e5a4630",
+   "39469c04-0e5e-4ed6-aa88-879890ac5930",
+   "4e1a6730-5f9b-4e1e-b048-438337c2c23f",
+   "aba33b69-dac7-494a-8490-5f7673d336d9",
+   "adb83180-3ce3-47ea-a00d-9ac1c207f1c3",
+   "d22ed726-7292-4e23-8a63-85f484eace11",
+   "0666ad77-2890-4182-9240-8e7a43af76b7",
+   "95da2971-17b1-4a1f-87d2-b333555dc674",
+   "d79afbb5-892e-4cbd-9cdc-73ec88b55d55",
+   "a8009df1-09ac-4098-afb5-de7162d95888",
+   "484dce79-f0e3-45a9-8d5f-45b5b5ee86cc",
+   "ca9ec0c2-e47a-4d13-8a5a-24111a3bac68",
+   "44a29564-d1f3-48b9-aa75-53b995c9b3dc",
+   "5d064135-6bac-476f-bf51-0fec57f91568"
   ],
   "totals": null
  },
  {
   "role": "dispatcher",
   "me": {
-   "id": "740866c1-029c-486e-b16e-137e819cb46a",
+   "id": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
    "name": "Demo dispatcher",
    "role": "dispatcher",
    "country": "GB",
@@ -3860,14 +3951,14 @@
     "meters": 1817
    },
    "parties": {
-    "68c45f6c-76a3-43d8-b35a-78db41e4e2e2": "Mare Lane Bakehouse",
-    "9850bf89-e3d5-49cf-8340-fade98465fb4": "Canalside Pantry"
+    "bc045825-13af-4274-b77e-d7f11d3d9b29": "Mare Lane Bakehouse",
+    "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
+    "id": "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
     "claim": null,
     "lines": [
      {
@@ -3901,15 +3992,15 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-40",
+    "clientKey": "sample-GB-44",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -3942,7 +4033,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -4031,7 +4122,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T13:00:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -4040,7 +4131,7 @@
     "handover": null
    },
    {
-    "id": "42f201e7-acfb-410b-ad75-3c6b9307b412",
+    "id": "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
     "claim": null,
     "lines": [
      {
@@ -4071,25 +4162,25 @@
     "events": [],
     "status": "ACCEPTED",
     "charity": {
-     "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "at": "2026-12-23T13:11:00.000Z",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 8
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:03:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-39",
+    "clientKey": "sample-GB-43",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -4122,7 +4213,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -4209,7 +4300,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:59:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -4218,7 +4309,7 @@
     "handover": null
    },
    {
-    "id": "6bb0247d-4d6a-456b-9bea-d4498f17b601",
+    "id": "e3c598b5-c0f6-4d1b-b31b-9a4fc18bdfd9",
     "claim": null,
     "lines": [
      {
@@ -4252,15 +4343,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-37",
+    "clientKey": "sample-GB-41",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -4293,7 +4384,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -4380,7 +4471,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:57:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -4389,10 +4480,10 @@
     "handover": null
    },
    {
-    "id": "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
+    "id": "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -4426,24 +4517,24 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-35",
+    "clientKey": "sample-GB-39",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -4476,7 +4567,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -4563,7 +4654,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -4576,13 +4667,17 @@
       "l1": 26
      },
      "at": "2026-12-23T13:37:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f",
+    "id": "05c1da5d-ae53-4724-97ed-2b093e5a4630",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -4616,24 +4711,24 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-34",
+    "clientKey": "sample-GB-38",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -4666,7 +4761,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -4753,7 +4848,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -4767,7 +4862,7 @@
     }
    },
    {
-    "id": "d4ac7ad3-e003-4e0b-8980-5c27f7209a73",
+    "id": "39469c04-0e5e-4ed6-aa88-879890ac5930",
     "claim": null,
     "lines": [
      {
@@ -4801,24 +4896,24 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-33",
+    "clientKey": "sample-GB-37",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -4851,7 +4946,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -4938,7 +5033,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -4947,7 +5042,7 @@
     "handover": null
    },
    {
-    "id": "baae8178-fd4b-47ec-9366-378c1676e543",
+    "id": "4e1a6730-5f9b-4e1e-b048-438337c2c23f",
     "claim": null,
     "lines": [
      {
@@ -4980,19 +5075,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-32",
+    "clientKey": "sample-GB-36",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -5025,7 +5120,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -5112,7 +5207,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -5121,7 +5216,7 @@
     "handover": null
    },
    {
-    "id": "176f6762-4f58-43d8-afaa-1bd50d1d48da",
+    "id": "aba33b69-dac7-494a-8490-5f7673d336d9",
     "claim": null,
     "lines": [
      {
@@ -5154,19 +5249,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-31",
+    "clientKey": "sample-GB-35",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -5199,7 +5294,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -5286,7 +5381,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -5295,7 +5390,7 @@
     "handover": null
    },
    {
-    "id": "73741669-e12a-4b84-a335-5df84008fde2",
+    "id": "dfd20a0b-62ac-427f-975c-ee01f0726ac1",
     "claim": null,
     "lines": [
      {
@@ -5326,7 +5421,7 @@
       "packagingDamaged": false,
       "qualityInspection": {
        "at": "2026-12-23T12:50:00.000Z",
-       "by": "17fa82ac-2d6b-4db7-a355-db583769607f",
+       "by": "99ce7b2f-58a4-45d3-be7d-4a97c6962ad2",
        "ok": true
       },
       "allergenCheckExhausted": false
@@ -5335,15 +5430,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-30",
+    "clientKey": "sample-GB-34",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -5379,7 +5474,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -5466,7 +5561,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "17fa82ac-2d6b-4db7-a355-db583769607f"
+     "userId": "99ce7b2f-58a4-45d3-be7d-4a97c6962ad2"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -5475,7 +5570,7 @@
     "handover": null
    },
    {
-    "id": "4357fb26-893a-4d65-9b40-55183bc81ee8",
+    "id": "adb83180-3ce3-47ea-a00d-9ac1c207f1c3",
     "claim": null,
     "lines": [
      {
@@ -5508,12 +5603,12 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [
      {
@@ -5529,7 +5624,7 @@
       "resolvedBy": null
      }
     ],
-    "clientKey": "sample-GB-26",
+    "clientKey": "sample-GB-30",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -5562,7 +5657,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -5660,7 +5755,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:46:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -5669,7 +5764,7 @@
     "handover": null
    },
    {
-    "id": "27ae86a5-100f-4b99-8145-c3d2cead4aa3",
+    "id": "d22ed726-7292-4e23-8a63-85f484eace11",
     "claim": null,
     "lines": [
      {
@@ -5702,15 +5797,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-25",
+    "clientKey": "sample-GB-29",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -5743,7 +5838,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -5830,7 +5925,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:45:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -5839,7 +5934,7 @@
     "handover": null
    },
    {
-    "id": "79d4c398-844e-42d7-94f4-4124de5abcbc",
+    "id": "0666ad77-2890-4182-9240-8e7a43af76b7",
     "claim": null,
     "lines": [
      {
@@ -5872,15 +5967,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-24",
+    "clientKey": "sample-GB-28",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -5913,7 +6008,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -6000,7 +6095,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:44:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -6009,21 +6104,21 @@
     "handover": null
    },
    {
-    "id": "cbecb3fa-5b2a-407b-84b2-001bd537f98e",
+    "id": "baba892f-7a8c-4898-b903-5209db9f3fff",
     "claim": null,
     "lines": [],
     "events": [],
     "status": "NEEDS_INFO",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-23",
+    "clientKey": "sample-GB-27",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -6056,7 +6151,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": null,
     "confirmedBy": null,
     "countryCode": "GB",
@@ -6068,7 +6163,7 @@
   ],
   "closed": [
    {
-    "id": "185c93c6-74aa-4256-a47a-41bb9da8c847",
+    "id": "95da2971-17b1-4a1f-87d2-b333555dc674",
     "claim": null,
     "lines": [
      {
@@ -6102,15 +6197,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-38",
+    "clientKey": "sample-GB-42",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -6143,7 +6238,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -6233,7 +6328,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:58:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -6242,10 +6337,10 @@
     "handover": null
    },
    {
-    "id": "ff445e03-5ed0-4f6b-8158-9be7e526058c",
+    "id": "d79afbb5-892e-4cbd-9cdc-73ec88b55d55",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -6277,30 +6372,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-23T13:56:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-23T13:56:00.000Z",
+      "pickedUpAt": "2026-12-23T13:38:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 34
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-36",
+    "clientKey": "sample-GB-40",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -6333,7 +6453,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -6420,7 +6540,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -6433,10 +6553,14 @@
       "l1": 34
      },
      "at": "2026-12-23T13:38:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "ffa75427-f858-4044-9fec-e0bdcfc3e1b8",
+    "id": "a8009df1-09ac-4098-afb5-de7162d95888",
     "claim": null,
     "lines": [
      {
@@ -6471,15 +6595,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-29",
+    "clientKey": "sample-GB-33",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -6514,7 +6638,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -6606,7 +6730,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:49:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -6615,7 +6739,7 @@
     "handover": null
    },
    {
-    "id": "6a1b2a78-ef77-448f-b0c8-c383396f89c6",
+    "id": "484dce79-f0e3-45a9-8d5f-45b5b5ee86cc",
     "claim": null,
     "lines": [
      {
@@ -6651,15 +6775,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-28",
+    "clientKey": "sample-GB-32",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -6695,7 +6819,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -6784,7 +6908,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:48:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -6793,7 +6917,7 @@
     "handover": null
    },
    {
-    "id": "33785617-9dde-48d2-b098-e2e937fb612a",
+    "id": "ca9ec0c2-e47a-4d13-8a5a-24111a3bac68",
     "claim": null,
     "lines": [
      {
@@ -6824,15 +6948,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-27",
+    "clientKey": "sample-GB-31",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -6865,7 +6989,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -6952,7 +7076,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:47:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -6961,10 +7085,10 @@
     "handover": null
    },
    {
-    "id": "82c3e968-5cb0-4def-80e1-b1030d3edeb4",
+    "id": "44a29564-d1f3-48b9-aa75-53b995c9b3dc",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -6996,30 +7120,55 @@
     ],
     "events": [],
     "status": "REJECTED",
+    "arrival": {
+     "at": "2026-12-22T13:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T13:23:00.000Z",
+      "pickedUpAt": "2026-12-22T13:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": "quality",
+       "refused": 30,
+       "received": 0
+      }
+     },
      "result": "rejected",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-22",
+    "clientKey": "sample-GB-26",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -7052,7 +7201,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -7139,7 +7288,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -7152,13 +7301,17 @@
       "l1": 30
      },
      "at": "2026-12-22T13:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "b423e8e0-eb3f-4843-8725-fa5e39d7277c",
+    "id": "5d064135-6bac-476f-bf51-0fec57f91568",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -7190,30 +7343,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-22T12:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T12:23:00.000Z",
+      "pickedUpAt": "2026-12-22T12:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 19
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-21",
+    "clientKey": "sample-GB-25",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -7246,7 +7424,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -7333,7 +7511,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -7346,11 +7524,15 @@
       "l1": 19
      },
      "at": "2026-12-22T12:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    }
   ],
   "one": {
-   "id": "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
+   "id": "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
    "claim": null,
    "lines": [
     {
@@ -7408,7 +7590,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+      "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
      },
      "detail": {
       "changed": {
@@ -7491,15 +7673,15 @@
    ],
    "status": "ON_HOLD",
    "charity": null,
-   "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+   "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": null,
-   "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-   "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+   "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+   "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
    "timeZone": "Europe/London",
    "warnings": [],
-   "clientKey": "sample-GB-40",
+   "clientKey": "sample-GB-44",
    "draftedBy": {
     "kind": "model",
     "model": "offline-keyword-reader",
@@ -7532,7 +7714,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+   "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
    "ruleReport": {
     "lines": [
      {
@@ -7621,7 +7803,7 @@
    },
    "confirmedBy": {
     "at": "2026-12-23T13:00:00.000Z",
-    "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+    "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
    },
    "countryCode": "GB",
    "factsVersion": 1,
@@ -7654,12 +7836,12 @@
    "handover": null
   },
   "mine": [
-   "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
-   "6bb0247d-4d6a-456b-9bea-d4498f17b601",
-   "73741669-e12a-4b84-a335-5df84008fde2",
-   "4357fb26-893a-4d65-9b40-55183bc81ee8",
-   "27ae86a5-100f-4b99-8145-c3d2cead4aa3",
-   "79d4c398-844e-42d7-94f4-4124de5abcbc"
+   "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
+   "e3c598b5-c0f6-4d1b-b31b-9a4fc18bdfd9",
+   "dfd20a0b-62ac-427f-975c-ee01f0726ac1",
+   "adb83180-3ce3-47ea-a00d-9ac1c207f1c3",
+   "d22ed726-7292-4e23-8a63-85f484eace11",
+   "0666ad77-2890-4182-9240-8e7a43af76b7"
   ],
   "colleague": [],
   "totals": [
@@ -7723,7 +7905,7 @@
  {
   "role": "charity",
   "me": {
-   "id": "761b6700-db53-43b8-a33d-93eb65293c02",
+   "id": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
    "name": "Demo charity",
    "role": "charity",
    "country": "GB",
@@ -7740,14 +7922,14 @@
     "meters": 1817
    },
    "parties": {
-    "68c45f6c-76a3-43d8-b35a-78db41e4e2e2": "Mare Lane Bakehouse",
-    "9850bf89-e3d5-49cf-8340-fade98465fb4": "Canalside Pantry"
+    "bc045825-13af-4274-b77e-d7f11d3d9b29": "Mare Lane Bakehouse",
+    "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "42f201e7-acfb-410b-ad75-3c6b9307b412",
+    "id": "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
     "claim": null,
     "lines": [
      {
@@ -7778,25 +7960,25 @@
     "events": [],
     "status": "ACCEPTED",
     "charity": {
-     "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "at": "2026-12-23T13:11:00.000Z",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 8
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:03:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-39",
+    "clientKey": "sample-GB-43",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -7829,7 +8011,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -7916,7 +8098,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:59:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -7925,10 +8107,10 @@
     "handover": null
    },
    {
-    "id": "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
+    "id": "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -7962,24 +8144,24 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-35",
+    "clientKey": "sample-GB-39",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -8012,7 +8194,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -8099,7 +8281,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -8112,13 +8294,17 @@
       "l1": 26
      },
      "at": "2026-12-23T13:37:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f",
+    "id": "05c1da5d-ae53-4724-97ed-2b093e5a4630",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -8152,24 +8338,24 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-34",
+    "clientKey": "sample-GB-38",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -8202,7 +8388,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -8289,7 +8475,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -8303,7 +8489,7 @@
     }
    },
    {
-    "id": "d4ac7ad3-e003-4e0b-8980-5c27f7209a73",
+    "id": "39469c04-0e5e-4ed6-aa88-879890ac5930",
     "claim": null,
     "lines": [
      {
@@ -8337,24 +8523,24 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-33",
+    "clientKey": "sample-GB-37",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -8387,7 +8573,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -8474,7 +8660,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -8483,7 +8669,7 @@
     "handover": null
    },
    {
-    "id": "baae8178-fd4b-47ec-9366-378c1676e543",
+    "id": "4e1a6730-5f9b-4e1e-b048-438337c2c23f",
     "claim": null,
     "lines": [
      {
@@ -8516,19 +8702,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-32",
+    "clientKey": "sample-GB-36",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -8561,7 +8747,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -8648,7 +8834,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -8657,7 +8843,7 @@
     "handover": null
    },
    {
-    "id": "176f6762-4f58-43d8-afaa-1bd50d1d48da",
+    "id": "aba33b69-dac7-494a-8490-5f7673d336d9",
     "claim": null,
     "lines": [
      {
@@ -8690,19 +8876,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-31",
+    "clientKey": "sample-GB-35",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -8735,7 +8921,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -8822,7 +9008,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -8833,10 +9019,10 @@
   ],
   "closed": [
    {
-    "id": "ff445e03-5ed0-4f6b-8158-9be7e526058c",
+    "id": "d79afbb5-892e-4cbd-9cdc-73ec88b55d55",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -8868,30 +9054,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-23T13:56:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-23T13:56:00.000Z",
+      "pickedUpAt": "2026-12-23T13:38:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 34
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-36",
+    "clientKey": "sample-GB-40",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -8924,7 +9135,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -9011,7 +9222,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -9024,13 +9235,17 @@
       "l1": 34
      },
      "at": "2026-12-23T13:38:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "82c3e968-5cb0-4def-80e1-b1030d3edeb4",
+    "id": "44a29564-d1f3-48b9-aa75-53b995c9b3dc",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -9062,30 +9277,55 @@
     ],
     "events": [],
     "status": "REJECTED",
+    "arrival": {
+     "at": "2026-12-22T13:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T13:23:00.000Z",
+      "pickedUpAt": "2026-12-22T13:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": "quality",
+       "refused": 30,
+       "received": 0
+      }
+     },
      "result": "rejected",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-22",
+    "clientKey": "sample-GB-26",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -9118,7 +9358,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -9205,7 +9445,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -9218,13 +9458,17 @@
       "l1": 30
      },
      "at": "2026-12-22T13:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "b423e8e0-eb3f-4843-8725-fa5e39d7277c",
+    "id": "5d064135-6bac-476f-bf51-0fec57f91568",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -9256,30 +9500,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-22T12:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T12:23:00.000Z",
+      "pickedUpAt": "2026-12-22T12:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 19
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-21",
+    "clientKey": "sample-GB-25",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -9312,7 +9581,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -9399,7 +9668,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -9412,11 +9681,15 @@
       "l1": 19
      },
      "at": "2026-12-22T12:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    }
   ],
   "one": {
-   "id": "42f201e7-acfb-410b-ad75-3c6b9307b412",
+   "id": "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
    "claim": null,
    "lines": [
     {
@@ -9471,7 +9744,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+      "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
      },
      "detail": {
       "changed": {
@@ -9533,7 +9806,7 @@
      "actor": {
       "kind": "human",
       "role": "dispatcher",
-      "userId": "740866c1-029c-486e-b16e-137e819cb46a"
+      "userId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a"
      },
      "detail": {
       "lines": [
@@ -9545,7 +9818,7 @@
      "attribution": "AI_AGENT_ASSISTED"
     },
     {
-     "at": "2026-12-23T13:08:00.000Z",
+     "at": "2026-12-23T13:11:00.000Z",
      "to": "ACCEPTED",
      "seq": 4,
      "from": "OFFERED",
@@ -9553,7 +9826,7 @@
      "actor": {
       "kind": "human",
       "role": "charity",
-      "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+      "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
      },
      "detail": {
       "quantities": {
@@ -9565,25 +9838,25 @@
    ],
    "status": "ACCEPTED",
    "charity": {
-    "at": "2026-12-23T13:08:00.000Z",
-    "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+    "at": "2026-12-23T13:11:00.000Z",
+    "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
     "quantities": {
      "l1": 8
     }
    },
-   "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+   "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": {
     "at": "2026-12-23T13:03:00.000Z",
-    "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+    "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
     "factsVersion": 2
    },
-   "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-   "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+   "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+   "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
    "timeZone": "Europe/London",
    "warnings": [],
-   "clientKey": "sample-GB-39",
+   "clientKey": "sample-GB-43",
    "draftedBy": {
     "kind": "model",
     "model": "offline-keyword-reader",
@@ -9616,7 +9889,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+   "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
    "ruleReport": {
     "lines": [
      {
@@ -9703,7 +9976,7 @@
    },
    "confirmedBy": {
     "at": "2026-12-23T12:59:00.000Z",
-    "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+    "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
    },
    "countryCode": "GB",
    "factsVersion": 2,
@@ -9736,9 +10009,9 @@
    "handover": null
   },
   "mine": [
-   "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
-   "baae8178-fd4b-47ec-9366-378c1676e543",
-   "176f6762-4f58-43d8-afaa-1bd50d1d48da"
+   "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
+   "4e1a6730-5f9b-4e1e-b048-438337c2c23f",
+   "aba33b69-dac7-494a-8490-5f7673d336d9"
   ],
   "colleague": [],
   "totals": null
@@ -9746,7 +10019,7 @@
  {
   "role": "volunteer",
   "me": {
-   "id": "0fa35993-740f-4115-b40b-23b55595b47e",
+   "id": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
    "name": "Demo volunteer",
    "role": "volunteer",
    "country": "GB",
@@ -9763,14 +10036,14 @@
     "meters": 1817
    },
    "parties": {
-    "68c45f6c-76a3-43d8-b35a-78db41e4e2e2": "Mare Lane Bakehouse",
-    "9850bf89-e3d5-49cf-8340-fade98465fb4": "Canalside Pantry"
+    "bc045825-13af-4274-b77e-d7f11d3d9b29": "Mare Lane Bakehouse",
+    "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "42f201e7-acfb-410b-ad75-3c6b9307b412",
+    "id": "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
     "claim": null,
     "lines": [
      {
@@ -9801,25 +10074,25 @@
     "events": [],
     "status": "ACCEPTED",
     "charity": {
-     "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "at": "2026-12-23T13:11:00.000Z",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 8
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:03:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-39",
+    "clientKey": "sample-GB-43",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -9852,7 +10125,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -9939,7 +10212,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:59:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -9948,10 +10221,10 @@
     "handover": null
    },
    {
-    "id": "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
+    "id": "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -9985,24 +10258,24 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-35",
+    "clientKey": "sample-GB-39",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -10035,7 +10308,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -10122,7 +10395,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -10135,13 +10408,17 @@
       "l1": 26
      },
      "at": "2026-12-23T13:37:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f",
+    "id": "05c1da5d-ae53-4724-97ed-2b093e5a4630",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -10175,24 +10452,24 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-34",
+    "clientKey": "sample-GB-38",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -10225,7 +10502,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -10312,7 +10589,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -10326,7 +10603,7 @@
     }
    },
    {
-    "id": "d4ac7ad3-e003-4e0b-8980-5c27f7209a73",
+    "id": "39469c04-0e5e-4ed6-aa88-879890ac5930",
     "claim": null,
     "lines": [
      {
@@ -10360,24 +10637,24 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-33",
+    "clientKey": "sample-GB-37",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -10410,7 +10687,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -10497,7 +10774,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -10508,10 +10785,10 @@
   ],
   "closed": [
    {
-    "id": "ff445e03-5ed0-4f6b-8158-9be7e526058c",
+    "id": "d79afbb5-892e-4cbd-9cdc-73ec88b55d55",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -10543,30 +10820,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-23T13:56:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-23T13:56:00.000Z",
+      "pickedUpAt": "2026-12-23T13:38:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 34
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-36",
+    "clientKey": "sample-GB-40",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -10599,7 +10901,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -10686,7 +10988,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -10699,13 +11001,17 @@
       "l1": 34
      },
      "at": "2026-12-23T13:38:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "82c3e968-5cb0-4def-80e1-b1030d3edeb4",
+    "id": "44a29564-d1f3-48b9-aa75-53b995c9b3dc",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -10737,30 +11043,55 @@
     ],
     "events": [],
     "status": "REJECTED",
+    "arrival": {
+     "at": "2026-12-22T13:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T13:23:00.000Z",
+      "pickedUpAt": "2026-12-22T13:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": "quality",
+       "refused": 30,
+       "received": 0
+      }
+     },
      "result": "rejected",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-22",
+    "clientKey": "sample-GB-26",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -10793,7 +11124,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -10880,7 +11211,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -10893,13 +11224,17 @@
       "l1": 30
      },
      "at": "2026-12-22T13:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "b423e8e0-eb3f-4843-8725-fa5e39d7277c",
+    "id": "5d064135-6bac-476f-bf51-0fec57f91568",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -10931,30 +11266,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-22T12:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T12:23:00.000Z",
+      "pickedUpAt": "2026-12-22T12:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 19
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-21",
+    "clientKey": "sample-GB-25",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -10987,7 +11347,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -11074,7 +11434,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -11087,11 +11447,15 @@
       "l1": 19
      },
      "at": "2026-12-22T12:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    }
   ],
   "one": {
-   "id": "42f201e7-acfb-410b-ad75-3c6b9307b412",
+   "id": "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
    "claim": null,
    "lines": [
     {
@@ -11146,7 +11510,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+      "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
      },
      "detail": {
       "changed": {
@@ -11208,7 +11572,7 @@
      "actor": {
       "kind": "human",
       "role": "dispatcher",
-      "userId": "740866c1-029c-486e-b16e-137e819cb46a"
+      "userId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a"
      },
      "detail": {
       "lines": [
@@ -11220,7 +11584,7 @@
      "attribution": "AI_AGENT_ASSISTED"
     },
     {
-     "at": "2026-12-23T13:08:00.000Z",
+     "at": "2026-12-23T13:11:00.000Z",
      "to": "ACCEPTED",
      "seq": 4,
      "from": "OFFERED",
@@ -11228,7 +11592,7 @@
      "actor": {
       "kind": "human",
       "role": "charity",
-      "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+      "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
      },
      "detail": {
       "quantities": {
@@ -11240,25 +11604,25 @@
    ],
    "status": "ACCEPTED",
    "charity": {
-    "at": "2026-12-23T13:08:00.000Z",
-    "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+    "at": "2026-12-23T13:11:00.000Z",
+    "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
     "quantities": {
      "l1": 8
     }
    },
-   "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+   "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": {
     "at": "2026-12-23T13:03:00.000Z",
-    "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+    "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
     "factsVersion": 2
    },
-   "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-   "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+   "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+   "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
    "timeZone": "Europe/London",
    "warnings": [],
-   "clientKey": "sample-GB-39",
+   "clientKey": "sample-GB-43",
    "draftedBy": {
     "kind": "model",
     "model": "offline-keyword-reader",
@@ -11291,7 +11655,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+   "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
    "ruleReport": {
     "lines": [
      {
@@ -11378,7 +11742,7 @@
    },
    "confirmedBy": {
     "at": "2026-12-23T12:59:00.000Z",
-    "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+    "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
    },
    "countryCode": "GB",
    "factsVersion": 2,
@@ -11411,8 +11775,8 @@
    "handover": null
   },
   "mine": [
-   "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
-   "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f"
+   "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
+   "05c1da5d-ae53-4724-97ed-2b093e5a4630"
   ],
   "colleague": [],
   "totals": null
@@ -11420,7 +11784,7 @@
  {
   "role": "admin",
   "me": {
-   "id": "8f2395db-c5a5-450d-85d6-c306cf19fcbf",
+   "id": "3ed6e4d0-13bf-4e57-af10-45d04d46ce41",
    "name": "Demo admin",
    "role": "admin",
    "country": "GB",
@@ -11437,14 +11801,14 @@
     "meters": 1817
    },
    "parties": {
-    "68c45f6c-76a3-43d8-b35a-78db41e4e2e2": "Mare Lane Bakehouse",
-    "9850bf89-e3d5-49cf-8340-fade98465fb4": "Canalside Pantry"
+    "bc045825-13af-4274-b77e-d7f11d3d9b29": "Mare Lane Bakehouse",
+    "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4": "Canalside Pantry"
    },
    "reader": "offline"
   },
   "open": [
    {
-    "id": "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
+    "id": "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
     "claim": null,
     "lines": [
      {
@@ -11478,15 +11842,15 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-40",
+    "clientKey": "sample-GB-44",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -11519,7 +11883,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -11608,7 +11972,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T13:00:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -11617,7 +11981,7 @@
     "handover": null
    },
    {
-    "id": "42f201e7-acfb-410b-ad75-3c6b9307b412",
+    "id": "1d1e8c4e-b8d4-4240-bf86-ca91f125ce03",
     "claim": null,
     "lines": [
      {
@@ -11648,25 +12012,25 @@
     "events": [],
     "status": "ACCEPTED",
     "charity": {
-     "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "at": "2026-12-23T13:11:00.000Z",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 8
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:03:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-39",
+    "clientKey": "sample-GB-43",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -11699,7 +12063,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -11786,7 +12150,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:59:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -11795,7 +12159,7 @@
     "handover": null
    },
    {
-    "id": "6bb0247d-4d6a-456b-9bea-d4498f17b601",
+    "id": "e3c598b5-c0f6-4d1b-b31b-9a4fc18bdfd9",
     "claim": null,
     "lines": [
      {
@@ -11829,15 +12193,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-37",
+    "clientKey": "sample-GB-41",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -11870,7 +12234,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -11957,7 +12321,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:57:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -11966,10 +12330,10 @@
     "handover": null
    },
    {
-    "id": "a2a0e86a-60d2-4eb5-8b4f-24c193ad942f",
+    "id": "fa3424ce-fb43-474a-9e9a-4bb0d2a410fc",
     "claim": {
      "at": "2026-12-23T13:12:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -12003,24 +12367,24 @@
     "status": "PICKED_UP",
     "charity": {
      "at": "2026-12-23T13:08:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 26
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T13:00:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-35",
+    "clientKey": "sample-GB-39",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -12053,7 +12417,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -12140,7 +12504,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:55:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -12153,13 +12517,17 @@
       "l1": 26
      },
      "at": "2026-12-23T13:37:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "fa9f0c19-9f60-42dc-b64b-7dd19eb11e7f",
+    "id": "05c1da5d-ae53-4724-97ed-2b093e5a4630",
     "claim": {
      "at": "2026-12-23T13:11:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -12193,24 +12561,24 @@
     "status": "CLAIMED",
     "charity": {
      "at": "2026-12-23T13:07:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 16
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:59:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-34",
+    "clientKey": "sample-GB-38",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -12243,7 +12611,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -12330,7 +12698,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:54:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -12344,7 +12712,7 @@
     }
    },
    {
-    "id": "d4ac7ad3-e003-4e0b-8980-5c27f7209a73",
+    "id": "39469c04-0e5e-4ed6-aa88-879890ac5930",
     "claim": null,
     "lines": [
      {
@@ -12378,24 +12746,24 @@
     "status": "ACCEPTED",
     "charity": {
      "at": "2026-12-23T13:06:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 32
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:58:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-33",
+    "clientKey": "sample-GB-37",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -12428,7 +12796,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -12515,7 +12883,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:53:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -12524,7 +12892,7 @@
     "handover": null
    },
    {
-    "id": "baae8178-fd4b-47ec-9366-378c1676e543",
+    "id": "4e1a6730-5f9b-4e1e-b048-438337c2c23f",
     "claim": null,
     "lines": [
      {
@@ -12557,19 +12925,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:57:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-32",
+    "clientKey": "sample-GB-36",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -12602,7 +12970,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -12689,7 +13057,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:52:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -12698,7 +13066,7 @@
     "handover": null
    },
    {
-    "id": "176f6762-4f58-43d8-afaa-1bd50d1d48da",
+    "id": "aba33b69-dac7-494a-8490-5f7673d336d9",
     "claim": null,
     "lines": [
      {
@@ -12731,19 +13099,19 @@
     "events": [],
     "status": "OFFERED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": {
      "at": "2026-12-23T12:56:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-31",
+    "clientKey": "sample-GB-35",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -12776,7 +13144,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -12863,7 +13231,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:51:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -12872,7 +13240,7 @@
     "handover": null
    },
    {
-    "id": "73741669-e12a-4b84-a335-5df84008fde2",
+    "id": "dfd20a0b-62ac-427f-975c-ee01f0726ac1",
     "claim": null,
     "lines": [
      {
@@ -12903,7 +13271,7 @@
       "packagingDamaged": false,
       "qualityInspection": {
        "at": "2026-12-23T12:50:00.000Z",
-       "by": "17fa82ac-2d6b-4db7-a355-db583769607f",
+       "by": "99ce7b2f-58a4-45d3-be7d-4a97c6962ad2",
        "ok": true
       },
       "allergenCheckExhausted": false
@@ -12912,15 +13280,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-30",
+    "clientKey": "sample-GB-34",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -12956,7 +13324,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -13043,7 +13411,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "17fa82ac-2d6b-4db7-a355-db583769607f"
+     "userId": "99ce7b2f-58a4-45d3-be7d-4a97c6962ad2"
     },
     "countryCode": "GB",
     "factsVersion": 2,
@@ -13052,7 +13420,7 @@
     "handover": null
    },
    {
-    "id": "4357fb26-893a-4d65-9b40-55183bc81ee8",
+    "id": "adb83180-3ce3-47ea-a00d-9ac1c207f1c3",
     "claim": null,
     "lines": [
      {
@@ -13085,12 +13453,12 @@
     "events": [],
     "status": "ON_HOLD",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [
      {
@@ -13106,7 +13474,7 @@
       "resolvedBy": null
      }
     ],
-    "clientKey": "sample-GB-26",
+    "clientKey": "sample-GB-30",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -13139,7 +13507,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -13237,7 +13605,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:46:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -13246,7 +13614,7 @@
     "handover": null
    },
    {
-    "id": "27ae86a5-100f-4b99-8145-c3d2cead4aa3",
+    "id": "d22ed726-7292-4e23-8a63-85f484eace11",
     "claim": null,
     "lines": [
      {
@@ -13279,15 +13647,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-25",
+    "clientKey": "sample-GB-29",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -13320,7 +13688,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -13407,7 +13775,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:45:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -13416,7 +13784,7 @@
     "handover": null
    },
    {
-    "id": "79d4c398-844e-42d7-94f4-4124de5abcbc",
+    "id": "0666ad77-2890-4182-9240-8e7a43af76b7",
     "claim": null,
     "lines": [
      {
@@ -13449,15 +13817,15 @@
     "events": [],
     "status": "IN_REVIEW",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-24",
+    "clientKey": "sample-GB-28",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -13490,7 +13858,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -13577,7 +13945,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:44:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -13586,21 +13954,21 @@
     "handover": null
    },
    {
-    "id": "cbecb3fa-5b2a-407b-84b2-001bd537f98e",
+    "id": "baba892f-7a8c-4898-b903-5209db9f3fff",
     "claim": null,
     "lines": [],
     "events": [],
     "status": "NEEDS_INFO",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-23",
+    "clientKey": "sample-GB-27",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -13633,7 +14001,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": null,
     "confirmedBy": null,
     "countryCode": "GB",
@@ -13645,7 +14013,7 @@
   ],
   "closed": [
    {
-    "id": "185c93c6-74aa-4256-a47a-41bb9da8c847",
+    "id": "95da2971-17b1-4a1f-87d2-b333555dc674",
     "claim": null,
     "lines": [
      {
@@ -13679,15 +14047,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-38",
+    "clientKey": "sample-GB-42",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -13720,7 +14088,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -13810,7 +14178,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:58:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -13819,10 +14187,10 @@
     "handover": null
    },
    {
-    "id": "ff445e03-5ed0-4f6b-8158-9be7e526058c",
+    "id": "d79afbb5-892e-4cbd-9cdc-73ec88b55d55",
     "claim": {
      "at": "2026-12-23T13:13:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -13854,30 +14222,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-23T13:56:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-23T13:56:00.000Z",
+      "pickedUpAt": "2026-12-23T13:38:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-23T13:09:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 34
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-23T13:59:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 34
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-23T13:01:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-36",
+    "clientKey": "sample-GB-40",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -13910,7 +14303,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -13997,7 +14390,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:56:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -14010,10 +14403,14 @@
       "l1": 34
      },
      "at": "2026-12-23T13:38:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "ffa75427-f858-4044-9fec-e0bdcfc3e1b8",
+    "id": "a8009df1-09ac-4098-afb5-de7162d95888",
     "claim": null,
     "lines": [
      {
@@ -14048,15 +14445,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-29",
+    "clientKey": "sample-GB-33",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -14091,7 +14488,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -14183,7 +14580,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:49:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -14192,7 +14589,7 @@
     "handover": null
    },
    {
-    "id": "6a1b2a78-ef77-448f-b0c8-c383396f89c6",
+    "id": "484dce79-f0e3-45a9-8d5f-45b5b5ee86cc",
     "claim": null,
     "lines": [
      {
@@ -14228,15 +14625,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-28",
+    "clientKey": "sample-GB-32",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -14272,7 +14669,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -14361,7 +14758,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:48:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -14370,7 +14767,7 @@
     "handover": null
    },
    {
-    "id": "33785617-9dde-48d2-b098-e2e937fb612a",
+    "id": "ca9ec0c2-e47a-4d13-8a5a-24111a3bac68",
     "claim": null,
     "lines": [
      {
@@ -14401,15 +14798,15 @@
     "events": [],
     "status": "BLOCKED",
     "charity": null,
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": null,
     "approval": null,
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-27",
+    "clientKey": "sample-GB-31",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -14442,7 +14839,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -14529,7 +14926,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-23T12:47:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 1,
@@ -14538,10 +14935,10 @@
     "handover": null
    },
    {
-    "id": "82c3e968-5cb0-4def-80e1-b1030d3edeb4",
+    "id": "44a29564-d1f3-48b9-aa75-53b995c9b3dc",
     "claim": {
      "at": "2026-12-22T12:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -14573,30 +14970,55 @@
     ],
     "events": [],
     "status": "REJECTED",
+    "arrival": {
+     "at": "2026-12-22T13:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T13:23:00.000Z",
+      "pickedUpAt": "2026-12-22T13:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T12:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 30
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T13:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": "quality",
+       "refused": 30,
+       "received": 0
+      }
+     },
      "result": "rejected",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T12:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-22",
+    "clientKey": "sample-GB-26",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -14629,7 +15051,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -14716,7 +15138,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T12:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -14729,13 +15151,17 @@
       "l1": 30
      },
      "at": "2026-12-22T13:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    },
    {
-    "id": "b423e8e0-eb3f-4843-8725-fa5e39d7277c",
+    "id": "5d064135-6bac-476f-bf51-0fec57f91568",
     "claim": {
      "at": "2026-12-22T11:40:00.000Z",
-     "volunteerId": "0fa35993-740f-4115-b40b-23b55595b47e"
+     "volunteerId": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5"
     },
     "lines": [
      {
@@ -14767,30 +15193,55 @@
     ],
     "events": [],
     "status": "RECEIVED",
+    "arrival": {
+     "at": "2026-12-22T12:23:00.000Z",
+     "by": "c973bca4-84ec-4c56-85ef-cdf190d1d9d5",
+     "how": "code",
+     "report": {
+      "lines": [
+       {
+        "lineId": "l1",
+        "decision": "ALLOW"
+       }
+      ],
+      "packId": "gb-demo",
+      "results": [],
+      "arrivedAt": "2026-12-22T12:23:00.000Z",
+      "pickedUpAt": "2026-12-22T12:05:00.000Z",
+      "packVersion": "2026.12.2"
+     }
+    },
     "charity": {
      "at": "2026-12-22T11:36:00.000Z",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02",
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb",
      "quantities": {
       "l1": 19
      }
     },
-    "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+    "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
     "orgPath": "gb.london.hackney",
     "receipt": {
      "at": "2026-12-22T12:26:00.000Z",
+     "lines": {
+      "l1": {
+       "reason": null,
+       "refused": 0,
+       "received": 19
+      }
+     },
      "result": "received",
-     "userId": "761b6700-db53-43b8-a33d-93eb65293c02"
+     "userId": "357ae28d-1d2f-40c3-afb0-2c9381eb11eb"
     },
     "approval": {
      "at": "2026-12-22T11:28:00.000Z",
-     "dispatcherId": "740866c1-029c-486e-b16e-137e819cb46a",
+     "dispatcherId": "3fa3a9a5-4b03-4750-abf0-eac5a89eee5a",
      "factsVersion": 2
     },
-    "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-    "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+    "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+    "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
     "timeZone": "Europe/London",
     "warnings": [],
-    "clientKey": "sample-GB-21",
+    "clientKey": "sample-GB-25",
     "draftedBy": {
      "kind": "model",
      "model": "offline-keyword-reader",
@@ -14823,7 +15274,7 @@
       "allergenCheckExhausted": false
      }
     ],
-    "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+    "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
     "ruleReport": {
      "lines": [
       {
@@ -14910,7 +15361,7 @@
     },
     "confirmedBy": {
      "at": "2026-12-22T11:23:00.000Z",
-     "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+     "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
     },
     "countryCode": "GB",
     "factsVersion": 3,
@@ -14923,11 +15374,15 @@
       "l1": 19
      },
      "at": "2026-12-22T12:05:00.000Z"
+    },
+    "arrivalCode": {
+     "attempts": 0,
+     "locked": false
     }
    }
   ],
   "one": {
-   "id": "a5c1f8b1-3dc9-4d91-9fa9-f4681166a48a",
+   "id": "cf78f1c4-306e-44fc-aad8-d883774ad5eb",
    "claim": null,
    "lines": [
     {
@@ -14985,7 +15440,7 @@
      "actor": {
       "kind": "human",
       "role": "donor",
-      "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+      "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
      },
      "detail": {
       "changed": {
@@ -15068,15 +15523,15 @@
    ],
    "status": "ON_HOLD",
    "charity": null,
-   "donorId": "68c45f6c-76a3-43d8-b35a-78db41e4e2e2",
+   "donorId": "bc045825-13af-4274-b77e-d7f11d3d9b29",
    "orgPath": "gb.london.hackney",
    "receipt": null,
    "approval": null,
-   "regionId": "9e1fecc3-a3df-4694-9f96-01cc72151a4a",
-   "tenantId": "06aa07b1-f4df-4d2d-9ae7-f970f24195ab",
+   "regionId": "f3204d4c-5e9a-4154-9b0b-166945873c50",
+   "tenantId": "0385a824-90fc-4b70-ad3c-b7913dd3a521",
    "timeZone": "Europe/London",
    "warnings": [],
-   "clientKey": "sample-GB-40",
+   "clientKey": "sample-GB-44",
    "draftedBy": {
     "kind": "model",
     "model": "offline-keyword-reader",
@@ -15109,7 +15564,7 @@
      "allergenCheckExhausted": false
     }
    ],
-   "receiverId": "9850bf89-e3d5-49cf-8340-fade98465fb4",
+   "receiverId": "5b7e1078-ad91-4fdc-9ce7-2521b430b5a4",
    "ruleReport": {
     "lines": [
      {
@@ -15198,7 +15653,7 @@
    },
    "confirmedBy": {
     "at": "2026-12-23T13:00:00.000Z",
-    "userId": "6ba7bfbc-e5d7-4a96-b3f1-17cb866ac557"
+    "userId": "082dd850-705b-4106-a5b9-13a13e5a64b8"
    },
    "countryCode": "GB",
    "factsVersion": 1,

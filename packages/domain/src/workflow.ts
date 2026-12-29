@@ -1,6 +1,6 @@
 import { canArrive, rankDestinations, misfits, takesFood, type Destination, type SaidNo } from './destinations.ts';
 import { packForCountry } from './packs/index.ts';
-import { evaluateRules, kindOf, type RuleReport } from './rules.ts';
+import { arrivalReport, evaluateRules, kindOf, type ArrivalReport, type RuleReport } from './rules.ts';
 import { KIND_OF, type Actor, type LineFacts, type Role, type Spoilage, type Warning, type WarningCode } from './types.ts';
 
 export const STATUSES = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'BLOCKED', 'IN_REVIEW', 'OFFERED', 'DECLINED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED', 'REJECTED', 'EXPIRED', 'CANCELLED'] as const;
@@ -10,6 +10,13 @@ export const MAX_CODE_ATTEMPTS = 5;
 /** Why a run ended with no receipt. Codes only, because the history keeps no free text. */
 export const CLOSE_REASONS = ['no_answer', 'not_delivered', 'other'] as const;
 export type CloseReason = (typeof CLOSE_REASONS)[number];
+/** Why a destination refuses food that the rules let through. "missing" is for what never came out of the car. */
+export const REFUSE_REASONS = ['quality', 'temperature', 'damaged', 'missing', 'not_needed', 'other'] as const;
+export type RefuseReason = (typeof REFUSE_REASONS)[number];
+/** What became of one line at the destination. The two numbers add up to what was picked up. "rules" is written by the arrival check, never by a person. An app from before gives no reason. */
+export interface ReceivedLine { received: number; refused: number; reason: RefuseReason | 'rules' | null }
+/** When the food was at the door. By a code, or stated by whoever signs, or, for an app from before, the moment of signing. */
+export interface Arrival { at: string; by: string; how: 'code' | 'stated' | 'signed'; report: ArrivalReport }
 
 export interface OfferEvent { seq: number; at: string; actor: Actor; type: string; from: Status; to: Status; attribution: 'HUMAN' | 'SYSTEM' | 'AI_AGENT' | 'AI_AGENT_ASSISTED'; detail: Record<string, unknown> }
 export interface Offer {
@@ -40,7 +47,11 @@ export interface Offer {
   /** The message was a question or a greeting. No list or total counts it. */
   notOffer?: true;
   handover: { codeHash: string; attempts: number; locked: boolean; counts: Record<string, number> | null; at: string | null } | null;
-  receipt: { userId: string; at: string; result: 'received' | 'rejected' } | null;
+  /** The second code. The destination sees it, and the volunteer types it on arrival. */
+  arrivalCode?: { hash: string; attempts: number; locked: boolean };
+  arrival?: Arrival;
+  /** Receipts from before the arrival check have no lines. */
+  receipt: { userId: string; at: string; result: 'received' | 'rejected'; lines?: Record<string, ReceivedLine> } | null;
   /** The timer saw that nobody has signed for the food. From then on it waits for the dispatcher too. */
   receiptOverdue?: true;
   /** A dispatcher ended a run that nobody signed for. The receipt stays empty, because nobody confirmed one. */
@@ -61,8 +72,10 @@ export type Command =
   | { type: 'claim'; codeHash: string }
   | { type: 'releaseClaim' }
   | { type: 'reissueCode'; codeHash: string }
-  | { type: 'handover'; code: string; counts: Record<string, number>; spoilage: Spoilage[]; packagingDamaged: boolean }
-  | { type: 'receive'; result: 'received' | 'rejected' }
+  | { type: 'handover'; code: string; counts: Record<string, number>; spoilage: Spoilage[]; packagingDamaged: boolean; /** Added by the server, never by a person. */ arrivalHash?: string }
+  | { type: 'arrive'; code: string }
+  | { type: 'reissueArrivalCode'; codeHash: string }
+  | { type: 'receive'; result: 'received' | 'rejected'; /** Every line that was picked up. Left out by an app from before, which means all of it. */ lines?: Record<string, { received: number; reason?: RefuseReason }>; /** Only when nobody typed the code. */ arrivedAt?: string }
   | { type: 'flagReceipt' }
   | { type: 'closeUnconfirmed'; reason: CloseReason }
   | { type: 'expire'; notOffer?: true }
@@ -76,12 +89,14 @@ export interface CommandContext {
   destinations?: readonly Destination[];
   /** Compares against the stored hash. The code itself never enters the offer. */
   verifyCode: (code: string, hash: string) => boolean;
+  /** The same for the second code, which has a key of its own. Without it no code is right. */
+  verifyArrival?: (code: string, hash: string) => boolean;
   /** The highest version that already has a stored rule result. It can be ahead of the offer when a save broke after the result was stored. */
   savedVersion?: number;
   /** The version of the facts on the person's screen. A judgement about older facts is refused. */
   seen?: number;
 }
-export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'same_person' | 'facts_changed' | 'already_claimed' | 'not_due' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer' | 'destination_not_found' | 'destination_blocked' | 'destination_changed';
+export type CommandErrorCode = 'unknown_command' | 'model_not_permitted' | 'role_not_permitted' | 'wrong_status' | 'rules_not_allow' | 'same_person' | 'facts_changed' | 'already_claimed' | 'not_due' | 'warning_not_found' | 'finding_required' | 'not_your_run' | 'wrong_code' | 'handover_locked' | 'count_not_valid' | 'record_incomplete' | 'own_offer' | 'destination_not_found' | 'destination_blocked' | 'destination_changed' | 'time_not_valid';
 export interface CommandError { code: CommandErrorCode; status: Status; detail?: Record<string, unknown> }
 /** A refusal still returns the offer, because some refusals change it, such as a counted wrong code. */
 export type CommandResult = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
@@ -102,6 +117,8 @@ const PERMIT: Record<Command['type'], { who: readonly Kind[]; when: readonly Sta
   releaseClaim: { who: ['volunteer', 'dispatcher', 'system'], when: ['CLAIMED'] },
   reissueCode: { who: ['dispatcher'], when: ['CLAIMED'] },
   handover: { who: ['volunteer'], when: ['CLAIMED'] },
+  arrive: { who: ['volunteer'], when: ['PICKED_UP'] },
+  reissueArrivalCode: { who: ['dispatcher'], when: ['PICKED_UP'] },
   receive: { who: ['charity'], when: ['PICKED_UP'] },
   flagReceipt: { who: ['system'], when: ['PICKED_UP'] },
   closeUnconfirmed: { who: ['dispatcher'], when: ['PICKED_UP'] },
@@ -150,6 +167,11 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
     const waits = structuredClone(current); delete waits.answerBy; log(waits, from, type, actor, ctx.now, {});
     return { ok: true, offer: waits };
   };
+
+  /** Judges what was picked up by the real time on the way. Every line gets an answer, and the facts and the approval stay as they are. */
+  const judge = (at: string, how: Arrival['how']): Arrival => ({ at, by: userId, how, report: arrivalReport(o.lines.filter((l) => (o.handover!.counts![l.lineId] ?? 0) > 0), packForCountry(o.countryCode), { pickedUpAt: o.handover!.at!, arrivedAt: at, timeZone: o.timeZone }) });
+  const refusedLines = (a: Arrival) => a.report.lines.filter((l) => l.decision === 'BLOCK').map((l) => l.lineId);
+  const within = (at: string) => Date.parse(at) >= Date.parse(o.handover!.at!) && Date.parse(at) <= Date.parse(ctx.now);
 
   switch (cmd.type) {
     case 'recordExtraction': {
@@ -277,15 +299,50 @@ export function applyCommand(current: Offer, cmd: Command, actor: Actor, ctx: Co
       if (stopped) o.approval = null;
       if (stopped || o.ruleReport!.decision !== 'ALLOW') { log(o, from, 'pickup_refused', actor, ctx.now, { decision: o.ruleReport!.decision }); return refuse('rules_not_allow', o); }
       h.counts = { ...cmd.counts }; h.at = ctx.now;
+      if (cmd.arrivalHash) o.arrivalCode = { hash: cmd.arrivalHash, attempts: 0, locked: false };
       o.status = 'PICKED_UP';
       return done('pickup_confirmed', { counts: cmd.counts });
     }
+    case 'arrive': {
+      if (o.claim?.volunteerId !== userId) return refuse('not_your_run');
+      const c = o.arrivalCode;
+      if (!c || o.arrival) return refuse('wrong_status');
+      if (c.locked) return refuse('handover_locked');
+      if (!ctx.verifyArrival?.(cmd.code, c.hash)) {
+        c.attempts += 1; c.locked = c.attempts >= MAX_CODE_ATTEMPTS;
+        log(o, from, 'arrival_code_rejected', actor, ctx.now, { attempts: c.attempts });
+        return refuse(c.locked ? 'handover_locked' : 'wrong_code', o, { attemptsLeft: MAX_CODE_ATTEMPTS - c.attempts });
+      }
+      if (!within(ctx.now)) return refuse('time_not_valid');
+      o.arrival = judge(ctx.now, 'code');
+      return done('arrived', { arrivedAt: ctx.now, how: 'code', refusedLines: refusedLines(o.arrival) });
+    }
+    case 'reissueArrivalCode':
+      if (o.arrival) return refuse('wrong_status');
+      o.arrivalCode = { hash: cmd.codeHash, attempts: 0, locked: false };
+      return done('arrival_code_reissued');
     case 'receive': {
       const missing = [['donor', o.donorId], ['receiver', o.receiverId], ['items', o.lines.length > 0], ['count', o.handover?.counts], ['time', o.handover?.at]].filter(([, v]) => !v).map(([k]) => k);
       if (missing.length > 0) return refuse('record_incomplete', current, { missing }); // R11
-      o.receipt = { userId, at: ctx.now, result: cmd.result };
-      o.status = cmd.result === 'received' ? 'RECEIVED' : 'REJECTED';
-      return done(cmd.result === 'received' ? 'receipt_confirmed' : 'receipt_rejected');
+      // A code beats a memory, so nobody can state another time once the volunteer has typed it.
+      if (cmd.arrivedAt !== undefined && (o.arrival || !within(cmd.arrivedAt))) return refuse('time_not_valid');
+      if (!within(ctx.now)) return refuse('time_not_valid');
+      const arrival = o.arrival ?? judge(cmd.arrivedAt ?? ctx.now, cmd.arrivedAt === undefined ? 'signed' : 'stated'), late = refusedLines(arrival);
+      const carried = Object.entries(o.handover!.counts!).filter(([, n]) => n > 0), got: Record<string, ReceivedLine> = {};
+      if (cmd.lines && (Object.keys(cmd.lines).length !== carried.length || carried.some(([id]) => !Object.hasOwn(cmd.lines!, id)))) return refuse('count_not_valid');
+      for (const [id, n] of carried) {
+        const said = cmd.lines?.[id], received = said ? said.received : cmd.result === 'received' ? n : 0, stopped = late.includes(id);
+        if (!Number.isInteger(received) || received < 0 || received > n || (received > 0 && cmd.result === 'rejected')) return refuse('count_not_valid');
+        if (said && received < n && !stopped && !REFUSE_REASONS.includes(said.reason!)) return refuse('finding_required');
+        got[id] = { received, refused: n - received, reason: received === n ? null : stopped ? 'rules' : said?.reason ?? null };
+      }
+      // Late food is refused whatever anybody signs. Nothing is saved, so the lines that are fine can be signed for next.
+      if (late.some((id) => got[id]!.received > 0)) return refuse('rules_not_allow', current, { lines: late, results: arrival.report.results });
+      const any = Object.values(got).some((x) => x.received > 0);
+      o.arrival = arrival;
+      o.receipt = { userId, at: ctx.now, result: any ? 'received' : 'rejected', lines: got };
+      o.status = any ? 'RECEIVED' : 'REJECTED';
+      return done(any ? 'receipt_confirmed' : 'receipt_rejected', { arrivedAt: arrival.at, how: arrival.how, received: Object.fromEntries(Object.entries(got).map(([id, x]) => [id, x.received])), refusedLines: late });
     }
     case 'flagReceipt': o.receiptOverdue = true; return done('receipt_overdue');
     case 'closeUnconfirmed': {
@@ -372,7 +429,7 @@ export function canSee(o: Pick<Offer, 'status' | 'approval' | 'claim'>, role: Ro
 export function isMine(o: Offer, role: Role, me: string): boolean {
   switch (role) {
     case 'donor': return ['CAPTURED', 'NEEDS_INFO', 'READ_BACK', 'ON_HOLD', 'CLAIMED'].includes(o.status);
-    case 'dispatcher': return ['IN_REVIEW', 'ON_HOLD'].includes(o.status) || (o.status === 'CLAIMED' && !!o.handover?.locked) || (o.status === 'PICKED_UP' && !!o.receiptOverdue);
+    case 'dispatcher': return ['IN_REVIEW', 'ON_HOLD'].includes(o.status) || (o.status === 'CLAIMED' && !!o.handover?.locked) || (o.status === 'PICKED_UP' && (!!o.receiptOverdue || (!o.arrival && !!o.arrivalCode?.locked)));
     case 'charity': return o.status === 'OFFERED' || o.status === 'PICKED_UP';
     case 'volunteer': return o.claim?.volunteerId === me && (o.status === 'CLAIMED' || o.status === 'PICKED_UP'); // their run until the charity signs
     default: return false;

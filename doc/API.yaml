@@ -151,6 +151,37 @@ paths:
       responses:
         '200': { description: Totals }
         '403': { $ref: '#/components/responses/Role' }
+  /v1/operations:
+    get:
+      tags: [offers]
+      summary: Who has the food now, who received it today and what is late, dispatcher or admin
+      responses:
+        '200': { description: Open and received offers of the area }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/inbox:
+    get:
+      tags: [offers]
+      summary: The notes of this person, a kind and an id each, and how many are new
+      responses:
+        '200': { description: Notes, newest first, 50 at most }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/inbox/read:
+    post:
+      tags: [offers]
+      summary: Mark own notes as read. The body is `ids`, 1 to 50 of them. Ids of other people are passed over
+      responses:
+        '200': { description: The notes after it }
+        '400': { description: Not valid }
+        '403': { $ref: '#/components/responses/Role' }
+  /v1/overview:
+    get:
+      tags: [offers]
+      summary: Counts over all areas and countries of the organisation, for an account with the overview
+      parameters:
+        - $ref: '#/components/parameters/Days'
+      responses:
+        '200': { description: Counts by country, area, source and destination }
+        '403': { $ref: '#/components/responses/Role' }
   /v1/offers/{id}:
     get:
       tags: [offers]
@@ -167,6 +198,16 @@ paths:
     get:
       tags: [offers]
       summary: Four-digit code, donor only, while CLAIMED
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200': { description: Code }
+        '403': { $ref: '#/components/responses/Role' }
+        '409': { description: wrong_status }
+  /v1/offers/{id}/arrival-code:
+    get:
+      tags: [offers]
+      summary: Second four-digit code, charity only, from the pickup until the volunteer has typed it
       parameters:
         - $ref: '#/components/parameters/OfferId'
       responses:
@@ -260,6 +301,22 @@ paths:
         - $ref: '#/components/parameters/PersonId'
       responses:
         '200': { description: password shown once }
+        '409': { description: own_account }
+  /v1/admin/people/{id}/overview:
+    post:
+      tags: [admin]
+      summary: Give or take the overview; only for an admin who has it, and not for their own account
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [allowed], properties: { allowed: { type: boolean } } }
+      responses:
+        '200': { description: ok }
+        '403': { $ref: '#/components/responses/Role' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: own_account }
   /v1/admin/branches:
     get:
@@ -440,7 +497,7 @@ components:
       properties:
         type:
           type: string
-          enum: [confirmFacts, resolveWarning, setDestination, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, receive, closeUnconfirmed]
+          enum: [confirmFacts, resolveWarning, setDestination, approve, claim, releaseClaim, reissueCode, cancel, charityRespond, handover, arrive, reissueArrivalCode, receive, closeUnconfirmed]
         seen:
           type: integer
           minimum: 0
@@ -450,6 +507,17 @@ components:
           type: string
           enum: [no_answer, not_delivered, other]
           description: Required for closeUnconfirmed
+        lines:
+          type: object
+          description: For receive. Every line that was picked up, as received and, when that is less, a reason. Left out means all of it
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [received]
+            properties:
+              received: { type: integer, minimum: 0 }
+              reason: { type: string, enum: [quality, temperature, damaged, missing, not_needed, other] }
+        arrivedAt: { type: string, format: date-time, description: For receive, only when nobody typed the arrival code. Between the pickup and now }
     PersonInput:
       type: object
       additionalProperties: false

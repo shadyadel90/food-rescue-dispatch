@@ -23,7 +23,24 @@ The data is invented: 100,160 offers over a year and about 485,000 audit entries
 | Changes by admins | 0.1 | 0.1 | 1 | 1 | 3 | 3 |
 | Timer, nothing due | 0.2 | 0.2 | 0 | 0 | 42 | 3 |
 
+Since 28 December 2026 row security also looks up, by its key, the offer that each entry of the trail belongs to. A trail of 8 entries then took 0.8 ms and 41 blocks.
+
 Rows read counts what Postgres looked at, not what it returned. A block is 8 KB.
+
+## The overview and the page of one area
+
+Measured on 28 December 2026 with the same script: 100,203 invented offers and 598,419 audit entries. The overview is the one of the organisation with branches in two countries, about 25,000 offers over a year.
+
+| What the API asks | ms | Rows read | Blocks |
+|---|---|---|---|
+| Overview, 14 days | 4.4 | 1,724 | 1,929 |
+| Overview, 90 days | 15.8 | 9,565 | 9,693 |
+| Right now, one area | 4.3 | 663 | 925 |
+| Right now, all areas of an admin | 6.7 | 764 | 2,000 |
+
+The overview counts from `offers_newest` and never opens a closed offer. Most of its blocks are looks, by key, at how many people were served. Only open offers are opened, to see which of them wait too long. The page of one area is two queries, added together here. It opens the open offers, and those of the last week that were received.
+
+`EXPLAIN` shows a function as one box, so the rows inside it come from `auto_explain`, which is part of Postgres.
 
 ## What was slow
 
@@ -52,4 +69,5 @@ npm run query:speed -- 20000   # fewer
 ## Known limits
 
 - A quiet branch in a busy area walks past its neighbours' offers to fill a page. An index by branch would fix that when an area has hundreds of branches.
+- The overview grows with the days it is asked for and with the offers of the organisation. 92 days is the most.
 - Nothing here measures many people at the same moment.

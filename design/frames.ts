@@ -25,7 +25,7 @@ const STEPS: [string, string, (p: Page) => Promise<void>][] = [
   ['5-charity', 'Walkthrough 5, charity', (p) => act(p, 'approve')],
   ['6-volunteer', 'Walkthrough 6, volunteer', (p) => act(p, 'accept')],
   ['7-handover', 'Walkthrough 7, handover', (p) => act(p, 'claim')],
-  ['8-receipt', 'Walkthrough 8, receipt', async (p) => { const code = (await p.textContent('.phone output'))!.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))); await p.fill('#code', code); await p.check('input[name="door.torn"][value="false"]'); await p.check('input[name="door.spoil"][value="false"]'); await act(p, 'handover'); }],
+  ['8-receipt', 'Walkthrough 8, receipt', async (p) => { const code = (await p.textContent('.phone output'))!.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))); await p.fill('#code', code); await p.check('input[name="door.torn"][value="false"]'); await p.check('input[name="door.spoil"][value="false"]'); await act(p, 'handover'); await p.fill('#arrival-code', (await p.textContent('.phone output'))!); await act(p, 'arrive'); }],
   ['9-done', 'Walkthrough, finished', (p) => act(p, 'receive', 'received')],
 ];
 const upTo = (n: number, city: string) => async (p: Page) => { await view('run')(p); await act(p, 'place', city); for (const [, , f] of STEPS.slice(0, n + 1)) await f(p); };

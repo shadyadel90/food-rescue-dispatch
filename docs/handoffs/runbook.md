@@ -17,6 +17,21 @@ Local use only. Nothing is deployed.
 | Stop the containers | `docker compose down`. Add `-v` to delete the data |
 | Stop either | Ctrl+C. The throwaway database is deleted |
 
+## Set up a real organisation
+
+Set these for `apps/api/src/setup.ts`, or in `.env` for the containers. With `npm run up`, which makes demo people, use a database of your own instead: `FRD_ADMIN_DATABASE_URL=... FRD_LOGIN_PASSWORD=... node apps/api/src/setup.ts`.
+
+| Setting | What it is |
+|---|---|
+| `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY` | The name, the short name that people type to sign in, and `EG`, `GB`, `DE` or `US` |
+| `FRD_FIRST_TIME_ZONE` | Needed in the US, such as `America/Chicago` |
+| `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD` | The first admin, who has the overview. At least 12 characters, and another one is chosen at the first sign-in |
+| `FRD_PRACTICE` | A country code makes the practice area, for example `GB` |
+
+It happens once. With an organisation in the database the settings change nothing. Take the password out of the settings afterwards. The admin then adds places and people in the app.
+
+The owner of the database may be an ordinary login that can make roles. The set-up stops if it cannot see its own rows, or if a login of the services can pass row security.
+
 ## Use a real model
 
 1. Put `ANTHROPIC_API_KEY` in your shell. Never commit it. `.env` is ignored by git, but nothing loads it for you. Use `node --env-file=.env evals/run.ts`, or for the API `node --env-file=.env scripts/with-postgres.ts node apps/api/src/main.ts`.
@@ -24,7 +39,44 @@ Local use only. Nothing is deployed.
 3. Run the evals first. **This costs money.** They stop with no report at `FRD_EVAL_MAX_MICRO_USD`, 2 US dollars unless you change it.
 4. The report says `live`. If it says `mock`, the key was not seen.
 
+Contact details are hidden before any reader sees a message ([ADR 0026](../adr/0026-hide-contact-details.md)). Names and addresses in words are not, so try a model with made-up messages.
+
+**In containers,** put the same settings in `.env` and run `npm run up`. Compose reads that file. `docker compose logs api` names the reader in the line `listening`.
+
+**A free service.** Groq was the suggestion on 27 December 2026. Check its terms, the model's name and its limits on the day. The free limit was 100 calls a day, so stay below it:
+
+```sh
+FRD_OPENAI_COMPAT_API_KEY=<your key>
+FRD_OPENAI_COMPAT_BASE_URL=https://api.groq.com/openai/v1
+FRD_OPENAI_COMPAT_MODEL=openai/gpt-oss-120b
+FRD_OPENAI_COMPAT_INPUT_MICRO_USD_PER_MTOK=0
+FRD_OPENAI_COMPAT_OUTPUT_MICRO_USD_PER_MTOK=0
+FRD_MAX_CALLS_PER_DAY=90
+```
+
+The limit is for each tenant in one region, and the evals set their own, so one run of the evals can use up the day.
+
+**A model on your own computer.** Nothing leaves it, and it needs several GB of disk and memory. Ollama is in `compose.yml` and starts only when you ask:
+
+```sh
+docker compose --profile local-model up -d ollama
+docker compose exec ollama ollama pull <model>
+```
+
+Use the lines above with any word as the key, `http://ollama:11434/v1` as the address, the name of that model, and `FRD_READER_TIMEOUT_SECONDS=120`. Then `npm run up`. **Nobody has tried this yet.**
+
 `FRD_MAX_CALLS_PER_DAY` and `FRD_MAX_MICRO_USD_PER_DAY` limit the API for each tenant in one region. Without them the limits are 200 calls and 1 US dollar a day. Each call is booked at its worst-case cost and corrected afterwards, so a burst can be refused a little early.
+
+## Give somebody the overview
+
+The overview shows counts for every area and country of an organisation. With the owner's login, for an account that exists:
+
+```sql
+INSERT INTO overseers (person_id) SELECT id FROM people WHERE login = 'the-login' AND tenant_id = 'the-organisation';
+DELETE FROM overseers WHERE person_id = (SELECT id FROM people WHERE login = 'the-login' AND tenant_id = 'the-organisation');
+```
+
+The second line takes it back. The person sees the page after they load the app again. If an admin sets a new password for them, the right ends and has to be given again. A change with the owner's login is not in the trail.
 
 ## Find one request in the log
 

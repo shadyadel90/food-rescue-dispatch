@@ -3,11 +3,14 @@ import { button, esc, icon, options } from '@frd/ui';
 import { api, ApiError, session, type Application, type Area, type Wants } from './api.ts';
 import { JOIN } from './join-words.ts';
 import { PLACES } from './place-words.ts';
+import { PRACTICE } from './practice-words.ts';
 
 /** Asking to join, and the training. An applicant has no part in the rest of the app, so what they see is kept here and not in the state of the app. */
-interface Join { form: boolean; areas: Area[] | null; typed: Record<string, string>; error: string | null; mine: Application | null; step: 'none' | 'cards' | 'quiz'; training: Training | null; passed: boolean; answers: Partial<Record<CardId, number>>; wrong: CardId[]; busy: boolean }
-const EMPTY = (): Join => ({ form: false, areas: null, typed: {}, error: null, mine: null, step: 'none', training: null, passed: false, answers: {}, wrong: [], busy: false });
+interface Join { form: boolean; areas: Area[] | null; typed: Record<string, string>; error: string | null; mine: Application | null; step: 'none' | 'cards' | 'quiz'; training: Training | null; passed: boolean; answers: Partial<Record<CardId, number>>; wrong: CardId[]; busy: boolean; /** The applicant asked to join a practice area. */ practice: boolean }
+const EMPTY = (): Join => ({ form: false, areas: null, typed: {}, error: null, mine: null, step: 'none', training: null, passed: false, answers: {}, wrong: [], busy: false, practice: false });
 export const join: Join = EMPTY();
+/** The area that stands in the form is a practice area. */
+export const practiceChosen = (): boolean => (join.areas ?? []).find((a, i) => a.code === (join.typed['j-area'] ?? '') || (!join.typed['j-area'] && i === 0))?.practice === true;
 export const resetJoin = (): void => { Object.assign(join, EMPTY()); };
 
 const WANTS: readonly Wants[] = ['volunteer', 'source', 'destination'];
@@ -25,7 +28,7 @@ export function joinForm(lang: Lang): string {
   if (!join.areas) return `<section class="sign">${title(w.title)}${oops(lang)}${join.error ? button('join', w.again) : ''}${back}</section>`;
   return `<form class="sign" id="join" novalidate>${title(w.title)}<p>${w.lead}</p>${oops(lang)}
     <fieldset class="takes"><legend>${w.wants}</legend>${WANTS.map((x) => radio('j-wants', x, x === wants, w.want[x])).join('')}</fieldset>
-    <div><label class="field" for="j-area">${w.area}</label><select id="j-area" aria-describedby="j-area-hint">${options(join.areas.map((a) => [a.code, `${a.code} (${country(a.country, lang)})`] as const), t['j-area'] ?? join.areas[0]!.code)}</select><p class="note" id="j-area-hint">${w.areaHint}</p></div>
+    <div><label class="field" for="j-area">${w.area}</label><select id="j-area" aria-describedby="j-area-hint">${options(join.areas.map((a) => [a.code, `${a.code} (${country(a.country, lang)}${a.practice ? `, ${PRACTICE[lang].area}` : ''})`] as const), t['j-area'] ?? join.areas[0]!.code)}</select><p class="note" id="j-area-hint">${w.areaHint}</p></div>
     ${wants === 'volunteer' ? '' : `<div><label class="field" for="j-type">${w.placeType}</label><select id="j-type">${options(typesFor(wants).map((x) => [x, p.types[x]] as const), t['j-type'] ?? '')}</select></div>${field('j-place', w.placeName, 'maxlength="120" autocomplete="organization"')}${field('j-where', w.where, 'maxlength="200" autocomplete="off"', w.whereHint)}`}
     ${field('j-name', w.name, 'maxlength="80" autocomplete="name"')}
     ${field('j-login', w.login, 'dir="ltr" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false"', w.loginHint)}
@@ -69,7 +72,7 @@ export function typedInJoin(el: HTMLInputElement): boolean {
   if (el.name.startsWith('q-')) { join.answers[el.name.slice(2) as CardId] = Number(el.value); return false; }
   if (el.name === 'j-wants') { join.typed['j-wants'] = el.value; delete join.typed['j-type']; return true; }
   if (el.id.startsWith('j-') && el.type !== 'password') join.typed[el.id] = el.value;
-  return false;
+  return el.id === 'j-area' && (join.areas ?? []).some((a) => a.practice); // the line above the page may change
 }
 /** Sends the form and signs the person in with what they chose. */
 export async function sendJoin(password: string): Promise<boolean> {
