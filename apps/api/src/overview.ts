@@ -19,6 +19,8 @@ export class OverviewService {
   constructor(pool: Pool, now: () => number) { this.#pool = pool; this.#now = now; }
 
   allowed(who: Pick<Person, 'scope'>): Promise<boolean> { return withScope(this.#pool, who.scope, async (c) => (await c.query<{ ok: boolean }>('SELECT overview_org() IS NOT NULL AS ok')).rows[0]!.ok); }
+  /** Gives the right to somebody the admin manages, or takes it back. The function in Postgres asks who is asking. */
+  give(who: Pick<Person, 'scope'>, id: string, allowed: boolean): Promise<boolean> { return withScope(this.#pool, who.scope, async (c) => (await c.query<{ ok: boolean }>('SELECT set_overview(id, $2) AS ok FROM people WHERE id = $1', [id, allowed])).rows[0]?.ok ?? false); }
   counts(who: Pick<Person, 'scope'>, days: number): Promise<Count[]> {
     return withScope(this.#pool, who.scope, async (c) => {
       const now = new Date(this.#now()), zone = (await c.query<{ time_zone: string }>('SELECT time_zone FROM regions')).rows[0]!.time_zone;

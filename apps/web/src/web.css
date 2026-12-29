@@ -1,6 +1,6 @@
 /* The app: a list of slips on one side, the open docket on the other. Everything else comes from @frd/ui. */
 .me { color: var(--soft); font-size: var(--size-s); }
-#net { background: var(--hold-fill); border-radius: var(--radius-md); max-width: 1136px; margin: 16px auto 0; padding: 12px 16px; font-size: var(--size-s); }
+#net, #practice { background: var(--hold-fill); border-radius: var(--radius-md); max-width: 1136px; margin: 16px auto 0; padding: 12px 16px; font-size: var(--size-s); }
 input.text { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0; border-radius: var(--radius-md); background: var(--paper); }
 [dir='rtl'] input.text { text-align: right; }
 .sign { max-width: 380px; margin-block: 56px 72px; display: grid; gap: 20px; }
@@ -55,7 +55,7 @@ input.text { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0;
   .totals td:nth-child(2) { width: auto; } .load { display: none; } .totals table { min-width: 560px; }
   /* One line for the name, the other language and the way out. Who you are goes below. */
   #top { flex-wrap: wrap; row-gap: 0; padding-block: 8px; } #top .me { order: 8; flex-basis: 100%; font-size: var(--size-s); } #top .me + .lang [aria-pressed='true'] { display: none; } #top .name { margin-inline-end: auto; } #top .lang { margin: 0; }
-  #net { margin-inline: 16px; } .sign { margin-block-start: 32px; max-width: none; }
+  #net, #practice { margin-inline: 16px; } .sign { margin-block-start: 32px; max-width: none; }
 }
 @media (max-width: 640px) {
   .picked .facts, .picked .asks, .facts, .asks { grid-template-columns: minmax(0, 1fr); }

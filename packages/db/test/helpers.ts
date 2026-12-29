@@ -1,14 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { migrate, poolFor, withScope, type DbScope } from '../src/index.ts';
+import { LOGINS, migrate, poolFor, withScope, type DbScope } from '../src/index.ts';
 
 const base = process.env['FRD_ADMIN_DATABASE_URL'];
 if (!base) throw new Error('Run the database tests with: npm run test:db');
-/** A fresh database for each test file. */
-export async function freshDb() {
-  const name = `t_${randomUUID().replaceAll('-', '')}`;
-  const admin = new pg.Client({ connectionString: base }); await admin.connect(); await admin.query(`CREATE DATABASE ${name}`); await admin.end();
-  const u = new URL(base!); u.pathname = `/${name}`; const url = u.toString();
+/** A fresh database for each test file. `plain` gives it to an ordinary login, as a hosted Postgres does: no superuser, and held by row security. */
+export async function freshDb(o: { plain?: boolean } = {}) {
+  const name = `t_${randomUUID().replaceAll('-', '')}`, u = new URL(base!);
+  const admin = new pg.Client({ connectionString: base }); await admin.connect();
+  if (o.plain) {
+    u.username = `o_${name}`; await admin.query(`CREATE ROLE ${u.username} LOGIN NOSUPERUSER NOBYPASSRLS CREATEROLE`);
+    // The logins are shared by the whole cluster and exist already. The owner gets over them what Postgres 16 gives to whoever makes them.
+    for (const l of LOGINS) await admin.query(`DO $$ BEGIN CREATE ROLE ${l} LOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$; GRANT ${l} TO ${u.username} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
+  }
+  await admin.query(`CREATE DATABASE ${name} ${o.plain ? `OWNER ${u.username}` : ''}`); await admin.end();
+  u.pathname = `/${name}`; const url = u.toString();
   await migrate(url);
   const owner = new pg.Pool({ connectionString: url, max: 2 }), app = poolFor(url, 'frd_app'), rules = poolFor(url, 'frd_rules'), ai = poolFor(url, 'frd_ai'), audit = poolFor(url, 'frd_audit'), timer = poolFor(url, 'frd_timer');
   return { url, owner, app, rules, ai, audit, timer, close: () => Promise.all([owner, app, rules, ai, audit, timer].map((p) => p.end())) };

@@ -5,7 +5,8 @@ import { ADMIN_ACTS, desk, load, pagesOf, reshapesAdmin, submitted } from './adm
 import { choseDays, isView, loadView, resetViews, type ViewTab } from './overview.ts';
 import { api, ApiError, session, type Me } from './api.ts';
 import { inbox, readNotes, setInbox } from './inbox.ts';
-import { join, JOIN_ACTS, joinForm, loadTraining, minePage, openMine, resetJoin, sendJoin, sendQuiz, trainingPage, typedInJoin } from './join.ts';
+import { join, JOIN_ACTS, joinForm, loadTraining, minePage, openMine, resetJoin, sendJoin, practiceChosen, sendQuiz, trainingPage, typedInJoin } from './join.ts';
+import { PRACTICE } from './practice-words.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
 
@@ -32,6 +33,8 @@ function render(focus?: string): void {
   $('foot')!.innerHTML = foot(st);
   document.body.dataset['picked'] = String(desk.tab === 'offers' ? st.offer !== null : desk.at !== null);
   for (const el of document.querySelectorAll<HTMLElement>('[data-w]')) el.style.width = `${el.dataset['w']}%`;
+  const practice = $('practice')!, asks = !st.me && !join.mine; practice.hidden = !(st.me?.practice || (join.mine && join.practice) || (asks && join.form && practiceChosen()));
+  practice.textContent = practice.hidden ? '' : PRACTICE[st.lang][asks ? 'joining' : 'here'];
   const net = $('net')!, w = words(); net.hidden = !st.offline || !st.me;
   if (!net.hidden) net.textContent = `${w.offline(st.seenAt ? new Fmt(view(st, st.open[0] ?? st.closed[0] ?? BLANK())).time(st.seenAt) : '')}${st.me?.role === 'donor' ? ` ${w.offlineNew}` : ''}`;
   if (st.offline) for (const b of document.querySelectorAll<HTMLButtonElement>('#picked button')) b.disabled = true;
@@ -125,7 +128,7 @@ async function start(): Promise<void> {
   if (!session.get()) { if (location.hash === '#join' && !st.error && !st.note) { history.replaceState(null, '', location.pathname + location.search); await JOIN_ACTS['join']!(); } return render(st.error ? 'branch' : undefined); }
   try {
     const me = await api.me(); if (mine !== turn) return;
-    if (me.role === 'applicant') { await openMine(); if (mine === turn) render('work-h'); return; }
+    if (me.role === 'applicant') { await openMine(); join.practice = !!me.practice; if (mine === turn) render('work-h'); return; }
     st.me = me; skew = Date.parse(st.me.now) - Date.now();
     if (!savedLang && !localStorage.getItem('frd.lang')) st.lang = COUNTRY_PROFILES[st.me.country]?.dir === 'rtl' ? 'ar' : 'en';
     st.queue = JSON.parse(localStorage.getItem(queueKey(st.me)) ?? '[]') as State['queue']; st.note = st.error = null;

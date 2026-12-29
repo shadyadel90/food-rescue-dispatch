@@ -7,6 +7,7 @@ import { inboxLink, inboxPage } from './inbox.ts';
 import { join, trainingNote } from './join.ts';
 import { JOIN } from './join-words.ts';
 import { isView, viewPage } from './overview.ts';
+import { PRACTICE } from './practice-words.ts';
 import { PLACES } from './place-words.ts';
 import { WORDS, type Words } from './words.ts';
 
@@ -97,8 +98,10 @@ function detail(st: State, w: Words): string {
   return `<section class="picked" id="picked" aria-labelledby="work-h"><a class="link back" href="#" data-act="back">${w.back}</a>
     <div class="work" id="work">${st.stale ? `<p class="stale">${w.changed} ${button('fresh', w.show)}</p>` : ''}${st.error ? `<p class="error">${icon('warn')}${esc(st.error)}</p>` : st.note ? `<p class="ok">${icon('check')}${esc(st.note)}</p>` : ''}${body(st, o, page, f, w)}</div>
     <div class="paper"><div id="docket">${docket(page)}</div></div>
-    ${o.events.length > 0 ? `<details class="log"><summary>${f.s.history}${icon('chevron')}</summary><ol>${o.events.map((e) => `<li><time>${f.at(e.at, st.now)}</time><span>${esc(f.s.events[e.type] ?? CLOSING[st.lang].events[e.type] ?? e.type)}</span><span class="note">${e.actor.kind === 'human' ? f.s.who[e.actor.role] : f.s.who[e.actor.kind]}</span></li>`).join('')}</ol></details>` : ''}</section>`;
+    ${o.events.length > 0 ? `<details class="log"><summary>${f.s.history}${icon('chevron')}</summary><ol>${o.events.map((e) => `<li><time>${f.at(e.at, st.now)}</time><span>${esc(f.s.events[e.type] ?? CLOSING[st.lang].events[e.type] ?? e.type)}</span><span class="note">${e.actor.kind === 'human' ? `${f.s.who[e.actor.role]}${st.me!.practice?.partners.includes(e.actor.userId) ? `${f.sep}${PRACTICE[st.lang].partner}` : ''}` : f.s.who[e.actor.kind]}</span></li>`).join('')}</ol></details>` : ''}</section>`;
 }
+/** In practice nobody stands at the door, so what the made-up partner says is written there. */
+const told = (o: Offer, lang: Lang, who: 'source' | 'destination'): string => { const code = (o as Offer & { told?: string }).told; return code ? `<p class="hold">${esc(PRACTICE[lang].told[who](code))}</p>` : ''; };
 const travelling = (o: Offer, f: Fmt) => { const ids = o.charity ? Object.keys(o.charity.quantities) : allowedLineIds(o); return o.lines.filter((l) => ids.includes(l.lineId)).map((l) => ({ l, max: o.charity?.quantities[l.lineId] ?? l.quantity!, text: `${f.item(l)}${f.sep}${f.amount({ ...l, quantity: o.charity?.quantities[l.lineId] ?? l.quantity })}` })); };
 /** Where the food goes and why. Only where there is more than one place to choose from. */
 function towards(st: State, o: Offer, f: Fmt): string {
@@ -148,7 +151,7 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
     if (role === 'dispatcher') return wait(h.locked ? s.locked : w.settled, actions(button('reissue', s.reissue, h.locked ? 'main' : 'quiet', 'headset'), button('release', w.release)));
     if (role !== 'volunteer') return wait(w.settled);
     if (h.locked) return wait(s.locked);
-    return `${title(s.handover)}<div class="door-app"><div><label class="field" for="code">${s.code}</label><input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" value="${esc(st.typed['code'] ?? '')}" ${h.attempts > 0 ? 'aria-describedby="left" aria-invalid="true"' : ''}>${h.attempts > 0 ? `<p id="left" class="bad">${s.wrong(f.n(MAX_CODE_ATTEMPTS - h.attempts))}</p>` : ''}</div>
+    return `${title(s.handover)}${told(o, st.lang, 'source')}<div class="door-app"><div><label class="field" for="code">${s.code}</label><input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" value="${esc(st.typed['code'] ?? '')}" ${h.attempts > 0 ? 'aria-describedby="left" aria-invalid="true"' : ''}>${h.attempts > 0 ? `<p id="left" class="bad">${s.wrong(f.n(MAX_CODE_ATTEMPTS - h.attempts))}</p>` : ''}</div>
       <div class="counts">${travelling(o, f).map((x) => `<div><label for="got-${x.l.lineId}">${esc(s.count(f.item(x.l)))}</label>${box(st, `got-${x.l.lineId}`, x.max, f)}</div>`).join('')}</div></div>
       <div class="asks">${yesNo('door.torn', s.torn, st.door.torn, f)}${yesNo('door.spoil', s.doorSpoil, st.door.spoil, f)}</div>${actions(button('handover', s.handover, 'main', 'check'), button('release', w.release))}`;
   }
@@ -158,7 +161,7 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
     const c = CLOSING[st.lang];
     return wait(c.overdue, came + (st.asking ? `<div class="sure"><p>${c.sure}</p>${CLOSE_REASONS.map((x) => button('end-run', c.reasons[x], 'quiet', undefined, x)).join('')}${button('keep', c.keep)}</div>` : actions(button('ask', c.end, 'quiet'), again)));
   }
-  if (role === 'volunteer' && second && !o.arrival) return second.locked ? wait(a.lockedVolunteer) : `${title(a.atDoor)}${arriveForm(o, f, st.typed['arrival-code'])}`;
+  if (role === 'volunteer' && second && !o.arrival) return second.locked ? wait(a.lockedVolunteer) : `${title(a.atDoor)}${told(o, st.lang, 'destination')}${arriveForm(o, f, st.typed['arrival-code'])}`;
   if (role !== 'charity') return o.arrival ? `${title(w.arrived)}${came}` : wait(role === 'dispatcher' && second?.locked ? a.lockedDesk : w.travelling, again && actions(again));
   // The code first. Whoever has no volunteer with a phone at the door signs alone and says when the food came.
   if (!o.arrival && second && !st.alone) return `${title(a.codeTitle)}${second.locked ? `<p>${f.s.locked}</p>` : `<div class="phone"><output dir="ltr" aria-labelledby="work-h">${st.code ? pin(st.code, f) : ''}</output></div><p>${a.codeTell}</p>`}<p class="aside">${button('alone', a.alone)}</p>`;

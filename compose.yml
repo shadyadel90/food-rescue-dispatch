@@ -19,6 +19,13 @@ services:
       FRD_LOGIN_PASSWORD: ${FRD_LOGIN_PASSWORD:?run npm run up}
       FRD_DEMO_PASSWORD: ${FRD_DEMO_PASSWORD:-}
       FRD_SECRET: ${FRD_SECRET}
+      FRD_FIRST_ORG: ${FRD_FIRST_ORG:-}
+      FRD_FIRST_AREA: ${FRD_FIRST_AREA:-}
+      FRD_FIRST_COUNTRY: ${FRD_FIRST_COUNTRY:-}
+      FRD_FIRST_TIME_ZONE: ${FRD_FIRST_TIME_ZONE:-}
+      FRD_FIRST_ADMIN_LOGIN: ${FRD_FIRST_ADMIN_LOGIN:-}
+      FRD_FIRST_ADMIN_PASSWORD: ${FRD_FIRST_ADMIN_PASSWORD:-}
+      FRD_PRACTICE: ${FRD_PRACTICE:-}
     depends_on: { db: { condition: service_healthy } }
   api:
     image: food-rescue-dispatch

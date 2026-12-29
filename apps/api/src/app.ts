@@ -1,16 +1,18 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { QuotaLimits } from '@frd/ai';
+import { validate, type QuotaLimits } from '@frd/ai';
 import { canSee, JUDGES, describeResult, describeWarning, packForCountry, type Lang, type Offer, type Role } from '@frd/domain';
 import { missingMigrations, withScope, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log } from '@frd/platform';
 import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
 import { exportCsv } from './export.ts';
+import { Practice, SOONEST } from './practice.ts';
+import { Timer } from './timer.ts';
 import { InboxService, parseRead } from './inbox.ts';
 import { OverviewService } from './overview.ts';
 import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
-import { isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
+import { bool, obj, isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
 
 export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
@@ -18,24 +20,28 @@ export interface WebFile { type: string; body: Buffer }
 class Raw { readonly type: string; readonly body: Buffer | string; readonly headers: Record<string, string>; constructor(type: string, body: Buffer | string, headers: Record<string, string> = {}) { this.type = type; this.body = body; this.headers = headers; } }
 /** Someone who has asked to join. No role that the rest of the app knows, so the compiler lets them reach nothing but `applicantRoute`. */
 interface Applicant extends Omit<Person, 'role'> { role: 'applicant' }
-type Who = (Person | Applicant) & { name: string; mustChange: boolean };
+type Who = (Person | Applicant) & { name: string; mustChange: boolean; practice: boolean };
 interface Seen { route: string; who: Who | null; offer: string | null }
 class HttpError extends Error { readonly status: number; constructor(status: number, code: string) { super(code); this.status = status; } }
-export interface App extends Server { /** Moves what is due. Call it every half minute. */ sweep(): Promise<number> }
+export interface App extends Server { /** Moves what is due, and lets the partners in practice take their turn. */ sweep(): Promise<number>; /** Calls it when something is due. Nothing happens before it is started. */ timer: Timer }
 
 export function createApp(o: AppOptions): App {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true), log = o.log ?? (() => {});
   const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret);
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
   const admin = new AdminService(o.pools.app, hasher, now), joining = new JoinService(o.pools.app, hasher, now, o.secret), overview = new OverviewService(o.pools.app, now), inbox = new InboxService(o.pools.app, now);
-  const offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor });
+  const saved = (at: number) => timer.hear(at), offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor, saved }), practice = new Practice({ pools: o.pools, codes, now, joining, log, saved });
+  const sweep = async () => (await offers.sweep((offer_id, error) => log('timer could not move an offer', { offer_id, error }))) + (await quietly(practice.round()) ?? 0);
+  const timer = new Timer({ now, log, round: sweep, next: async () => { const at = [await offers.nextDue(), practice.next].filter((x) => x !== null); return at.length > 0 ? Math.min(...at) : null; } });
+  /** Practice never holds up anything else. */
+  const quietly = <T>(work: Promise<T>) => work.catch((error: unknown) => { log('practice failed', { error }); return null; });
 
   /** The token says who and where. The role and the branch are read from the database on every request. */
   async function person(t: Record<string, string>): Promise<Who> {
     const wide = { tenantId: t['tenantId']!, regionId: t['regionId']!, countryCode: t['countryCode']!, orgPath: t['orgPath']!, userId: t['userId']! };
-    const p = await withScope(o.pools.app, wide, async (c) => (await c.query<{ role: Role | 'applicant'; org_path: string; display_name: string; must_change: boolean }>('SELECT role, org_path::text, display_name, must_change FROM people WHERE id = $1 AND anonymized_at IS NULL AND closed_at IS NULL AND session_no::text = $2', [wide.userId, t['session'] ?? ''])).rows[0]);
+    const p = await withScope(o.pools.app, wide, async (c) => (await c.query<{ role: Role | 'applicant'; org_path: string; display_name: string; must_change: boolean; practice: boolean }>('SELECT role, org_path::text, display_name, must_change, (SELECT in_practice()) AS practice FROM people WHERE id = $1 AND anonymized_at IS NULL AND closed_at IS NULL AND session_no::text = $2', [wide.userId, t['session'] ?? ''])).rows[0]);
     if (!p) throw new HttpError(401, 'sign_in_needed');
-    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, session: t['session']!, name: p.display_name, mustChange: p.must_change } as Who;
+    return { scope: { ...wide, orgPath: p.org_path }, role: p.role, session: t['session']!, name: p.display_name, mustChange: p.must_change, practice: p.practice } as Who;
   }
   /** Ten wrong passwords for one login, then a wait. Each try is counted before its password is checked, in the database, so tries sent together, a restart or a second process win no more of them. */
   const LIMIT = 10, WAIT = '15 minutes';
@@ -73,6 +79,7 @@ export function createApp(o: AppOptions): App {
     if (at === 'POST /v1/join') {
       seen.route = at; const p = parseJoin(await json(req)); if (!p) throw new HttpError(400, 'not_valid');
       const r = await joining.apply(p); if (r !== 'ok') throw new HttpError(r === 'too_many_tries' ? 429 : 409, r);
+      await quietly(practice.welcome(p.area.trim().toLowerCase()));
       return [201, { ok: true }]; // no id and no name: they sign in to see more
     }
     const t = tokens.verify((req.headers.authorization ?? '').replace(/^Bearer /, ''));
@@ -84,17 +91,19 @@ export function createApp(o: AppOptions): App {
     if (parts[1] === 'offers' && isUuid(parts[2] ?? '')) seen.offer = parts[2]!;
     if (ROUTES.has(at)) seen.route = at;
     if (who.mustChange && at !== 'GET /v1/me' && at !== 'POST /v1/me/password') throw new HttpError(403, 'password_change_needed');
+    if (who.practice) practice.saw(who);
     if (who.role === 'applicant') return applicantRoute(at, who, body);
     if (parts[1] === 'admin') return adminRoute(at, parts[3] ?? '', who, body);
     const lang = q.get('lang') === 'ar' ? 'ar' : q.get('lang') === 'en' ? 'en' : null;
     switch (at) {
-      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), ...(await overview.allowed(who) ? { overview: true } : {}), reader: simulated() ? 'offline' : 'live' }];
+      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, branch: who.scope.orgPath, mustChange: who.mustChange, now: new Date(now()).toISOString(), place: await offers.place(who), parties: await offers.parties(who), ...(await offers.hasPlace(who) ? {} : { noPlace: true }), ...(await overview.allowed(who) ? { overview: true } : {}), ...(who.practice ? { practice: { partners: await practice.partners(who.scope) } } : {}), reader: who.practice || simulated() ? 'offline' : 'live' }];
       case 'POST /v1/me/password': return ownPassword(who, body());
       case 'GET /v1/me/training': case 'POST /v1/me/training': if (who.role !== 'volunteer') throw new HttpError(403, 'role_not_permitted'); return training(at, who, body);
       case 'GET /v1/offers': {
         const before = q.get('before');
         if (before !== null && !/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z_[0-9a-f-]{36}$/.test(before)) throw new HttpError(400, 'not_valid');
         const r = await offers.list(who, q.get('state') !== 'closed', before);
+        if (who.practice && q.get('state') !== 'closed' && r.offers.length === 0) { await quietly(practice.fill(who)); timer.hear(now() + SOONEST); }
         return [200, { offers: r.offers.map((x) => view(who.role, x)), next: r.next, now: new Date(now()).toISOString() }];
       }
       case 'GET /v1/totals': case 'GET /v1/offers.csv': {
@@ -119,7 +128,7 @@ export function createApp(o: AppOptions): App {
         if (who.role !== 'donor' && who.role !== 'dispatcher') throw new HttpError(403, 'role_not_permitted');
         const input = parseOffer(body());
         if (!input) throw new HttpError(400, 'not_valid');
-        const r = await offers.submit(who, input);
+        const r = await (who.practice ? practice.offers : offers).submit(who, input);
         if (typeof r === 'string') throw new HttpError(409, r);
         return [r.created ? 201 : 200, { offer: r.offer && view(who.role, r.offer), trace: r.trace, ...(r.offer ? {} : { reason: 'not_an_offer' }) }];
       }
@@ -171,6 +180,7 @@ export function createApp(o: AppOptions): App {
         if (cmd.type !== 'claim' && !canSee(offer, who.role, who.scope.userId)) { await offers.refused(who, parts[2]!, cmd.type, 'role_not_permitted'); throw new HttpError(403, 'role_not_permitted'); }
         const r = await offers.command(who, parts[2]!, cmd, seen);
         if (!r) throw new HttpError(404, 'not_found');
+        if (who.practice) timer.hear(now() + SOONEST); // a partner may be next
         const seesIt = canSee(r.offer, who.role, who.scope.userId);
         // A charity that said no is done with it. Where the food goes next is not theirs to see, so they get what they knew, closed.
         if (r.ok) return [200, { offer: seesIt || who.role !== 'charity' ? await whole(who, r.offer, lang) : view('charity', { ...offer, status: 'DECLINED' }, lang, await offers.place(who)) }];
@@ -198,9 +208,9 @@ export function createApp(o: AppOptions): App {
     return [200, { ok: true }]; // the sessions from before have ended, so the person signs in again
   }
   /** Everything an applicant can reach. Any other request is refused here, before a line of the app runs for them, and row security shows them nothing either. */
-  async function applicantRoute(at: string, who: Applicant & { name: string; mustChange: boolean }, body: () => unknown): Promise<[number, unknown]> {
+  async function applicantRoute(at: string, who: Applicant & { name: string; mustChange: boolean; practice: boolean }, body: () => unknown): Promise<[number, unknown]> {
     switch (at) {
-      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, mustChange: who.mustChange, now: new Date(now()).toISOString() }];
+      case 'GET /v1/me': return [200, { id: who.scope.userId, name: who.name, role: who.role, country: who.scope.countryCode, mustChange: who.mustChange, now: new Date(now()).toISOString(), ...(who.practice ? { practice: { partners: [] } } : {}) }];
       case 'POST /v1/me/password': return ownPassword(who, body());
       case 'GET /v1/me/application': return [200, { application: await joining.mine(who.scope) }];
       case 'GET /v1/me/training': case 'POST /v1/me/training': return training(at, who, body);
@@ -214,12 +224,14 @@ export function createApp(o: AppOptions): App {
     const p = parseAnswers(body());
     if (!p) throw new HttpError(400, 'not_valid');
     if (p.version !== t.training.version) throw new HttpError(409, 'training_changed');
-    return [200, await joining.answer(who.scope, p.answers)];
+    const r = await joining.answer(who.scope, p.answers);
+    if (r.passed && who.practice && who.role === 'applicant') await quietly(practice.welcome(who.scope));
+    return [200, r];
   }
   /** One offer with everything its screen shows. */
-  async function whole(who: Person, o: Offer, lang: Lang | null) {
-    const people = o.status === 'RECEIVED' ? await offers.served(who, o.id) : null;
-    return { ...view(who.role, o, lang, await offers.place(who, o)), ...(people === null ? {} : { served: people }) };
+  async function whole(who: Person & { practice: boolean }, o: Offer, lang: Lang | null) {
+    const people = o.status === 'RECEIVED' ? await offers.served(who, o.id) : null, told = who.practice && who.role === 'volunteer' && o.claim?.volunteerId === who.scope.userId ? practice.told(o) : null;
+    return { ...view(who.role, o, lang, await offers.place(who, o)), ...(people === null ? {} : { served: people }), ...(told ? { told } : {}) };
   }
   /** Up is not the same as able to work. A container that is not ready gets no traffic, and is not restarted. */
   async function ready(): Promise<[number, unknown]> {
@@ -241,6 +253,12 @@ export function createApp(o: AppOptions): App {
         case 'POST /v1/admin/people': return [201, await admin.addPerson(who, need(parsePerson(body())))];
         case 'PATCH /v1/admin/people/:id': return found(await admin.changePerson(who, id, need(parsePersonChange(body()))));
         case 'POST /v1/admin/people/:id/password': { if (id === who.scope.userId) throw new HttpError(409, 'own_account'); const password = await admin.newPassword(who, id); if (!password) throw new HttpError(404, 'not_found'); return [200, { password }]; }
+        case 'POST /v1/admin/people/:id/overview': {
+          const b = body() as { allowed: boolean }; if (validate(b, obj({ allowed: bool })).length > 0) throw new HttpError(400, 'not_valid');
+          if (!(await overview.allowed(who))) throw new HttpError(403, 'role_not_permitted');
+          if (id === who.scope.userId) throw new HttpError(409, 'own_account'); // the last one could never get it back
+          return found(await overview.give(who, id, b.allowed));
+        }
         case 'GET /v1/admin/branches': return [200, { branches: await admin.branches(who) }];
         case 'POST /v1/admin/branches': return [201, { path: await admin.addBranch(who, need(parseBranch(body()))) }];
         case 'PATCH /v1/admin/branches/:id': return found(await admin.changeBranch(who, id, need(parseBranchChange(body()))));
@@ -273,12 +291,12 @@ export function createApp(o: AppOptions): App {
       return send(res, 500, { error: 'internal', trace_id: trace });
     });
   });
-  return Object.assign(server, { sweep: () => offers.sweep((offer_id, error) => log('timer could not move an offer', { offer_id, error })) });
+  return Object.assign(server, { sweep, timer });
 }
 const daysOf = (q: URLSearchParams): number => { const days = Number(q.get('days') ?? 14); if (!Number.isInteger(days) || days < 1 || days > 92) throw new HttpError(400, 'not_valid'); return days; };
 /** The page may load its own files, talk to its own server, and nothing else. */
 const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/overview', 'GET /v1/operations', 'GET /v1/inbox', 'POST /v1/inbox/read', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/arrival-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'POST /v1/admin/people/:id/overview', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/overview', 'GET /v1/operations', 'GET /v1/inbox', 'POST /v1/inbox/read', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/arrival-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** A charity does not see which other places were asked before it, or that they said no. */
 const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
 function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }

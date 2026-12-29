@@ -3,6 +3,7 @@ import pg from 'pg';
 import { gatewayFromEnv, limitsFromEnv } from '@frd/ai/node';
 import { migrate, poolFor } from '@frd/db';
 import { files } from '../../web/build.ts';
+import { makePractice } from './first.ts';
 import { createApp, lastAfternoon, sampleOffers, seedDemo } from './index.ts';
 
 /** Local use only, on a database that is deleted afterwards. It makes demo people and offers, and prints the password.
@@ -16,10 +17,11 @@ const demo = await seedDemo(owner, password);
 const began = Date.now(), start = process.env['FRD_REAL_CLOCK'] ? began : lastAfternoon(began), now = () => start + (Date.now() - began);
 const pools = { app: poolFor(url, 'frd_app'), rules: poolFor(url, 'frd_rules'), ai: poolFor(url, 'frd_ai'), timer: poolFor(url, 'frd_timer') }, secret = randomBytes(32).toString('hex');
 await sampleOffers({ owner, pools, demo, secret, now: now() });
+await makePractice(owner, 'GB');
 await owner.end();
 const gateway = gatewayFromEnv(), mode = gateway.providerIds;
-const app = createApp({ web: await files(), pools, secret, now, gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock' });
-setInterval(() => { app.sweep().catch((e: unknown) => console.error('The timer failed', e)); }, 30_000).unref();
+const app = createApp({ web: await files(), pools, secret, now, gateway, limits: limitsFromEnv(), simulatedCosts: () => mode[0] === 'mock', log: (msg, more) => { if (msg.includes('failed')) console.error(msg, more); } });
+void app.timer.start();
 const port = Number(process.env['PORT'] ?? 8787);
 app.listen(port, '127.0.0.1', () => { console.log(`
 Open http://127.0.0.1:${port}   Password for everyone: ${password}
@@ -30,5 +32,6 @@ london      the same with -gb
 berlin      the same with -de
 austin      the same with -us
 leeds       the same with -gb2. It belongs to the organisation of alexandria, and admin-eg sees both in the overview
+practice    ask to join it on the first page. Made-up partners answer you
 
 Reader: ${mode.join(', then ')}. The clock starts at 14:00 UTC. Ctrl+C stops it and deletes the data.`); });

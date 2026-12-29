@@ -68,7 +68,10 @@ test('waiting too long is what the timer is due to move, or has flagged', async 
 test('a practice area is in no count, and nobody signed in can make one', async () => {
   const before = await counts(boss), admin = await person(eg.scope, 'admin', 'eg.city'); await assert.rejects(run(admin, "UPDATE org_nodes SET practice = true WHERE path = 'eg.city.b'"), /permission denied/);
   await assert.rejects(run(admin, "INSERT INTO org_nodes (tenant_id, region_id, country_code, path, name, practice) VALUES ($1,$2,'EG','eg.city.c','c',true)", [admin.tenantId, admin.regionId]), /permission denied/);
-  await db.owner.query("UPDATE org_nodes SET practice = true WHERE path = 'eg.city.b' AND tenant_id = $1", [eg.scope.tenantId]); const now = await counts(boss); await db.owner.query('UPDATE org_nodes SET practice = false');
+  // Since 023 not even the owner turns a real area into practice, so the trigger is off for this one look at the counts.
+  const turn = async (on: boolean) => { const c = await db.owner.connect(); try { await c.query("SET session_replication_role = 'replica'"); await c.query("UPDATE org_nodes SET practice = $2 WHERE path = 'eg.city.b' AND tenant_id = $1", [eg.scope.tenantId, on]); } finally { await c.query("SET session_replication_role = 'origin'"); c.release(); } };
+  await assert.rejects(db.owner.query("UPDATE org_nodes SET practice = true WHERE path = 'eg.city.b' AND tenant_id = $1", [eg.scope.tenantId]), /stays practice or real/);
+  await turn(true); const now = await counts(boss); await turn(false);
   assert.deepEqual(now, before.filter((r) => r.area !== 'area-b')); assert.equal(before.length - now.length, 1);
 });
 test('days are the days of each city, and an offer with no destination is counted once', async () => {

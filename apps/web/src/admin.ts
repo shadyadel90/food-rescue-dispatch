@@ -50,7 +50,7 @@ function personPanel(me: Me, w: AdminWords, f: Fmt): string {
   if (p.you) return panel(`${head(p.name)}${messages(w)}<p>${w.ownAccount}</p>`, f);
   const own = branches(p.role); if (!own.some(([x]) => x === p.branch)) own.unshift([p.branch, w.area]);
   return panel(`${head(p.name)}<p class="note"><bdi>${esc(p.login ?? '')}</bdi></p>${messages(w)}<form id="person" class="stack" novalidate>${field('p-name', w.name, p.name, 'maxlength="80"')}${select('p-role', w.role, roles, p.role)}${select('p-branch', w.branch, p.role === 'admin' ? own : [...own, [me.branch, w.area]], p.branch)}${belongs(p.place ?? '', f)}<button type="submit" class="main">${w.save}</button></form>
-    <div class="aside-acts">${button('admin-password', w.newPassword)}${p.closed ? button('admin-open', w.open) : desk.sure ? '' : button('admin-ask', w.close)}</div>${desk.sure ? `<div class="sure"><p>${w.closeSure}</p>${button('admin-close', w.close)}${button('admin-keep', w.keep)}</div>` : ''}`, f);
+    <div class="aside-acts">${button('admin-password', w.newPassword)}${p.overview === undefined || (p.closed && !p.overview) ? '' : button(p.overview ? 'overview-take' : 'overview-give', p.overview ? w.takeOverview : w.giveOverview)}${p.closed ? button('admin-open', w.open) : desk.sure ? '' : button('admin-ask', w.close)}</div>${desk.sure ? `<div class="sure"><p>${w.closeSure}</p>${button('admin-close', w.close)}${button('admin-keep', w.keep)}</div>` : ''}`, f);
 }
 const requestRow = (a: AdminApplication, f: Fmt): string => { const w = JOIN[f.lang]; return `<li><a class="slip" href="#joining/${a.id}" ${a.id === desk.at ? 'aria-current="true"' : ''}><span class="what">${esc(a.name)}</span><span class="note"><bdi>${esc(a.area)}</bdi></span><span class="state">${icon(a.state === 'waiting' ? 'clock' : a.state === 'approved' ? 'check' : 'circleX')}${w.want[a.wants]}</span></a></li>`; };
 /** A branch that is closed here is not in the public list, and nobody can ask to join it. */
@@ -119,6 +119,7 @@ export const ADMIN_ACTS: Record<string, (lang: Lang, arg: string) => Promise<voi
   'admin-new': () => { Object.assign(desk, { at: 'new', secret: null, error: null, note: null, sure: false, typed: {} }); },
   'admin-ask': () => { desk.typed = typedNow(); desk.sure = true; }, 'admin-keep': () => { desk.typed = typedNow(); desk.sure = false; },
   'admin-close': (l) => change(l, async () => { await api.changePerson(desk.at!, { closed: true }); }), 'admin-open': (l) => change(l, async () => { await api.changePerson(desk.at!, { closed: false }); }),
+  'overview-give': (l) => change(l, () => api.setOverview(desk.at!, true).then(() => {})), 'overview-take': (l) => change(l, () => api.setOverview(desk.at!, false).then(() => {})),
   'area-open': (l, path) => change(l, () => api.setJoining(path, true).then(() => {})), 'area-close': (l, path) => change(l, () => api.setJoining(path, false).then(() => {})),
   'request-refuse': (l) => { const reason = val('a-reason') as Refusal; return change(l, () => api.decide(desk.at!, { decision: 'refuse', reason }).then(() => {})); },
   'place-close': (l) => change(l, () => shut(true)), 'place-open': (l) => change(l, () => shut(false)),

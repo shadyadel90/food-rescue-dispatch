@@ -46,8 +46,8 @@ const OWN: Partial<Record<Role, string>> = { donor: 'AND source_id = (SELECT own
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
-  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore; readonly #stuck = new Map<string, number>(); readonly #reading = new Set<string>();
-  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
+  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore; readonly #stuck = new Map<string, number>(); readonly #reading = new Set<string>(); readonly #saved: (at: number) => void;
+  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore; /** Hears when a saved offer is due, once it is saved. */ saved?: (at: number) => void }) { this.#saved = o.saved ?? (() => {}); this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
 
   async get(who: Person, id: string): Promise<Offer | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1', [id])).rows[0]?.state ?? null); }
 
@@ -110,6 +110,7 @@ export class OfferService {
       return { created: false, offer: (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE client_key = $1', [input.clientKey])).rows[0]?.state ?? null };
     });
     if (typeof first === 'string') return first;
+    if (first.created) this.#tell(first.offer);
     // An offer that is still empty lost its reader half way, for example to a restart. The same message sent again is read again.
     if (!first.offer || (!first.created && (first.offer.status !== 'CAPTURED' || this.#reading.has(first.offer.id)))) return { ...first, trace: null };
     this.#reading.add(first.offer.id);
@@ -150,6 +151,13 @@ export class OfferService {
     return moved;
   }
 
+  /** When the next offer is due. One that could not be moved counts again when its hour is over. */
+  async nextDue(): Promise<number | null> {
+    const stuck = [...this.#stuck].filter(([, until]) => until > this.#now()), at = (await this.#p.timer.query<{ at: Date | null }>('SELECT min(due_at) AS at FROM offers WHERE due_at IS NOT NULL AND id <> ALL($1::uuid[])', [stuck.map(([id]) => id)])).rows[0]!.at;
+    const all = [...(at ? [at.getTime()] : []), ...stuck.map(([, until]) => until)];
+    return all.length > 0 ? Math.min(...all) : null;
+  }
+
   /** An attempt that was refused leaves the offer as it is, so it needs its own entry. Codes only, never what was sent. */
   refused(who: Person, id: string, command: string, reason: string): Promise<unknown> { return withScope(this.#p.app, who.scope, (c) => c.query('SELECT audit_refusal($1, $2, $3, $4)', [id, who.role, command, reason])); }
   audit(who: Person, id: string): Promise<AuditEntry[]> {
@@ -163,7 +171,7 @@ export class OfferService {
 
   /** One lock, one decision, one save. The rule result is stored by its own database role before the offer may move. */
   async #run(s: DbScope, id: string, cmd: Command, actor: Actor, who?: Person, seen?: number): Promise<Outcome | null> {
-    return withScope(this.#p.app, s, async (c) => {
+    const done = await withScope(this.#p.app, s, async (c) => {
       if (who) await this.#stillIn(c, who);
       const row = (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1 FOR NO KEY UPDATE', [id])).rows[0];
       if (!row) return null;
@@ -179,7 +187,10 @@ export class OfferService {
       await c.query('UPDATE offers SET status = $2, facts_version = $3, state = $4, due_at = $5 WHERE id = $1', [id, o.status, o.factsVersion, o, dueNext(o)?.at ?? null]);
       return r;
     });
+    if (done) this.#tell(done.offer);
+    return done;
   }
+  #tell(o: Offer | null): void { const next = o && dueNext(o); if (next) this.#saved(Date.parse(next.at)); }
   /** The first check was before the request had fully arrived. This one is in the transaction that writes. */
   async #stillIn(c: Client, who: Person): Promise<void> {
     if (who.session !== undefined && (await c.query('SELECT 1 FROM people WHERE id = $1 AND closed_at IS NULL AND anonymized_at IS NULL AND session_no::text = $2', [who.scope.userId, who.session])).rowCount === 0) throw new SignedOutError();
