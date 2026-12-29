@@ -27,6 +27,7 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `021_reading_dates.sql` | Readings are deleted after 30 days |
 | `022_notes.sql` | Notes that say whose turn it is, written inside the save, read only by their own person, and deleted after 30 days |
 | `023_practice.sql` | A practice area and its made-up people, who has the overview, and what the owner may do where it is an ordinary login |
+| `024_backup.sql` | The owner may read the last two tables, so that a backup is whole |
 
 | Login | May write |
 |---|---|
