@@ -48,7 +48,7 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 7. The clock change in autumn adds and loses no hour.
 8. An app from before signs with no time: judged at that moment.
 
-**Part 4:** the walks of today with the new steps, in both languages, on both phones. A role the app does not know. Large text and screen reader labels on the new screens.
+**Part 4.** Android is built: the steps, commands and forms in `android/core/src/test/kotlin/CoreTest.kt`, the sample in `android/node/sample.test.ts`, and both walks of `RunTest.kt` with the arrival code and the receipt, in English. Left for Android: a whole walk in Arabic, large text and a screen reader on a real phone. For both phones: the walks of today with the new steps, in both languages, on both phones. A role the app does not know. Large text and screen reader labels on the new screens.
 
 **Part 5** ([ADR 0025](../adr/0025-one-overview.md)). All five are built.
 1. Two countries add up to the sum of their areas. Practice areas are not in it.

@@ -33,7 +33,7 @@ Every move writes a few more rows. Notes are deleted after 30 days, read or not,
 
 If the process dies between sending and writing it down, the push goes out again. The device shows one of each kind, so the second replaces the first.
 
-On an iPhone, web push works only after the site is added to the Home Screen. The phone apps get the inbox later. Their own push needs store accounts.
+On an iPhone, web push works only after the site is added to the Home Screen. The Android app shows the inbox since 29 December 2026, and the iPhone app gets it later. Their own push needs store accounts.
 
 A sleeping service sends nothing. What was due goes out when it wakes, if it still matters.
 
