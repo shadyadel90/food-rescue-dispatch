@@ -11,3 +11,9 @@ android/.kotlin/
 android/**/build/
 android/local.properties
 docs/design/screenshots/iphone/*.png
+# Copies of a database, encrypted or not. They belong in no repository.
+backups/
+*.backup
+*.backup.part
+*.heads.json
+*.dump

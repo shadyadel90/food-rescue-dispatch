@@ -1,7 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { withScope } from '../src/index.ts';
-import { addResult, approve, freshDb, LINE, newOffer, seed, setFacts, type Db, type Seeded } from './helpers.ts';
+import { addResult, approve, carry, freshDb, LINE, newOffer, seed, setFacts, type Db, type Seeded } from './helpers.ts';
 
 let db: Db, a: Seeded;
 before(async () => { db = await freshDb(); a = await seed(db); });
@@ -10,7 +10,8 @@ const reviewed = async (decision = 'ALLOW', lines: (typeof LINE)[] = [LINE]) => 
 
 test('the full path is accepted when the rules and a dispatcher agree', async () => {
   const id = await reviewed(); await approve(db, a.scope, id, 1, a.dispatcher);
-  for (const s of ['OFFERED', 'ACCEPTED', 'CLAIMED', 'PICKED_UP', 'RECEIVED']) await setFacts(db, a.scope, id, s, 1, [LINE]);
+  for (const s of ['OFFERED', 'ACCEPTED', 'CLAIMED']) await setFacts(db, a.scope, id, s, 1, [LINE]);
+  await carry(db, a.scope, id, 1, [LINE]);
 });
 test('no approval, no dispatch', async () => assert.rejects(setFacts(db, a.scope, await reviewed(), 'OFFERED', 1, [LINE]), /no dispatcher approval/));
 test('a HOLD or BLOCK result cannot be approved', async () => { for (const d of ['HOLD', 'BLOCK']) await assert.rejects(approve(db, a.scope, await reviewed(d), 1, a.dispatcher), /no ALLOW result/); });

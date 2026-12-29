@@ -6,7 +6,7 @@ import type { PasswordHasher } from '@frd/platform';
 import type { Person } from './service.ts';
 import type { BranchInput, PersonChange, PersonInput, PlaceChange, PlaceInput } from './validate.ts';
 
-export interface Account { id: string; name: string; login: string | null; role: Role; branch: string; /** Where a donor or charity person belongs. */ place: string | null; closed: boolean; mustChange: boolean; you: boolean }
+export interface Account { id: string; name: string; login: string | null; role: Role; branch: string; /** Where a donor or charity person belongs. */ place: string | null; closed: boolean; mustChange: boolean; you: boolean; /** Only for an admin who has the overview: whether this person has it too. */ overview?: boolean }
 export interface Branch { path: string; code: string | null; people: number; donor: Party | null; receiver: (Party & { closes: string | null; nonprofit: boolean | null }) | null; /** Whether strangers can ask to join it. */ openToJoin: boolean }
 /** A source or a destination, with what an admin has said about it. */
 export interface AdminPlace { id: string; kind: 'donor' | 'receiver'; type: PlaceType; name: string; branch: string; lat: number; lng: number; accepts: FoodKind[]; opens: string | null; closes: string | null; nonprofit: boolean | null; closed: boolean; people: number }
@@ -30,8 +30,8 @@ export class AdminService {
 
   /** Applicants have a list of their own. The apps on the phones read this one, and do not know the role. */
   people(who: Person): Promise<Account[]> {
-    return withScope(this.#pool, who.scope, async (c) => (await c.query<Account>(`SELECT id, display_name AS name, login, role, org_path::text AS branch, place_id AS place, closed_at IS NOT NULL AS closed, must_change AS "mustChange", id = $1 AS you
-      FROM people WHERE anonymized_at IS NULL AND role <> 'applicant' ORDER BY closed_at IS NOT NULL, org_path, role, display_name LIMIT 500`, [who.scope.userId])).rows);
+    return withScope(this.#pool, who.scope, async (c) => (await c.query<Account & { overview: boolean | null }>(`SELECT id, display_name AS name, login, role, org_path::text AS branch, place_id AS place, closed_at IS NOT NULL AS closed, must_change AS "mustChange", id = $1 AS you, CASE WHEN (SELECT overview_org()) IS NOT NULL THEN id IN (SELECT overview_people()) END AS overview
+      FROM people WHERE anonymized_at IS NULL AND role <> 'applicant' ORDER BY closed_at IS NOT NULL, org_path, role, display_name LIMIT 500`, [who.scope.userId])).rows.map(({ overview, ...p }) => (overview === null ? p : { ...p, overview })));
   }
   /** The password is shown once, to the admin who passes it on. Only its hash is stored. */
   async addPerson(who: Person, p: PersonInput): Promise<{ id: string; password: string }> {

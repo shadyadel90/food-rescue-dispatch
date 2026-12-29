@@ -17,7 +17,9 @@ export async function bulkOffers(owner: Pool, copies: number): Promise<{ offers:
       SELECT m.id, o.tenant_id, o.region_id, o.country_code, CASE WHEN m.branch = 0 THEN o.org_path ELSE (subpath(o.org_path, 0, -1)::text || '.b' || m.branch)::ltree END, 'bulk-' || m.id, o.status, o.facts_version, o.row_version,
         o.state || jsonb_build_object('id', m.id), m.at, m.at, CASE WHEN o.due_at IS NOT NULL THEN now() + interval '2 hours' END FROM made m JOIN offers o ON o.id = m.src`);
     await c.query(`INSERT INTO audit_log SELECT a.tenant_id, 1000000 + row_number() OVER (ORDER BY m.at, m.id, a.seq), a.region_id, a.country_code, m.at, a.action, a.actor_kind, a.actor_role, a.actor_id, m.id, a.delta, a.prev_hash, a.hash FROM made m JOIN audit_log a ON a.offer_id = m.src`);
-    await c.query('DROP TABLE made'); await c.query("SET session_replication_role = 'origin'"); await c.query('VACUUM ANALYZE offers'); await c.query('VACUUM ANALYZE audit_log');
+    // Four in five destinations write how many people were served.
+    await c.query("INSERT INTO served (offer_id, tenant_id, region_id, country_code, people, by, at) SELECT m.id, o.tenant_id, o.region_id, o.country_code, 5 + floor(random() * 60)::int, (o.state -> 'receipt' ->> 'userId')::uuid, m.at FROM made m JOIN offers o ON o.id = m.src WHERE o.status = 'RECEIVED' AND random() < 0.8");
+    await c.query('DROP TABLE made'); await c.query("SET session_replication_role = 'origin'"); await c.query('VACUUM ANALYZE offers'); await c.query('VACUUM ANALYZE audit_log'); await c.query('VACUUM ANALYZE served');
     const n = async (t: string) => (await c.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${t}`)).rows[0]!.n;
     return { offers: await n('offers'), audit: await n('audit_log') };
   } finally { c.release(); }
@@ -25,14 +27,29 @@ export async function bulkOffers(owner: Pool, copies: number): Promise<{ offers:
 
 interface Node { 'Node Type': string; 'Relation Name'?: string; 'Index Name'?: string; 'Actual Rows': number; 'Actual Loops': number; 'Rows Removed by Filter'?: number; Plans?: Node[] }
 export interface Seen { sql: string; ms: number; blocks: number; scans: string[]; read: number }
+const nodes = (p: Node): Node[] => [p, ...(p.Plans ?? []).flatMap(nodes)];
+function looked(plan: Node): Pick<Seen, 'scans' | 'read'> {
+  const at = nodes(plan).filter((p) => p['Relation Name'] || p['Index Name']);
+  return { scans: at.map((p) => `${p['Node Type']} ${p['Index Name'] ?? p['Relation Name']}`), read: at.filter((p) => p['Relation Name']).reduce((n, p) => n + (p['Actual Rows'] + (p['Rows Removed by Filter'] ?? 0)) * p['Actual Loops'], 0) };
+}
+/** EXPLAIN shows a function as one box. This asks Postgres to report the query inside it: which indexes, and how many rows. */
+export async function inside(owner: Pool, userId: string, scope: [tenantId: string, regionId: string, countryCode: string], sql: string, values: unknown[]): Promise<Pick<Seen, 'scans' | 'read'>> {
+  const c = await owner.connect(), plans: { 'Query Text': string; Plan: Node }[] = [], hear = (m: { message?: string | undefined }) => { const at = (m.message ?? '').indexOf('{'); if (at >= 0) plans.push(JSON.parse(m.message!.slice(at)) as (typeof plans)[number]); };
+  try {
+    await c.query("LOAD 'auto_explain'"); await c.query('BEGIN');
+    await c.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.region_id', $2, true), set_config('app.country_code', $3, true), set_config('app.user_id', $4, true)", [...scope, userId]);
+    await c.query("SET LOCAL auto_explain.log_min_duration = 0; SET LOCAL auto_explain.log_analyze = on; SET LOCAL auto_explain.log_nested_statements = on; SET LOCAL auto_explain.log_format = 'json'; SET LOCAL client_min_messages = 'log'");
+    c.on('notice', hear); await c.query(sql, values); c.off('notice', hear); await c.query('ROLLBACK');
+    return looked(plans.sort((a, b) => b['Query Text'].length - a['Query Text'].length)[0]!.Plan); // the longest text is the function's own query
+  } finally { c.off('notice', hear); c.release(); }
+}
 /** The same pool, but every SELECT on offers and the audit trail is also explained, in the same transaction and as the same login. */
 export function watch(pool: Pool, seen: Seen[]): Pool {
   const wrap = <T extends { query: Function }>(c: T): T => new Proxy(c, { get: (t, k) => {
     if (k === 'query') return async (sql: string, values?: unknown[]) => {
-      if (/^SELECT[\s\S]* FROM (offers|audit_log)/.test(sql) && !/FOR NO KEY UPDATE/.test(sql)) {
+      if (/^SELECT[\s\S]* FROM (offers|audit_log|overview_counts)/.test(sql) && !/FOR NO KEY UPDATE/.test(sql)) {
         const [x] = (await t.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${sql}`, values)).rows[0]['QUERY PLAN'] as [{ Plan: Node & { 'Shared Hit Blocks': number; 'Shared Read Blocks': number }; 'Execution Time': number; 'Planning Time': number }];
-        const nodes = (p: Node): Node[] => [p, ...(p.Plans ?? []).flatMap(nodes)], at = nodes(x.Plan).filter((p) => p['Relation Name'] || p['Index Name']);
-        seen.push({ sql, ms: x['Execution Time'] + x['Planning Time'], blocks: x.Plan['Shared Hit Blocks'] + x.Plan['Shared Read Blocks'], scans: at.map((p) => `${p['Node Type']} ${p['Index Name'] ?? p['Relation Name']}`), read: at.filter((p) => p['Relation Name']).reduce((n, p) => n + (p['Actual Rows'] + (p['Rows Removed by Filter'] ?? 0)) * p['Actual Loops'], 0) });
+        seen.push({ sql, ms: x['Execution Time'] + x['Planning Time'], blocks: x.Plan['Shared Hit Blocks'] + x.Plan['Shared Read Blocks'], ...looked(x.Plan) });
       }
       return t.query(sql, values);
     };

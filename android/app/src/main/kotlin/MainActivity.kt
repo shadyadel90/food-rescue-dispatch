@@ -40,8 +40,10 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Holds the sample, so that a person who changes role finds the same offers. It is made only when somebody asks for it. */
 class StillwarmApp : Application() { val sample by lazy { SampleWeb(this) } }
@@ -54,6 +56,8 @@ class KeystoreSealer(private val alias: String = "stillwarm.files") : Sealer {
             init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build()); generateKey()
         }
     }
+    /** Makes the key, or finds it. */
+    fun ready() = check(key.algorithm.isNotEmpty())
     private fun cipher() = Cipher.getInstance("AES/GCM/NoPadding")
     override fun seal(plain: ByteArray): ByteArray = cipher().run { init(Cipher.ENCRYPT_MODE, key); iv + doFinal(plain) }
     override fun open(sealed: ByteArray): ByteArray = cipher().run { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, sealed, 0, 12)); doFinal(sealed, 12, sealed.size - 12) }
@@ -72,6 +76,7 @@ class Home(app: Application) : AndroidViewModel(app) {
         saveToken = { t -> runCatching { session.write(t?.encodeToByteArray()) } }, token = { runCatching { session.read()?.decodeToString() }.getOrNull() },
         shelf = { user -> SealedShelf(SealedFile(File(files, "queue-${user.filter { it.isLetterOrDigit() || it == '-' }}"), sealer)) },
         saveLang = { settings.edit().putString("lang", it.name).apply() },
+        prepare = { withContext(Dispatchers.IO) { runCatching { sealer.ready() } } },
     ), lang)
     init { viewModelScope.launch { desk.start() } }
 }

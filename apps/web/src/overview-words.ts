@@ -1,0 +1,20 @@
+import type { Lang } from '@frd/domain';
+
+/** Words for the page of one area and for the counts of all of them. */
+export interface OverviewWords {
+  tabs: { operations: string; overview: string }; pages: string; failed: string; notAllowed: string;
+  operations: { title: string; lead: string; open: string; noneOpen: string; more: (n: string) => string; received: string; noneReceived: string; from: string; to: string; toNone: string; area: string; holder: string; at: Record<'source' | 'volunteer' | 'destination', string>; since: string; state: string; late: Record<'receipt' | 'due', string>; lateHead: string; onTime: string; signedBy: string; when: string; served: string; notWritten: string };
+  overview: { title: string; lead: string; days: string; lastDays: (n: string, days: number) => string; country: string; area: string; source: string; destination: string; noDestination: string; offers: string; delivered: string; refused: string; served: string; waiting: string; all: string; none: string; hint: string };
+}
+export const OVERVIEW: Record<Lang, OverviewWords> = {
+  en: {
+    tabs: { operations: 'Right now', overview: 'Overview' }, pages: 'Pages', failed: 'This did not load.', notAllowed: 'Your account may not see this.',
+    operations: { title: 'Right now', lead: 'Who has the food, who received it today, and what is late.', open: 'Still open', noneOpen: 'Nothing is open.', more: (n) => `Only the newest ${n} are shown.`, received: 'Received today', noneReceived: 'Nothing has been received today.', from: 'From', to: 'Goes to', toNone: 'Not decided yet', area: 'Branch', holder: 'Who has the food', at: { source: 'Donor', volunteer: 'Volunteer', destination: 'At the door, not signed for' }, since: 'Since', state: 'State', late: { receipt: 'Nobody has signed', due: 'Its time is over' }, lateHead: 'Late', onTime: 'No', signedBy: 'Signed by', when: 'When', served: 'People served', notWritten: 'Not written' },
+    overview: { title: 'Overview', lead: 'Counts for every branch and country of your organisation. No offer and no person can be opened from here.', days: 'Days', lastDays: (n) => `The last ${n} days`, country: 'Country', area: 'Branch', source: 'Source', destination: 'Destination', noDestination: 'Not decided yet', offers: 'Offers', delivered: 'Delivered', refused: 'Refused', served: 'People served', waiting: 'Waiting too long', all: 'All together', none: 'There were no offers in these days.', hint: 'Refused means stopped by the rules, turned down, or refused at the door. An offer that ran out or was withdrawn counts only under offers. People served is what the destinations wrote, and can be missing.' },
+  },
+  ar: {
+    tabs: { operations: 'الآن', overview: 'نظرة عامة' }, pages: 'الصفحات', failed: 'لم يتم التحميل.', notAllowed: 'حسابك لا يسمح برؤية هذه الصفحة.',
+    operations: { title: 'الآن', lead: 'عند مَن الطعام، ومَن استلمه اليوم، وما الذي تأخر.', open: 'ما زال مفتوحًا', noneOpen: 'لا يوجد شيء مفتوح.', more: (n) => `يظهر هنا أحدث ${n} فقط.`, received: 'استُلم اليوم', noneReceived: 'لم يُستلم شيء اليوم.', from: 'من', to: 'إلى', toNone: 'لم يُحدد بعد', area: 'الفرع', holder: 'عند مَن الطعام', at: { source: 'المتبرع', volunteer: 'المتطوع', destination: 'وصل ولم يوقّع أحد' }, since: 'منذ', state: 'الحالة', late: { receipt: 'لم يوقّع أحد', due: 'انتهى وقته' }, lateHead: 'التأخير', onTime: 'لا يوجد', signedBy: 'وقّع بالاستلام', when: 'الوقت', served: 'عدد من وصلهم الطعام', notWritten: 'لم يُكتب' },
+    overview: { title: 'نظرة عامة', lead: 'أعداد كل فروع مؤسستك وبلدانها. لا يُفتح من هنا أي عرض ولا بيانات أي شخص.', days: 'الأيام', lastDays: (n, days) => `آخر ${n} ${days <= 10 ? 'أيام' : 'يومًا'}`, country: 'البلد', area: 'الفرع', source: 'المصدر', destination: 'الوجهة', noDestination: 'لم تُحدد بعد', offers: 'العروض', delivered: 'وصلت', refused: 'رُفضت', served: 'عدد من وصلهم الطعام', waiting: 'تنتظر منذ وقت طويل', all: 'المجموع', none: 'لا توجد عروض في هذه الأيام.', hint: 'المرفوض هو ما منعته القواعد أو اعتذرت عنه الجهات أو رُفض عند الباب. أما العرض الذي انتهى وقته أو سُحب فيُحسب ضمن العروض فقط. وعدد من وصلهم الطعام هو ما كتبته الجهات، وقد يكون ناقصًا.' },
+  },
+};

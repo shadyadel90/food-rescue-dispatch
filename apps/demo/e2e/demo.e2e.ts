@@ -29,6 +29,8 @@ const act = (p: Page, name: string, arg?: string) => p.click(`[data-act="${name}
 const western = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 const fits = async (p: Page, where: string) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} is wider than the screen`);
 const answerDoor = async (p: Page, torn = false) => { await p.check(`input[name="door.torn"][value="${torn}"]`); await p.check('input[name="door.spoil"][value="false"]'); };
+/** The volunteer reads the second code from the charity's phone. */
+const arrive = async (p: Page) => { await p.fill('#arrival-code', western((await p.textContent('.phone output'))!)); await act(p, 'arrive'); };
 const heading = (p: Page) => p.textContent('#work-h');
 /** The city is chosen before a message is read, so an offer that is under way is put aside first. */
 const upToCheck = async (p: Page, city: string, sample: string) => { if (!(await p.locator('[data-act="place"]').count())) await act(p, 'new'); await act(p, 'place', city); if (!(await p.isVisible('#sample-good + span'))) await p.click('#more > summary'); await p.check(`#sample-${sample}`, { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); };
@@ -39,8 +41,9 @@ for (const city of ['EG', 'GB', 'DE', 'US']) for (const [size, viewport] of [['p
   await act(p, 'send'); await act(p, 'approve'); await p.fill('#take-l1', '12'); await act(p, 'accept-part'); await act(p, 'claim'); await fits(p, 'handover'); await answerDoor(p); await p.fill('#got-l1', '10');
   const code = western((await p.textContent('.phone output'))!);
   await p.fill('#code', code === '1111' ? '2222' : '1111'); await act(p, 'handover'); assert.match(western((await p.textContent('#left'))!), /4/);
-  await p.fill('#code', code); await act(p, 'handover'); await act(p, 'receive', 'received'); await fits(p, 'receipt');
-  assert.equal(await p.locator('.signs .ink').count(), 6); assert.match(western((await p.textContent('.docket .goods'))!), /10/, 'the docket shows what was carried'); assert.deepEqual(faults, []);
+  await p.fill('#code', code); await act(p, 'handover'); await fits(p, 'arrival');
+  const second = western((await p.textContent('.phone output'))!); await p.fill('#arrival-code', second === '1111' ? '2222' : '1111'); await act(p, 'arrive'); assert.match(western((await p.textContent('#left'))!), /4/); await arrive(p); await fits(p, 'receipt'); await act(p, 'receive', 'received'); await fits(p, 'finished');
+  assert.equal(await p.locator('.signs .ink').count(), 7); assert.match(western((await p.textContent('.docket .goods'))!), /10/, 'the docket shows what was carried'); assert.deepEqual(faults, []);
 });
 
 test('the first message is in the language of the page, and a city never changes that language', async () => {
@@ -74,7 +77,12 @@ test('five wrong codes lock the handover until a new code is sent', async () => 
   await answerDoor(p); for (let i = 0; i < 5; i++) { await p.fill('#code', bad); await act(p, 'handover'); }
   assert.equal(await p.locator('#code').count(), 0);
   await p.click('#top a[href="#dashboard"]'); assert.match((await p.locator('[data-act="pick"][data-arg="1051"]').textContent())!, /Code locked/); await act(p, 'reissue'); await act(p, 'walk');
-  await answerDoor(p); await p.fill('#code', (await p.textContent('.phone output'))!); await act(p, 'handover'); await act(p, 'receive', 'received');
+  await answerDoor(p); await p.fill('#code', (await p.textContent('.phone output'))!); await act(p, 'handover'); await arrive(p); await act(p, 'receive', 'received');
+});
+test('chilled food that took four hours longer is refused on arrival, and nothing on the page can sign for it', async () => {
+  const { p, faults } = await open('#run'); await act(p, 'place', 'GB'); await p.check('#kind-prepared', { force: true }); await act(p, 'read'); await act(p, 'fill'); await act(p, 'confirm'); await act(p, 'send'); await act(p, 'approve'); await act(p, 'accept'); await act(p, 'claim');
+  await answerDoor(p); await p.fill('#code', (await p.textContent('.phone output'))!); await act(p, 'handover'); await act(p, 'longer'); await arrive(p);
+  assert.match((await p.textContent('#work'))!, /came too late/); assert.equal(await p.locator('[id^="rec-"], [data-act="receive"][data-arg="received"]').count(), 0); await act(p, 'receive', 'rejected'); assert.match((await p.textContent('#work'))!, /too late, by the rules/); assert.deepEqual(faults, []);
 });
 test('what the volunteer sees at the door can still stop the pickup', async () => {
   const { p } = await open('#run'); await upToCheck(p, 'GB', 'good'); await act(p, 'send'); await act(p, 'approve'); await act(p, 'accept'); await act(p, 'claim');
@@ -153,7 +161,7 @@ for (const [locale, viewport] of [['ar-EG', DESK], ['ar-EG', PHONE], ['en-GB', D
   };
   for (const v of ['home', 'dashboard', 'rules', 'results', 'run']) { await p.evaluate((h) => { location.hash = h; }, v); await p.waitForFunction((h) => document.body.dataset['view'] === h, v); await scan(v); }
   await act(p, 'read'); await scan('read-back'); await act(p, 'fill'); await act(p, 'confirm'); await scan('check'); await act(p, 'send'); await scan('approval'); await act(p, 'approve'); await scan('charity'); await act(p, 'accept'); await scan('claim'); await act(p, 'claim'); await scan('handover');
-  await answerDoor(p); await p.fill('#code', (await p.textContent('.phone output'))!.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))); await act(p, 'handover'); await scan('receipt'); await act(p, 'receive', 'received'); await scan('finished');
+  await answerDoor(p); await p.fill('#code', (await p.textContent('.phone output'))!.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))); await act(p, 'handover'); await scan('arrival'); await arrive(p); await scan('receipt'); await act(p, 'receive', 'received'); await scan('finished');
   for (const [city, sample] of [['GB', 'best_before'], ['GB', 'fridge']] as const) { await upToCheck(p, city, sample); await scan(sample); await p.emulateMedia({ colorScheme: 'dark' }); await scan(`${sample}, dark`); }
   for (const v of ['home', 'dashboard', 'rules', 'results']) { await p.evaluate((h) => { location.hash = h; }, v); await p.waitForFunction((h) => document.body.dataset['view'] === h, v); await scan(`${v}, dark`); }
   assert.deepEqual(faults, []);

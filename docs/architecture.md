@@ -41,8 +41,8 @@ stateDiagram-v2
   OFFERED --> DECLINED: a no, and none is left
   ACCEPTED --> CLAIMED: volunteer takes the run
   CLAIMED --> PICKED_UP: right code, food looks fine
-  PICKED_UP --> RECEIVED
-  PICKED_UP --> REJECTED
+  PICKED_UP --> RECEIVED: judged by the real time on the way, late lines refused
+  PICKED_UP --> REJECTED: every line refused
   PICKED_UP --> CANCELLED: nobody signed, dispatcher gives a reason
 ```
 

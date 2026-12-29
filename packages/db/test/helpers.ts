@@ -1,14 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { migrate, poolFor, withScope, type DbScope } from '../src/index.ts';
+import { LOGINS, migrate, poolFor, withScope, type DbScope } from '../src/index.ts';
 
 const base = process.env['FRD_ADMIN_DATABASE_URL'];
 if (!base) throw new Error('Run the database tests with: npm run test:db');
-/** A fresh database for each test file. */
-export async function freshDb() {
-  const name = `t_${randomUUID().replaceAll('-', '')}`;
-  const admin = new pg.Client({ connectionString: base }); await admin.connect(); await admin.query(`CREATE DATABASE ${name}`); await admin.end();
-  const u = new URL(base!); u.pathname = `/${name}`; const url = u.toString();
+/** A fresh database for each test file. `plain` gives it to an ordinary login, as a hosted Postgres does: no superuser, and held by row security. */
+export async function freshDb(o: { plain?: boolean } = {}) {
+  const name = `t_${randomUUID().replaceAll('-', '')}`, u = new URL(base!);
+  const admin = new pg.Client({ connectionString: base }); await admin.connect();
+  if (o.plain) {
+    u.username = `o_${name}`; await admin.query(`CREATE ROLE ${u.username} LOGIN NOSUPERUSER NOBYPASSRLS CREATEROLE`);
+    // The logins are shared by the whole cluster and exist already. The owner gets over them what Postgres 16 gives to whoever makes them.
+    for (const l of LOGINS) await admin.query(`DO $$ BEGIN CREATE ROLE ${l} LOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$; GRANT ${l} TO ${u.username} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
+  }
+  await admin.query(`CREATE DATABASE ${name} ${o.plain ? `OWNER ${u.username}` : ''}`); await admin.end();
+  u.pathname = `/${name}`; const url = u.toString();
   await migrate(url);
   const owner = new pg.Pool({ connectionString: url, max: 2 }), app = poolFor(url, 'frd_app'), rules = poolFor(url, 'frd_rules'), ai = poolFor(url, 'frd_ai'), audit = poolFor(url, 'frd_audit'), timer = poolFor(url, 'frd_timer');
   return { url, owner, app, rules, ai, audit, timer, close: () => Promise.all([owner, app, rules, ai, audit, timer].map((p) => p.end())) };
@@ -42,3 +48,15 @@ export const setFacts = (db: Db, s: DbScope, id: string, status: string, version
 });
 export const addResult = (db: Db, s: DbScope, id: string, version: number, decision: string, lines: { lineId: string }[], role: 'rules' | 'app' | 'ai' = 'rules') => withScope(db[role], s, (c) => c.query("INSERT INTO rule_results (offer_id, tenant_id, region_id, country_code, facts_version, facts, decision, report, pack_id, pack_version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'p','1')", [id, s.tenantId, s.regionId, s.countryCode, version, JSON.stringify(lines), decision, { lines: lines.map((l) => ({ lineId: l.lineId, decision })) }]));
 export const approve = (db: Db, s: DbScope, id: string, version: number, who: string) => withScope(db.app, s, (c) => c.query('INSERT INTO approvals (offer_id, tenant_id, region_id, country_code, facts_version, dispatcher_id) VALUES ($1,$2,$3,$4,$5,$6)', [id, s.tenantId, s.regionId, s.countryCode, version, who]));
+export const PICKED = '2026-12-23T12:00:00.000Z';
+export const reportOf = (lines: Record<string, 'ALLOW' | 'BLOCK'>, arrivedAt: string) => ({ arrivedAt, pickedUpAt: PICKED, lines: Object.entries(lines).map(([lineId, decision]) => ({ lineId, decision })), results: [] });
+export const addArrival = (db: Db, s: DbScope, id: string, arrivedAt: string, lines: Record<string, 'ALLOW' | 'BLOCK'>, role: 'rules' | 'app' | 'ai' = 'rules', pickedAt = PICKED) => withScope(db[role], s, (c) => c.query('INSERT INTO arrival_results (offer_id, tenant_id, region_id, country_code, picked_up_at, arrived_at, report) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, s.tenantId, s.regionId, s.countryCode, pickedAt, arrivedAt, reportOf(lines, arrivedAt)]));
+/** What the state of an offer holds once the food is with the volunteer, and once somebody has signed. */
+export const pickedUp = (counts: Record<string, number>) => ({ handover: { at: PICKED, counts } });
+export const signed = (counts: Record<string, number>, arrivedAt: string, lines: Record<string, 'ALLOW' | 'BLOCK'>, received: Record<string, number>) => ({ ...pickedUp(counts), arrival: { at: arrivedAt, by: 'x', how: 'code', report: reportOf(lines, arrivedAt) }, receipt: { result: 'received', lines: Object.fromEntries(Object.entries(received).map(([k, n]) => [k, { received: n }])) } });
+/** From a run that was taken to a signature, ten minutes on the road. */
+export async function carry(db: Db, s: DbScope, id: string, version: number, lines: (object & { lineId: string })[], state: object = {}): Promise<void> {
+  const at = '2026-12-23T12:10:00.000Z', all = <T>(x: T) => Object.fromEntries(lines.map((l) => [l.lineId, x]));
+  await setFacts(db, s, id, 'PICKED_UP', version, lines, { ...pickedUp(all(5)), ...state }); await addArrival(db, s, id, at, all('ALLOW'));
+  await setFacts(db, s, id, 'RECEIVED', version, lines, { ...signed(all(5), at, all('ALLOW'), all(5)), ...state });
+}

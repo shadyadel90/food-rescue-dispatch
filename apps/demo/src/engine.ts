@@ -77,7 +77,7 @@ export const scenario = (place: PlaceKey, id: string): Scenario => {
   const other = OTHER_FOOD[id as keyof typeof OTHER_FOOD];
   return other ? { id, message: other[place === 'EG' ? 1 : 0], truth: other[2] } : SCENARIOS[place].find((s) => s.id === id) ?? SCENARIOS[place][0]!;
 };
-export type SavedRun = { place: PlaceKey } & Pick<DemoRun, 'now' | 'scenario' | 'message' | 'photos' | 'fault' | 'offer' | 'extraction' | 'trace' | 'notAnOffer' | 'questions' | 'form' | 'code' | 'bakery' | 'no' | 'sent' | 'editing' | 'door'>;
+export type SavedRun = { place: PlaceKey } & Pick<DemoRun, 'now' | 'scenario' | 'message' | 'photos' | 'fault' | 'offer' | 'extraction' | 'trace' | 'notAnOffer' | 'questions' | 'form' | 'code' | 'arrivalCode' | 'bakery' | 'no' | 'sent' | 'editing' | 'door'>;
 const people = (p: PlaceKey, role: Role) => `${p.toLowerCase()}-${role}`;
 const GOOD_ANSWERS = { packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false } as const;
 const emptyLine = (): LineFacts => ({ lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null });
@@ -96,20 +96,22 @@ export class DemoRun {
   questions: Question[] = [];
   form: LineFacts[] = [];
   code: string | null = null;
+  /** The second code. It is on the destination's phone from the pickup on. */
+  arrivalCode: string | null = null;
   /** Where the screen is with this run. None of it is part of the offer. */
   sent = false;
   editing = false;
-  door: { torn: boolean | null; spoil: boolean | null; counts: Record<string, number> } = { torn: null, spoil: null, counts: {} };
+  door: { torn: boolean | null; spoil: boolean | null; counts: Record<string, number>; /** What stands in the receipt, and whether all of it is being refused. */ typed?: Record<string, string>; refusing?: boolean } = { torn: null, spoil: null, counts: {} };
   readonly bakery: number;
   readonly no: number;
   constructor(key: PlaceKey, bakery = 0, no = 1042) { this.place = { ...PLACES[key], donor: [PLACES[key].donor, ...MORE_DONORS[key]][bakery]! }; this.bakery = bakery; this.no = no; this.now = this.place.now; }
 
   /** Plain data, so the page can keep a run across a reload. */
-  save(): SavedRun { const { now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, bakery, no, sent, editing, door } = this; return { place: this.place.key, bakery, no, now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, sent, editing, door }; }
+  save(): SavedRun { const { now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, arrivalCode, bakery, no, sent, editing, door } = this; return { place: this.place.key, bakery, no, now, scenario, message, photos, fault, offer, extraction, trace, notAnOffer, questions, form, code, arrivalCode, sent, editing, door }; }
   static restore({ place, bakery, no, ...rest }: SavedRun): DemoRun { return Object.assign(new DemoRun(place, bakery, no), rest); }
 
   load(s: Scenario): void {
-    Object.assign(this, { now: this.place.now, scenario: s, message: s.message, offer: null, extraction: null, trace: null, notAnOffer: false, questions: [], form: [], code: null, fault: null, sent: false, editing: false, door: { torn: null, spoil: null, counts: {} } });
+    Object.assign(this, { now: this.place.now, scenario: s, message: s.message, offer: null, extraction: null, trace: null, notAnOffer: false, questions: [], form: [], code: null, arrivalCode: null, fault: null, sent: false, editing: false, door: { torn: null, spoil: null, counts: {} } });
     this.photos = (s.photos ?? []).map((p, i) => ({ photoId: `p${i + 1}`, kind: 'product', text: null, readable: true, count: null, suspectedSpoilage: [], ...p }));
   }
   async read(): Promise<void> {
@@ -144,29 +146,33 @@ export class DemoRun {
   get needsColleague(): boolean { return this.offer !== null && needsColleague(this.offer, people(this.place.key, 'dispatcher')); }
   claim(): CommandResult { this.code = newCode(); this.door = { torn: null, spoil: null, counts: {} }; const r = this.act({ type: 'claim', codeHash: 'kept in this page' }, 'volunteer'); return r; }
   reissue(): CommandResult { this.code = newCode(); return this.act({ type: 'reissueCode', codeHash: 'kept in this page' }, 'dispatcher'); }
-  handover(code: string, counts: Record<string, number>, spoilage: Spoilage[], packagingDamaged: boolean): CommandResult { return this.act({ type: 'handover', code, counts, spoilage, packagingDamaged }, 'volunteer'); }
+  handover(code: string, counts: Record<string, number>, spoilage: Spoilage[], packagingDamaged: boolean): CommandResult { this.arrivalCode = newCode(this.code); return this.act({ type: 'handover', code, counts, spoilage, packagingDamaged, arrivalHash: 'kept in this page' }, 'volunteer'); }
+  arrive(code: string): CommandResult { return this.act({ type: 'arrive', code }, 'volunteer'); }
+  reissueArrival(): CommandResult { this.arrivalCode = newCode(this.code); return this.act({ type: 'reissueArrivalCode', codeHash: 'kept in this page' }, 'dispatcher'); }
   waitHours(h: number): void { this.now = new Date(Date.parse(this.now) + h * 3_600_000).toISOString(); }
   get plan(): { pickupAt: string; dropoffAt: string; meters: number } { return planRun(this.now, this.place.donor, this.place.receiver); }
 
-  /** When the food reaches the charity, by the planner's estimate. */
-  get arrival(): string { const p = this.context().plan; return this.offer?.status === 'PICKED_UP' ? new Date(Date.parse(this.now) + Date.parse(p.dropoffAt) - Date.parse(p.pickupAt)).toISOString() : p.dropoffAt; }
+  /** When the food reaches the charity, by the planner's estimate, or when it did. */
+  get arrival(): string { if (this.offer?.arrival) return this.offer.arrival.at; const p = this.context().plan; return this.offer?.status === 'PICKED_UP' ? new Date(Date.parse(this.now) + Date.parse(p.dropoffAt) - Date.parse(p.pickupAt)).toISOString() : p.dropoffAt; }
 
   context(): CommandContext {
     const p = this.place, plan = this.plan, atDoor = this.offer?.status === 'CLAIMED';
     const pickupAt = atDoor ? this.now : plan.pickupAt, dropoffAt = new Date(Date.parse(pickupAt) + Date.parse(plan.dropoffAt) - Date.parse(plan.pickupAt)).toISOString();
-    return { now: this.now, plan: { pickupAt, dropoffAt, receiverClosesAt: zonedToUtc(localParts(p.now, p.timeZone).date, p.receiver.closesHour, p.receiver.closesMinute, p.timeZone) }, receiver: { id: 'receiver', nonprofit: true }, verifyCode: (c) => this.code !== null && c === this.code };
+    return { now: this.now, plan: { pickupAt, dropoffAt, receiverClosesAt: zonedToUtc(localParts(p.now, p.timeZone).date, p.receiver.closesHour, p.receiver.closesMinute, p.timeZone) }, receiver: { id: 'receiver', nonprofit: true }, verifyCode: (c) => this.code !== null && c === this.code, verifyArrival: (c) => this.arrivalCode !== null && c === this.arrivalCode };
   }
   #apply(cmd: Command, actor: Actor): CommandResult {
-    if (cmd.type === 'receive') this.now = this.arrival;
+    const before = this.now;
+    if (cmd.type === 'arrive' || (cmd.type === 'receive' && !this.offer!.arrival)) this.now = this.arrival;
     const r = applyCommand(this.offer!, cmd, actor, this.context());
-    const minutes: Partial<Record<Command['type'], number>> = { confirmFacts: 3, approve: 4, charityRespond: 6, claim: 30, handover: 2 };
+    const minutes: Partial<Record<Command['type'], number>> = { confirmFacts: 3, approve: 4, charityRespond: 6, claim: 30, handover: 2, arrive: 3 };
     this.offer = r.offer;
+    if (!r.ok && cmd.type === 'arrive') this.now = before; // the drive is counted once
     if (r.ok) this.now = new Date(Date.parse(this.now) + (minutes[cmd.type] ?? 0) * 60_000).toISOString();
     return r;
   }
 }
 /** The API derives the code from a server secret and stores only a hash. In this page a random code is enough. */
-function newCode(): string { return String(globalThis.crypto.getRandomValues(new Uint16Array(1))[0]! % 10_000).padStart(4, '0'); }
+function newCode(not: string | null = null): string { const n = globalThis.crypto.getRandomValues(new Uint16Array(1))[0]!, text = (x: number) => String(x % 10_000).padStart(4, '0'); return text(n) === not ? text(n + 1) : text(n); }
 
 export type { AttackId };
 export interface AttackResult { id: AttackId; refused: boolean; code: string; statusAfter: string }
@@ -215,6 +221,7 @@ export async function staged(): Promise<DemoRun[]> {
     r.claim();
     if (until === 'claimed') continue;
     r.handover(r.code!, { ...r.offer!.charity!.quantities }, [], false);
+    if (until === 'received') r.arrive(r.arrivalCode!);
     if (until === 'received') r.act({ type: 'receive', result: 'received' }, 'charity');
   }
   return out;
