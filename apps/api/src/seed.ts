@@ -26,6 +26,7 @@ export async function seedDemo(owner: Pool, password: string): Promise<DemoIds> 
   const add = async (key: keyof DemoIds, p: (typeof PLACES)[keyof typeof PLACES], ids: DemoPlace, path: string) => {
     const v = [ids.tenantId, ids.regionId, p.country];
     await owner.query('INSERT INTO org_nodes VALUES ($1,$2,$3,$4,$5,$6)', [...v, path, path, path.endsWith('smouha') ? 'smouha' : p.region.toLowerCase()]);
+    await owner.query('UPDATE org_nodes SET open_to_join = true WHERE path = $1 AND tenant_id = $2', [path, ids.tenantId]); // so that somebody can try the form
     const party = async (kind: 'donor' | 'receiver', type: string, name: string, lat: number, lng: number, nonprofit: boolean | null, closes: string | null, accepts: readonly string[] = [], opens: string | null = null) => {
       const id = randomUUID(); await owner.query('INSERT INTO parties (id, tenant_id, region_id, country_code, org_path, kind, name, lat, lng, cell, nonprofit, closes_local, currency, place_type, accepts, opens_local) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)', [id, ...v, path, kind, name, lat, lng, path, nonprofit, closes, p.currency, type, accepts, opens]); return id;
     };

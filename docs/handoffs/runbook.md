@@ -54,6 +54,8 @@ Every answer has an `x-trace-id` header. Search the log for it. A person who rep
 
 Sign in as an admin and open **People**. Add the person, then give them the password yourself: it is shown once. They choose their own at the first sign-in. **Close the account** signs them out at once and keeps their name on past approvals.
 
+People can also ask to join, at `/#join`, once an admin has opened a branch under **Joining**. Nobody is told that a request came in, so look there now and then. A volunteer has to pass the quiz before you can approve. For a place, copy its position from a map. Someone who asked has no other way to get a role: **People** does not list them.
+
 If no admin can sign in, only the owner's database login can help. Set `closed_at` to null for one admin and give them a hash made with `PasswordHasher` from `packages/platform`.
 
 ## Check the audit trail

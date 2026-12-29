@@ -3,6 +3,8 @@ import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, nu
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Choice, Me } from './api.ts';
 import { CLOSING } from './closing-words.ts';
+import { join, trainingNote } from './join.ts';
+import { JOIN } from './join-words.ts';
 import { PLACES } from './place-words.ts';
 import { WORDS, type Words } from './words.ts';
 
@@ -10,7 +12,7 @@ export interface State {
   lang: Lang; me: Me | null; now: string; load: 'loading' | 'ready' | 'failed'; trace: string | null; offline: boolean; seenAt: string;
   open: Offer[]; closed: Offer[]; next: string | null; totals: { day: string; status: Status; n: number }[] | null;
   id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean; ownPassword: boolean;
-  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; /** The places to choose from, once a dispatcher has asked for them. */ choices: Choice[] | null; busy: boolean; note: string | null; error: string | null; queue: { clientKey: string; message: string }[]; draft: string;
+  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; /** The places to choose from, once a dispatcher has asked for them. */ choices: Choice[] | null; busy: boolean; note: string | null; error: string | null; /** `refused` is the server's word for why it did not take the offer. */ queue: { clientKey: string; message: string; refused?: string }[]; draft: string;
 }
 export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
@@ -41,7 +43,7 @@ export function signIn(st: State, o: { branch: string; login: string }): string 
     <div><label class="field" for="branch">${w.branch}</label><input id="branch" class="text" dir="ltr" autocomplete="organization" autocapitalize="none" spellcheck="false" aria-describedby="branch-hint" value="${esc(o.branch)}"><p class="note" id="branch-hint">${w.branchHint}</p></div>
     <div><label class="field" for="login">${w.login}</label><input id="login" class="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"${bad(st, 'sign-error')} value="${esc(o.login)}"></div>
     <div><label class="field" for="password">${w.password}</label><input id="password" class="text" dir="ltr" type="password" autocomplete="current-password"${bad(st, 'sign-error')}></div>
-    <button type="submit" class="main" ${st.busy ? 'disabled' : ''}>${w.signIn}</button></form>`;
+    <button type="submit" class="main" ${st.busy ? 'disabled' : ''}>${w.signIn}</button>${button('join', JOIN[st.lang].ask)}</form>`;
 }
 export function passwordForm(st: State): string {
   const w = WORDS[st.lang];
@@ -55,7 +57,7 @@ export function top(st: State): string {
   return `<a class="skip" href="#main" data-skip>${f.skip}</a><span class="name">${f.name}</span>
     ${st.me ? `<p class="me">${esc(st.me.noPlace ? f.who[st.me.role] : st.me.role === 'donor' ? st.me.place.donor : st.me.role === 'charity' ? st.me.place.receiver : f.who[st.me.role])}</p>` : ''}
     <div class="lang" role="group" aria-label="${f.language}"><button type="button" data-act="lang" data-arg="ar" lang="ar" aria-pressed="${st.lang === 'ar'}">العربية</button><button type="button" data-act="lang" data-arg="en" lang="en" aria-pressed="${st.lang === 'en'}">English</button></div>
-    ${st.me ? button('out', w.signOut) : ''}`;
+    ${st.me || join.mine ? button('out', w.signOut) : ''}`;
 }
 const STR = (st: State) => new Fmt({ lang: st.lang, run: { place: { key: 'GB', timeZone: 'UTC' } } }).s;
 
@@ -64,11 +66,12 @@ export function home(st: State): string {
   if (st.load === 'loading') return `<section class="wait" aria-busy="true"><h1>${w.title[role]}</h1><p>${w.loading}</p><div class="ghosts" aria-hidden="true">${'<i></i>'.repeat(4)}</div></section>`;
   if (st.load === 'failed') return `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p>${actions(button('retry', w.retry, 'main', 'restart'))}${st.trace ? `<p class="note">${w.trace} <bdi>${esc(st.trace.slice(0, 12))}</bdi></p>` : ''}</section>`;
   if (role === 'admin' && desk.tab !== 'offers') return adminPage(st.lang, st.me!);
-  return `<section class="app">${role === 'admin' ? tabs(st.lang) : ''}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
+  return `<section class="app">${role === 'admin' ? tabs(st.lang) : ''}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : role === 'volunteer' ? trainingNote(st.lang) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
 }
 function compose(st: State, w: Words): string {
   return `<section class="compose"><label for="message"><strong>${w.ask}</strong><span class="note" id="ask-hint">${w.askHint}</span></label>
     <textarea id="message" rows="3" dir="auto" maxlength="2000" aria-describedby="ask-hint">${esc(st.draft)}</textarea>
+    ${st.error && !st.offer ? `<p class="error">${icon('warn')}${esc(st.error)}</p>` : ''}
     ${st.queue.length > 0 ? `<p class="queued">${icon('clock')}${w.queued(new Intl.NumberFormat(st.lang === 'ar' ? 'ar-EG' : 'en').format(st.queue.length))}</p>` : ''}
     <button type="button" class="main" data-act="submit" ${st.busy ? 'disabled' : ''}>${icon('message')}${st.busy && !st.id ? w.sending : w.send}</button></section>`;
 }

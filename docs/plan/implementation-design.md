@@ -42,11 +42,14 @@ Sketches of what each part adds. The code may improve them, and then this page c
 [ADR 0023](../adr/0023-people-can-ask-to-join.md).
 
 - `people.role` gains `applicant`. `org_nodes` gains `open_to_join`.
-- `applications`: `person_id`, `wants` (volunteer, source, destination), `place jsonb`, `state` (waiting, approved, refused), `decided_by`, `decided_at`, `reason` as a code.
+- An applicant is refused by row security on every table but their own row, application and passes. `own_side()` gives them no offers. The API sends them to a route of their own, and refuses the rest.
+- `applications`: `person_id`, `area`, `wants` (volunteer, source, destination), `place jsonb`, `state` (waiting, approved, refused), `decided_by`, `decided_at`, `reason` as a code.
 - `training_passes`, append only: `person_id`, `version`, `at`.
 - `apply_to_join(...)` is the only way in without a session. It writes the person and the application together, only for an open area, always as an applicant. Tries use the table of `016` under their own key.
-- `decide_application(...)` checks the admin, the area and the pass, then sets the role and makes or links the place.
-- Routes: `GET /v1/join/areas`, `POST /v1/join`, `GET /v1/me/application`, `GET, POST /v1/me/training`, `GET /v1/admin/applications`, `POST /v1/admin/applications/:id`.
+- `decide_application(...)` checks the admin, the area and the pass, then sets the role. A new place is made by the admin's own insert in the same transaction, so the function only links a place. The pass must be of the version of the cards that counts today.
+- An admin cannot go round it: no login of the API can make an applicant, or change one.
+- Routes: `GET /v1/join/areas`, `POST /v1/join`, `GET /v1/me/application`, `GET, POST /v1/me/training`, `GET /v1/admin/applications`, `POST /v1/admin/applications/:id`, `POST /v1/admin/branches/:id/joining` (opens and closes a branch, and is in the trail).
+- `GET /v1/admin/people` leaves applicants out, because the phones do not know the role.
 - The quiz is marked on the server. A wrong answer shows its card again.
 - Screens: the form, "Your application", the cards, the quiz, the admin's list.
 

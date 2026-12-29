@@ -9,6 +9,13 @@
 | `POST /v1/sessions` | Anyone | Signs in with a branch, a login and a password. Ten wrong tries close a login for 15 minutes, on every server and after a restart |
 | `GET /v1/me` | Signed in | Who this is, and their branch |
 | `POST /v1/me/password` | Signed in | Changes your own password, and ends your sessions |
+| `GET /v1/join/areas` | Anyone | The areas that are open to join |
+| `POST /v1/join` | Anyone | Asks to join as a volunteer, a source or a destination. 20 in 15 minutes for one area |
+| `GET /v1/me/application` | Applicant | Their own request |
+| `GET, POST /v1/me/training` | Applicant, volunteer | The cards and the questions. Marks the answers |
+| `GET /v1/admin/applications` | Admin | Who asked to join |
+| `POST /v1/admin/applications/:id` | Admin | Approves, with a place where one is needed, or refuses with a reason |
+| `POST /v1/admin/branches/:path/joining` | Admin | Opens or closes a branch to new people |
 | `GET, POST /v1/admin/people` | Admin | Lists people, adds one and shows their first password once |
 | `PATCH /v1/admin/people/:id` | Admin | Changes name, role or branch. Closes or opens the account |
 | `POST /v1/admin/people/:id/password` | Admin | Makes a new password and shows it once |

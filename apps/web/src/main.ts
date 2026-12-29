@@ -3,6 +3,7 @@ import { docket, edit, Fmt, listenToSteps, readBackText, reshapes, reviewed, STR
 import { ADMIN, type Tab } from './admin-words.ts';
 import { ADMIN_ACTS, desk, load, reshapesAdmin, submitted, TABS } from './admin.ts';
 import { api, ApiError, session, type Me } from './api.ts';
+import { join, JOIN_ACTS, joinForm, loadTraining, minePage, openMine, resetJoin, sendJoin, sendQuiz, trainingPage, typedInJoin } from './join.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
 
@@ -25,7 +26,7 @@ function render(focus?: string): void {
   const root = document.documentElement; root.lang = st.lang; root.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
   st.now = new Date(Date.now() + skew).toISOString();
   $('top')!.innerHTML = top(st);
-  $('main')!.innerHTML = st.me ? (st.me.mustChange || st.ownPassword ? passwordForm(st) : home(st)) : session.get() ? '' : signIn(st, asked);
+  $('main')!.innerHTML = st.me ? (st.me.mustChange || st.ownPassword ? passwordForm(st) : join.step !== 'none' ? trainingPage(st.lang) : home(st)) : join.mine ? minePage(st.lang) : session.get() ? '' : join.form ? joinForm(st.lang) : signIn(st, asked);
   $('foot')!.innerHTML = foot(st);
   document.body.dataset['picked'] = String(desk.tab === 'offers' ? st.offer !== null : desk.at !== null);
   for (const el of document.querySelectorAll<HTMLElement>('[data-w]')) el.style.width = `${el.dataset['w']}%`;
@@ -49,7 +50,7 @@ function say(e: unknown): void {
   st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${s.errors['other']}.${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
 }
 function leave(note: string | null): void {
-  turn++; session.set(null); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], places: [], branches: [], log: [], at: null, secret: null, error: null, note: null });
+  turn++; session.set(null); resetJoin(); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], places: [], branches: [], applications: [], log: [], at: null, secret: null, error: null, note: null });
   history.replaceState(null, '', location.pathname + location.search);
 }
 /** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
@@ -93,24 +94,33 @@ let flushing: Promise<void> | null = null;
 const flush = (): Promise<void> => (flushing ??= sendQueue().finally(() => { flushing = null; }));
 async function sendQueue(): Promise<void> {
   const mine = turn;
-  while (mine === turn && st.queue.length > 0) {
-    const first = st.queue[0]!;
-    try { await api.submit(first.clientKey, first.message); } catch (e) { if (e instanceof ApiError && (e.code === 'offline' || e.status >= 500 || e.status === 401)) throw e; }
+  for (let first; mine === turn && (first = st.queue.find((x) => !x.refused));) {
+    let refused: string | null = null;
+    try { await api.submit(first.clientKey, first.message); } catch (e) { if (!(e instanceof ApiError) || e.code === 'offline' || e.status >= 500 || e.status === 401) throw e; if (e.status === 429) return; refused = e.code; }
     if (mine !== turn) return;
-    st.queue = st.queue.filter((x) => x.clientKey !== first.clientKey); keep(); // the same key twice is one offer, so a lost answer does no harm
+    if (refused) first.refused = refused; else st.queue = st.queue.filter((x) => x !== first); // the same key twice is one offer, so a lost answer does no harm
+    keep();
   }
+}
+/** Puts a refused offer back in the box with the reason, once the box is free. Until then it stays on the device. */
+function giveBack(): boolean {
+  const x = st.queue.find((q) => q.refused); if (!x || st.busy || st.offer || st.draft.trim() || st.me!.noPlace || typing()) return false;
+  st.queue = st.queue.filter((q) => q !== x); st.draft = x.message; keep(); say(new ApiError(x.refused!)); return true;
 }
 const keep = () => localStorage.setItem(queueKey(st.me!), JSON.stringify(st.queue));
 
 async function start(): Promise<void> {
   const mine = ++turn;
-  if (!session.get()) return render(st.error ? 'branch' : undefined);
+  if (!session.get()) { if (location.hash === '#join' && !st.error && !st.note) { history.replaceState(null, '', location.pathname + location.search); await JOIN_ACTS['join']!(); } return render(st.error ? 'branch' : undefined); }
   try {
-    const me = await api.me(); if (mine !== turn) return; st.me = me; skew = Date.parse(st.me.now) - Date.now();
+    const me = await api.me(); if (mine !== turn) return;
+    if (me.role === 'applicant') { await openMine(); if (mine === turn) render('work-h'); return; }
+    st.me = me; skew = Date.parse(st.me.now) - Date.now();
     if (!savedLang && !localStorage.getItem('frd.lang')) st.lang = COUNTRY_PROFILES[st.me.country]?.dir === 'rtl' ? 'ar' : 'en';
     st.queue = JSON.parse(localStorage.getItem(queueKey(st.me)) ?? '[]') as State['queue']; st.note = st.error = null;
     render(); if (st.me.mustChange) return;
-    await flush(); await refresh(); if (mine !== turn) return; await route();
+    if (st.me.role === 'volunteer') await loadTraining().catch(() => {}); // only a reminder, so the runs do not wait for it
+    await flush(); await refresh(); if (mine !== turn) return; await route(); if (mine === turn) giveBack();
   } catch (e) { if (mine !== turn) return; if (e instanceof ApiError && e.status === 401) leave(words().ended); else { st.load = 'failed'; st.trace = e instanceof ApiError ? e.trace : null; st.offline = e instanceof ApiError && e.code === 'offline'; if (!st.me) return failedEarly(); } }
   render();
 }
@@ -137,7 +147,7 @@ const ACTS: Record<string, (arg: string) => unknown> = {
     const mine = st.queue.at(-1)!;
     try {
       await flushing; // whatever is on its way goes first
-      for (const x of st.queue.filter((q) => q !== mine)) { await api.submit(x.clientKey, x.message); st.queue = st.queue.filter((q) => q !== x); keep(); }
+      for (const x of st.queue.filter((q) => q !== mine && !q.refused)) { await api.submit(x.clientKey, x.message); st.queue = st.queue.filter((q) => q !== x); keep(); }
       const { offer } = await api.submit(mine.clientKey, mine.message); st.queue = st.queue.filter((x) => x.clientKey !== mine.clientKey); keep();
       if (offer) { show(offer); st.note = offer.draftLines.length > 0 ? words().sent : null; history.replaceState(null, '', `#${offer.id}`); } else st.error = words().notOffer;
       await refresh();
@@ -162,7 +172,8 @@ document.addEventListener('click', async (e) => {
   const el = (e.target as Element).closest<HTMLElement>('[data-act],[data-skip]'); if (!el) return;
   if (el.dataset['skip'] !== undefined) { e.preventDefault(); $('main')!.focus(); return; }
   if (st.busy) return;
-  if (ADMIN_ACTS[el.dataset['act']!]) { try { await ADMIN_ACTS[el.dataset['act']!]!(st.lang); } catch { leave(words().ended); } render('work-h'); return; }
+  if (ADMIN_ACTS[el.dataset['act']!]) { try { await ADMIN_ACTS[el.dataset['act']!]!(st.lang, el.dataset['arg'] ?? ''); } catch { leave(words().ended); } render('work-h'); return; }
+  if (JOIN_ACTS[el.dataset['act']!]) { try { await JOIN_ACTS[el.dataset['act']!]!(); } catch { leave(words().ended); } render(session.get() || join.form ? 'work-h' : 'branch'); return; }
   const name = el.dataset['act']!, arg = el.dataset['arg'] ?? '', before = st.offer?.status; if (name === 'back') e.preventDefault();
   await ACTS[name]!(arg);
   if (name === 'back') return;
@@ -171,6 +182,7 @@ document.addEventListener('click', async (e) => {
   if (['lang', 'csv', 'older'].includes(name)) document.querySelector<HTMLElement>(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true });
 });
 document.addEventListener('input', (e) => {
+  if ((e.target as Element).closest('#join, #quiz')) { const x = e.target as HTMLInputElement; if (typedInJoin(x)) render(x.id); return; }
   if (reshapesAdmin((e.target as Element).id)) { render((e.target as Element).id); return; }
   const el = e.target as HTMLInputElement | HTMLSelectElement, key = el.dataset['f'] ?? (/^l\d+\./.test(el.name) ? el.name : null);
   if (el.id === 'branch') asked.branch = el.value; else if (el.id === 'login') asked.login = el.value; else if (el.id === 'message') st.draft = el.value;
@@ -186,6 +198,11 @@ listenToSteps(() => (s) => new Fmt({ lang: st.lang, run: { place: { key: 'GB', t
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const form = (e.target as Element).id; if (st.busy) return;
   if (form === 'own') return void own();
+  if (form === 'join' || form === 'quiz') {
+    const on = document.querySelector<HTMLButtonElement>(`#${form} [type="submit"]`)!, password = $('j-password')?.value ?? ''; if (join.busy) return; on.disabled = true;
+    try { if (form === 'quiz') await sendQuiz(); else if (await sendJoin(password)) return void start(); } catch { leave(words().ended); }
+    return render('work-h');
+  }
   if (form !== 'sign') { st.busy = true; try { await submitted(form, st.lang); } catch { leave(words().ended); } st.busy = false; if (desk.at) history.replaceState(null, '', `#${desk.tab}/${desk.at}`); render(desk.error ? undefined : 'work-h'); return; }
   const password = $('password')!.value; st.busy = true; st.error = null;
   try { session.set((await api.signIn(asked.branch, asked.login, password)).token); st.busy = false; await start(); }
@@ -202,7 +219,7 @@ addEventListener('hashchange', async () => { if (!st.me || (desk.tab === 'offers
 /** The list keeps itself current. Nothing is drawn unless something changed, so a reader's place and focus stay. */
 async function tick(): Promise<void> {
   if (!st.me || st.me.mustChange || st.busy || document.hidden) return;
-  try { await flush(); if (await refresh() && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
+  try { await flush(); const fresh = await refresh(); if ((giveBack() || fresh) && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
 }
 const typing = () => st.dirty || desk.tab !== 'offers' || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
 setInterval(tick, 10_000); addEventListener('online', () => { st.offline = false; void tick().then(() => render()); }); addEventListener('offline', () => { st.offline = true; render(); });

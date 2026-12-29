@@ -36,14 +36,16 @@ npm run android:assets
 
 ## Where to start
 
-Part 2. Read ADR 0023, then [its design](implementation-design.md#part-2).
+Part 3. Read ADR 0024, then [its design](implementation-design.md#part-3).
 
 Things that are easy to miss:
 - `rule_results` is saved in a transaction of its own, so a version can be taken although the offer never reached it.
-- `guard_offer`, `audit_keep` and `audit_admin` were replaced in `017`, and `guard_rule_result` in `015`. Start from the newest copy.
+- `guard_offer`, `audit_keep` and `audit_admin` were replaced in `017`, and `guard_rule_result` in `015`. Start from the newest copy. `own_side` was replaced in `018`.
 - Row security on `offers` asks who `app.user_id` is. A made-up id sees nothing, so a test needs a real row in `people`.
 - What row security reads on `offers` has to stay in the index `offers_newest`, or the totals get slow.
 - `audit_keep` drops every field that it does not list. The newest list is in `017`.
+- A new table needs the policy `not_applicant` of `018`. The test in `joining.test.ts` walks every table that the API may read, and fails without it.
+- A changed training card needs a new version. A waiting volunteer then passes again before approval.
 - A new role, status or field reaches the phones only with part 4.
 
 ## Waiting for the owner
