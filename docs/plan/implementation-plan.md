@@ -66,6 +66,6 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 
 1. Built: `022_notes.sql` on the table that exists. Triggers write the rows, inside the save.
 2. Built: the inbox routes and the web page.
-3. Next: the sender and the service worker, behind keys.
+3. Built: `025_web_push.sql`, the sender and the service worker, behind keys. Next, the owner makes a key when the service is online.
 
 **To undo:** remove the push keys, and only the inbox is left.

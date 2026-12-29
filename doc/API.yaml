@@ -173,6 +173,22 @@ paths:
         '200': { description: The notes after it }
         '400': { description: Not valid }
         '403': { $ref: '#/components/responses/Role' }
+  /v1/me/push:
+    post:
+      tags: [offers]
+      summary: Send notes to this browser too. The body is its `endpoint`, `keys` with `p256dh` and `auth`, and `lang`. Only known push services, five devices for each person
+      responses:
+        '201': { description: Saved }
+        '400': { description: Not valid }
+        '403': { $ref: '#/components/responses/Role' }
+        '404': { description: Push is off }
+    delete:
+      tags: [offers]
+      summary: Remove an own device by its `endpoint`. One of another person is passed over
+      responses:
+        '200': { description: Removed, or not there }
+        '400': { description: Not valid }
+        '404': { description: Push is off }
   /v1/overview:
     get:
       tags: [offers]

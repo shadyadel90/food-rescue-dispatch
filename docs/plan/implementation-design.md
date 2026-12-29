@@ -126,10 +126,15 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 - When an offer moves on, its earlier notes become `SUPPRESSED` and leave the inbox. The same happens when a request is decided.
 - A person reads and marks only their own, and only while they can still see the offer or the request.
 
-**Next: web push.**
+**Built: web push.** Off until `FRD_PUSH_KEY` and `FRD_PUSH_CONTACT` are set. Without them there is no button, no route and no call out.
 
-- `notifications` gains `tries` and `next_try_at`.
-- `push_devices`: `person_id`, `endpoint`, keys, `at`. Removed at sign-out and when the push service says that it is gone.
+- `025_web_push.sql`. `push_devices`: `person_id`, `endpoint`, the two keys of the browser, `lang`, `at`. Five for each person, and the oldest goes first. An address belongs to the last person who asked on it. Signing out, a new password and closing the account remove them. So does a 404 or 410 from the push service.
+- `notifications` has `tries`, `next_try_at` and `pushed`, the devices that have the note already. So a second try goes only to the device that missed it.
+- The sender, `apps/api/src/push.ts`, has a timer of its own, because the timer of the food may not wait for a push service. A save wakes it, and it sleeps when nothing is due. It counts a try before it sends, holds no connection meanwhile, and waits 1, 5, 30 and 120 minutes between its five tries.
+- `packages/platform/src/push.ts`: the encryption (RFC 8291) and the signature (RFC 8292) with `node:crypto`. Only the known push services are called, over https, for five seconds at most, and no redirect is followed. The address is checked when it is saved and again when it is used.
+- The message is the kind and the language, always of one length. The worker, `apps/web/src/sw.ts`, makes the words. A tap opens the inbox. It has no cache and no `fetch` handler.
+- A note from before the person asked for push is not sent. Made-up partners never get one.
+- The browser asks for the right only after a tap on the button below the inbox. On an iPhone the site has to be on the Home Screen first, so there is a small `app.webmanifest`.
 
 | Event | Who hears it |
 |---|---|
@@ -143,5 +148,5 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 
 Whoever did the step gets no note about it.
 
-- Routes: `GET /v1/inbox`, `POST /v1/inbox/read`. Next: `POST, DELETE /v1/me/push`.
+- Routes: `GET /v1/inbox`, `POST /v1/inbox/read`, `POST, DELETE /v1/me/push`. `GET /v1/me` has the public key as `push`, only while push is on.
 - The sending may wake late, and skips what is `SUPPRESSED`.

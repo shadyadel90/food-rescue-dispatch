@@ -36,7 +36,7 @@ npm run android:assets
 
 ## Where to start
 
-Part 4, or the second half of part 8. Parts 5, 6 and 7 and the inbox of part 8 are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
+Part 4. Parts 5 to 8 are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
 
 Things that are easy to miss:
 - `rule_results` is saved in a transaction of its own, so a version can be taken although the offer never reached it.
@@ -56,6 +56,8 @@ Things that are easy to miss:
 - Everything below the first line of `extract` in the gateway sees the hidden text only. A new reader or a new use of the message belongs below it.
 - A new column with what a person wrote needs a date to be deleted, as `extractions` has since `021`.
 - `leave_notes` in `022` decides who hears of a step, by the state that the offer moves to. A new state or a new kind of note needs a new copy of it, and words in `apps/web/src/inbox-words.ts`.
+- A new way to write a note has to call `noted()` in `app.ts`, or its push waits for the next one. A new kind needs nothing in the worker, which takes its words from `inbox-words.ts`.
+- Web push needs `FRD_PUSH_KEY` and `FRD_PUSH_CONTACT` ([.env.example](../../.env.example)). They are not in `render.yaml`, so they are typed at the host.
 - A changed training card needs a new version. A waiting volunteer then passes again before approval.
 - A new role, status or field reaches the phones only with part 4.
 

@@ -72,6 +72,8 @@ You need this repository on your computer, Node 22, and Postgres 16 with its pro
 
 To try it as a visitor, open `/#join` and choose the area `practice`.
 
+**Web push, if you want it:** make a key with the command in [.env.example](../../.env.example), and add `FRD_PUSH_KEY` and `FRD_PUSH_CONTACT` at Render under **Environment**. *Check:* a button shows below **Your turn**. Keep the key: a new one ends every device that said yes. A sleeping service sends when it wakes.
+
 **A new version:** make a backup, run step 4 again, then press **Manual Deploy** at Render. A merge puts nothing online. **One copy of the server only**, because the timer hears only its own saves. **To stop:** suspend the service at Render. The database stays.
 
 The first visitor after a quiet quarter of an hour waits about a minute.

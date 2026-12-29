@@ -21,7 +21,7 @@ What was asked for on 27 December 2026 against commit `5420d6e`. Security work i
 | More than one country | **Have** in the rules, for four countries, and as one page of counts for one organisation. Countries in separate databases are not added up | 5, [ADR 0025](../adr/0025-one-overview.md) |
 | Fast queries | **Have.** [Measured](../query-speed.md) on 100,160 made-up offers. 200 made-up people at once: [measured on one computer](../load-check.md), not on the host | 7 |
 | The three apps | **Have.** The phones lack the end of an unsigned run | 4 |
-| People hear that it is their turn | **Partly.** An inbox on the web. **Missing**: push, and the inbox on the phones | 8, [ADR 0028](../adr/0028-notes-wait-in-the-database.md) |
+| People hear that it is their turn | **Partly.** An inbox on the web, and web push, which is off until its key is set and was never tried with a real push service. **Missing**: the inbox on the phones | 8, [ADR 0028](../adr/0028-notes-wait-in-the-database.md) |
 
 ## Against the AKF components
 
@@ -36,7 +36,7 @@ Ids only, in our own words. The review was made from saved output of 25 December
 | 12 TC-DSP-04, 11 | Ask the next one after a "no" | Have | |
 | 12 TC-DSP-09 | The carrier fits the food | Have: the real time on the way is judged on arrival | |
 | 12 TC-DSP-10 | A run that stops is noticed | Have on the web, missing on the phones | 4 |
-| 05 invariants 1, 4 | Notes that are neither lost nor doubled | Have in the inbox. Nothing is sent out yet | 8 |
+| 05 invariants 1, 4 | Notes that are neither lost nor doubled | Have. A process that dies in the middle of sending may send one push again, and the device then shows it in place of the first | 8 |
 | 16 invariants 1 to 3 | Alive, ready, a clean stop, quiet logs | Have | |
 | 17 TC-DR-04, 05 | A restore that was tried | Have on made-up data: every table compared, every audit chain walked. Nobody has done it at the host, and nothing runs it by itself | 7 |
 | 18 invariants 1, 3 | One gateway, with a cap on cost | Have | |

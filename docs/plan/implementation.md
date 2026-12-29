@@ -16,7 +16,7 @@
 | Totals | One area, 14 days, with a CSV. One page says who has the food now. Whoever has the right sees counts over all areas and countries of the organisation | [0025](../adr/0025-one-overview.md) |
 | Reader | Offline keywords. Two live adapters that were never called. Contact details are hidden before any of them, and readings are deleted after 30 days | [0026](../adr/0026-hide-contact-details.md) |
 | Running it | On one computer or in containers | Part 7, [0027](../adr/0027-one-small-place-to-run-it.md) |
-| Notes to people | An inbox on the web, written in the same save as the move. No push yet | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
+| Notes to people | An inbox on the web, written in the same save as the move. Web push on top, off until its key is set | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
 
 ## Parts that landed
 
@@ -73,7 +73,6 @@
 - Web: **Your turn** at the top of every page with the number of new notes, and one list. A tap opens the offer, or the request to join.
 - A note goes away when the offer moves on. An admin hears of a request to join, which part 2 had left open.
 - No phone code changed, and the phones do not show the inbox yet.
-- Next: web push, with its keys, the sender and the service worker.
 
 **Part 7, first half** ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)), 29 December 2026, before part 4.
 
@@ -93,3 +92,11 @@
 - `scripts/load.ts`: the real server, made-up people. [The numbers](../load-check.md).
 - `render.yaml`: the free plan, `/healthz`, and no deploy by itself. The host must not ask `/readyz`, or the database never sleeps.
 - Tried from a set-up to a backup, a check on another Postgres and a set-up on the restored copy, on this computer. Not tried at Neon or Render.
+
+**Part 8, second half: web push** ([ADR 0028](../adr/0028-notes-wait-in-the-database.md)), 29 December 2026. Off until its key is set, and no real push was ever sent.
+
+- `025_web_push.sql`, `packages/platform/src/push.ts` and `apps/api/src/push.ts`. No new package.
+- The two routes of a device, and the public key in `GET /v1/me`.
+- Web: a button below **Your turn**, the worker, and a manifest for the Home Screen of an iPhone.
+- Tried against a made-up push service on this computer. Not tried with a real browser's push service or on a real phone.
+- No phone code changed.

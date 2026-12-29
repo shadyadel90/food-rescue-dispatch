@@ -73,8 +73,9 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
    Also: every table has the rows that a superuser counts, a table that hides rows stops the backup, and a wrong key, a cut, a changed byte and another order each fail and leave no database behind.
 6. The load check, with its numbers written down.
 
-**Part 8** ([ADR 0028](../adr/0028-notes-wait-in-the-database.md)). 1, 2 and 4 are built. 3 comes with web push.
+**Part 8** ([ADR 0028](../adr/0028-notes-wait-in-the-database.md)). All built.
 1. Each event leaves one note for each right person, also when it is tried twice. A save that fails leaves none.
 2. No note holds a code, name, food or place.
 3. A push service that is down holds up nothing.
-4. Nobody reads another person's inbox.
+   Also: two senders never send one note twice, five tries at most and only to the device that missed it, a device that is gone is dropped, only known push services are called, and the encryption gives the published example of RFC 8291.
+4. Nobody reads another person's inbox, or sees or removes their devices.
