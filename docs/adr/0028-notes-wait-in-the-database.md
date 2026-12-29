@@ -1,6 +1,6 @@
 # 0028. Notes wait in the database until they are read
 
-**Accepted, 27 December 2026. Not built yet.**
+**The inbox is built, 28 December 2026. Web push is not.**
 
 ## Why a decision was needed
 
@@ -8,7 +8,9 @@ Everybody has to keep a page open to see that it is their turn. An offer that no
 
 ## Decision
 
-**A note is a row, written in the same transaction as the move it is about.** If the move is saved, the note is too. If not, there is none. One event gives a person one note, however often it is tried.
+**A note is a row, written in the same transaction as the move it is about.** If the move is saved, the note is too. If not, there is none. One event gives a person one note, however often it is tried. Postgres writes it with a trigger, because the person who acts cannot always see who has to hear of it.
+
+**Only whoever acts next gets one.** Not the person who did the step, and not a dispatcher who may not approve because they stated the facts. When the offer moves on, its earlier notes leave the inbox.
 
 **The inbox in the app reads those rows.** It is always there and needs no key.
 
@@ -27,9 +29,9 @@ Email and text messages stay off.
 
 ## What it costs
 
-Every move writes a few more rows. Read notes are deleted after 30 days.
+Every move writes a few more rows. Notes are deleted after 30 days, read or not, so that none stays for somebody who never looks.
 
-On an iPhone, web push works only after the site is added to the Home Screen. The phone apps get the inbox. Their own push needs store accounts.
+On an iPhone, web push works only after the site is added to the Home Screen. The phone apps get the inbox later. Their own push needs store accounts.
 
 A sleeping service sends nothing. What was due goes out when it wakes, if it still matters.
 

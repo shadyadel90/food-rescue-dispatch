@@ -1,8 +1,10 @@
 import { COUNTRY_PROFILES, type CloseReason, type Command, type Lang, type LineFacts, type Offer } from '@frd/domain';
-import { docket, edit, Fmt, listenToSteps, readBackText, reshapes, reviewed, STRINGS, western } from '@frd/ui';
+import { ARRIVAL, docket, edit, Fmt, listenToReceipt, listenToSteps, readBackText, readReceipt, readWhen, reshapes, reviewed, STRINGS, western } from '@frd/ui';
 import { ADMIN, type Tab } from './admin-words.ts';
-import { ADMIN_ACTS, desk, load, reshapesAdmin, submitted, TABS } from './admin.ts';
+import { ADMIN_ACTS, desk, load, pagesOf, reshapesAdmin, submitted } from './admin.ts';
+import { choseDays, isView, loadView, resetViews, type ViewTab } from './overview.ts';
 import { api, ApiError, session, type Me } from './api.ts';
+import { inbox, readNotes, setInbox } from './inbox.ts';
 import { join, JOIN_ACTS, joinForm, loadTraining, minePage, openMine, resetJoin, sendJoin, sendQuiz, trainingPage, typedInJoin } from './join.ts';
 import { EMPTY_LINE, foot, home, passwordForm, signIn, top, view, type State } from './screens.ts';
 import { WORDS } from './words.ts';
@@ -14,7 +16,7 @@ const params = new URLSearchParams(location.search), asked = { branch: params.ge
 const savedLang = localStorage.getItem('frd.lang');
 const st: State = {
   lang: savedLang === 'ar' || savedLang === 'en' ? savedLang : navigator.language.startsWith('ar') ? 'ar' : 'en', me: null, now: new Date().toISOString(), load: 'loading', trace: null, offline: !navigator.onLine, seenAt: '',
-  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, typed: {}, choices: null, busy: false, note: null, error: null, queue: [], draft: '',
+  open: [], closed: [], next: null, totals: null, id: null, offer: null, code: null, form: [], editing: false, dirty: false, stale: false, asking: false, ownPassword: false, door: { torn: null, spoil: null }, typed: {}, choices: null, alone: false, late: [], busy: false, note: null, error: null, queue: [], draft: '',
 };
 let turn = 0; // goes up with each sign-in and sign-out, so an answer to the last person never reaches the next one
 let seen = 0; // the version of the facts that is drawn, which can be older than the one in st.offer
@@ -50,22 +52,25 @@ function say(e: unknown): void {
   st.error = e.code === 'wrong_code' || e.code === 'handover_locked' ? null : e.code === 'rules_not_allow' && st.me?.role === 'dispatcher' ? s.errors['stale']! : e.code === 'rules_not_allow' && st.me?.role === 'volunteer' ? s.errors['door']! : s.errors[e.code] ?? `${s.errors['other']}.${e.trace ? ` ${w.trace} ${e.trace.slice(0, 12)}` : ''}`;
 }
 function leave(note: string | null): void {
-  turn++; session.set(null); resetJoin(); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], places: [], branches: [], applications: [], log: [], at: null, secret: null, error: null, note: null });
+  turn++; session.set(null); resetJoin(); resetViews(); setInbox(); Object.assign(st, { me: null, open: [], closed: [], totals: null, id: null, offer: null, form: [], editing: false, dirty: false, queue: [], draft: '', note, error: null, busy: false, load: 'loading', ownPassword: false }); Object.assign(desk, { tab: 'offers', people: [], places: [], branches: [], applications: [], log: [], at: null, secret: null, error: null, note: null });
   history.replaceState(null, '', location.pathname + location.search);
 }
 /** Puts an offer on the desk, with the form ready when the facts are still to be stated. */
 function show(o: Offer | null): void {
-  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null }, typed: {}, choices: null });
+  Object.assign(st, { offer: o, id: o?.id ?? null, dirty: false, stale: false, asking: false, code: null, door: { torn: null, spoil: null }, typed: {}, choices: null, alone: false, late: [] });
   const from = o ? (o.confirmedBy ? o.lines : o.draftLines) : [];
   st.form = structuredClone(from.length > 0 ? from : [EMPTY_LINE]) as LineFacts[];
   st.editing = !!o && st.me!.role === 'donor' && ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'].includes(o.status);
 }
 /** The address says what is open: an offer by its id, or a page of the admin and what is chosen on it. */
 async function route(): Promise<void> {
-  const [first = '', at = null] = location.hash.slice(1).split('/'), tab = st.me!.role === 'admin' && TABS.includes(first as Tab) ? (first as Tab) : 'offers';
-  if (tab === 'offers') { if (desk.tab !== tab) await load(tab); return pick(first || null); }
+  const [first = '', at = null] = location.hash.slice(1).split('/'), tab = pagesOf(st.me!).includes(first as Tab) ? (first as Tab | ViewTab) : 'offers';
+  if (first === 'inbox') { show(null); await load('offers'); desk.tab = 'inbox'; return; }
+  if (tab === 'offers') { if (desk.tab !== tab) await load(tab); await pick(first || null); return readNotes(st.id); }
+  if (isView(tab)) { show(null); await load('offers'); desk.tab = tab; render(); await loadView(tab); return; }
   if (tab !== desk.tab) { show(null); await load(tab); }
   Object.assign(desk, { at, secret: null, error: null, note: null, sure: false, typed: {} });
+  if (tab === 'joining') await readNotes(at);
 }
 async function pick(id: string | null): Promise<void> {
   st.error = st.note = null;
@@ -73,21 +78,27 @@ async function pick(id: string | null): Promise<void> {
   const mine = turn;
   try { const o = await api.one(id); if (mine !== turn) return; show(o); await code(); } catch (e) { if (mine !== turn) return; show(null); if (e instanceof ApiError && e.status === 404) st.error = words().notHere; else say(e); }
 }
-async function code(): Promise<void> { if (st.me?.role === 'donor' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked) st.code = await api.code(st.offer.id).catch(() => null); }
+/** What moved on in an offer that is open on the screen. */
+const moved = (o: Offer): string => JSON.stringify([o.status, o.factsVersion, o.handover?.attempts, o.arrivalCode?.attempts, o.arrivalCode?.locked, o.arrival?.at]);
+async function code(): Promise<void> {
+  if (st.me?.role === 'charity' && st.offer?.status === 'PICKED_UP' && st.offer.arrivalCode && !st.offer.arrival && !st.offer.arrivalCode.locked) st.code = await api.arrivalCode(st.offer.id).catch(() => null);
+  if (st.me?.role === 'donor' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked) st.code = await api.code(st.offer.id).catch(() => null);
+}
 
 /** Reads the lists again. A form that someone is filling in is left alone, and says so if the offer has moved on. */
 async function refresh(): Promise<boolean> {
-  const before = JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length]);
+  const before = JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length, inbox]);
   const mine = turn, manages = st.me!.role === 'dispatcher' || st.me!.role === 'admin';
-  const [a, b, t] = await Promise.all([api.list('open'), api.list('closed'), manages ? api.totals() : null]);
+  const [a, b, t, notes] = await Promise.all([api.list('open'), api.list('closed'), manages ? api.totals() : null, api.inbox()]);
   if (mine !== turn) return false;
+  setInbox(notes); if (st.id) await readNotes(st.id); if (mine !== turn) return false;
   const older = st.closed.filter((o) => !b.offers.some((x) => x.id === o.id) && b.offers.length > 0 && o.capturedAt < b.offers.at(-1)!.capturedAt);
   Object.assign(st, { open: a.offers, closed: [...b.offers, ...older], totals: t, offline: false, seenAt: a.now, load: 'ready', trace: null });
   if (older.length === 0) st.next = b.next;
   skew = Date.parse(a.now) - Date.now();
   const now = [...st.open, ...st.closed].find((o) => o.id === st.id);
-  if (st.offer && now && (now.status !== st.offer.status || now.factsVersion !== st.offer.factsVersion || now.handover?.attempts !== st.offer.handover?.attempts)) { if (st.dirty) st.stale = true; else { const o = await api.one(now.id).catch(() => null); if (o && mine === turn) { show(o); await code(); } } return true; }
-  return before !== JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length]);
+  if (st.offer && now && moved(now) !== moved(st.offer)) { if (st.dirty) st.stale = true; else { const o = await api.one(now.id).catch(() => null); if (o && mine === turn) { show(o); await code(); } } return true; }
+  return before !== JSON.stringify([st.open, st.closed.slice(0, 50), st.totals, st.offline, st.queue.length, inbox]);
 }
 /** One at a time. Two at once would each think they had sent the first, and the second offer would be dropped unsent. */
 let flushing: Promise<void> | null = null;
@@ -127,9 +138,9 @@ async function start(): Promise<void> {
 /** Nothing is known yet, not even who this is, so only the message and the button can be drawn. */
 function failedEarly(): void { const w = words(); render(); $('main')!.innerHTML = `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p><div class="actions"><button type="button" class="main" data-act="retry">${w.retry}</button></div></section>`; }
 
-const send = async (c: Command | { type: 'claim' | 'reissueCode' }): Promise<string | null> => {
+const send = async (c: Command | { type: 'claim' | 'reissueCode' | 'reissueArrivalCode' }): Promise<string | null> => {
   let no: string | null = null; st.busy = true; st.error = st.note = null; st.asking = false;
-  try { const o = await api.command(st.offer!.id, c, seen); show(o); await code(); } catch (e) { no = e instanceof ApiError ? e.code : 'other'; if (e instanceof ApiError && e.offer) { const { door, typed } = st; show({ ...e.offer }); if (e.code !== 'facts_changed') Object.assign(st, { door, typed: { ...typed, code: '' } }); } say(e); }
+  try { const o = await api.command(st.offer!.id, c, seen); show(o); await code(); } catch (e) { no = e instanceof ApiError ? e.code : 'other'; if (e instanceof ApiError && e.offer) { const { door, typed, alone, late } = st; show({ ...e.offer }); if (e.code !== 'facts_changed') Object.assign(st, { door, typed: { ...typed, code: '', 'arrival-code': '' }, alone, late: c.type === 'receive' && e.detail['results'] ? e.detail['results'] : late }); } say(e); }
   st.busy = false;
   if (st.me && !st.offline) await refresh().catch(say);
   return no;
@@ -137,8 +148,10 @@ const send = async (c: Command | { type: 'claim' | 'reissueCode' }): Promise<str
 const counts = (prefix: string) => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>(`[id^="${prefix}-"]`)].map((e) => [e.id.slice(prefix.length + 1), /^\d+$/.test(western(e.value)) ? Number(western(e.value)) : -1]));
 
 const ACTS: Record<string, (arg: string) => unknown> = {
+  'view-again': async () => { try { if (isView(desk.tab)) await loadView(desk.tab); } catch (e) { say(e); } },
   own: () => { st.ownPassword = true; st.error = null; }, 'own-stop': () => { st.ownPassword = false; st.error = null; },
   lang: (a) => { st.lang = a as Lang; localStorage.setItem('frd.lang', a); },
+  'notes-read': () => readNotes(),
   out: () => leave(null), retry: async () => { st.load = 'loading'; await start(); }, back: () => { location.hash = ''; }, fresh: () => pick(st.id),
   older: async () => { try { const r = await api.list('closed', st.next!); st.closed.push(...r.offers); st.next = r.next; } catch (e) { say(e); } },
   submit: async () => {
@@ -165,7 +178,14 @@ const ACTS: Record<string, (arg: string) => unknown> = {
   served: async () => { const n = western($('served')!.value); if (!/^\d+$/.test(n)) { st.error = STRINGS[st.lang].errors['not_valid']!; return; } st.busy = true; try { show(await api.served(st.offer!.id, Number(n))); st.error = null; st.note = ADMIN[st.lang].saved; } catch (e) { say(e); } st.busy = false; },
   claim: () => send({ type: 'claim' }), release: () => send({ type: 'releaseClaim' }), reissue: () => send({ type: 'reissueCode' }),
   handover: () => { const { torn, spoil } = st.door; if (torn === null || spoil === null) { st.error = STRINGS[st.lang].answerBoth; return; } return send({ type: 'handover', code: western($('code')!.value), counts: counts('got'), spoilage: spoil ? ['damage'] : [], packagingDamaged: torn }); },
-  receive: (a) => send({ type: 'receive', result: a as 'received' }), ask: () => { st.asking = true; }, keep: () => { st.asking = false; }, withdraw: () => send({ type: 'cancel' }), 'end-run': (a) => send({ type: 'closeUnconfirmed', reason: a as CloseReason }),
+  arrive: () => send({ type: 'arrive', code: western($('arrival-code')!.value) }), 'reissue-arrival': () => send({ type: 'reissueArrivalCode' }),
+  alone: () => { st.alone = true; st.error = null; }, 'alone-stop': () => { st.alone = false; st.late = []; st.error = null; }, 'change-time': () => { st.late = []; st.error = null; }, refuse: () => { st.asking = true; st.error = null; },
+  receive: (a) => {
+    const o = st.offer!, w = ARRIVAL[st.lang], got = readReceipt(o, o.arrival?.report.results ?? st.late, a); if (!got) { st.error = w.whyFirst; return; }
+    if (o.arrival) return send({ type: 'receive', ...got });
+    const arrivedAt = readWhen(o, o.timeZone, st.typed['arrived'] ?? ''); if (!arrivedAt) { st.asking = false; st.error = w.whenFirst; return; }
+    return send({ type: 'receive', ...got, arrivedAt });
+  }, ask: () => { st.asking = true; }, keep: () => { st.asking = false; }, withdraw: () => send({ type: 'cancel' }), 'end-run': (a) => send({ type: 'closeUnconfirmed', reason: a as CloseReason }),
   csv: async () => { try { const url = URL.createObjectURL(await api.csv()), a = document.createElement('a'); a.href = url; a.download = `offers-${st.now.slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); } catch (e) { say(e); } },
 };
 document.addEventListener('click', async (e) => {
@@ -177,24 +197,26 @@ document.addEventListener('click', async (e) => {
   const name = el.dataset['act']!, arg = el.dataset['arg'] ?? '', before = st.offer?.status; if (name === 'back') e.preventDefault();
   await ACTS[name]!(arg);
   if (name === 'back') return;
+  if (name === 'arrive' && st.offer && !st.offer.arrival && !st.offer.arrivalCode?.locked) return render('arrival-code');
   const still = name === 'handover' && before === 'CLAIMED' && st.offer?.status === 'CLAIMED' && !st.offer.handover?.locked;
   render(still ? (st.error ? undefined : 'code') : ['lang', 'csv', 'older'].includes(name) ? undefined : st.me ? (st.offer ? 'work-h' : 'g-mine') : 'branch');
   if (['lang', 'csv', 'older'].includes(name)) document.querySelector<HTMLElement>(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true });
 });
 document.addEventListener('input', (e) => {
   if ((e.target as Element).closest('#join, #quiz')) { const x = e.target as HTMLInputElement; if (typedInJoin(x)) render(x.id); return; }
+  if ((e.target as Element).id === 'ov-days') { if (choseDays((e.target as HTMLSelectElement).value)) void loadView('overview').then(() => render('ov-days'), (x: unknown) => { say(x); render(); }); return; }
   if (reshapesAdmin((e.target as Element).id)) { render((e.target as Element).id); return; }
   const el = e.target as HTMLInputElement | HTMLSelectElement, key = el.dataset['f'] ?? (/^l\d+\./.test(el.name) ? el.name : null);
   if (el.id === 'branch') asked.branch = el.value; else if (el.id === 'login') asked.login = el.value; else if (el.id === 'message') st.draft = el.value;
   else if (el.name === 'door.torn') { st.door.torn = el.value === 'true'; st.dirty = true; } else if (el.name === 'door.spoil') { st.door.spoil = el.value === 'true'; st.dirty = true; }
-  else if (/^(code|served|take-|got-)/.test(el.id)) { st.typed[el.id] = el.value; st.dirty = true; }
+  else if (/^(code|served|take-|got-|rec-|why-|arrived|arrival-code)/.test(el.id)) { st.typed[el.id] = el.value; st.dirty = true; }
   else if (key && st.offer) {
     st.dirty = true; const page = view(st, st.offer); edit(page, key, el);
     if (reshapes(key)) { render(); $(el.id)?.focus({ preventScroll: true }); return; }
     $('said')!.innerHTML = readBackText(page); $('docket')!.innerHTML = docket(page);
   }
 });
-listenToSteps(() => (s) => new Fmt({ lang: st.lang, run: { place: { key: 'GB', timeZone: 'UTC' } } }).digits(s));
+listenToReceipt(); listenToSteps(() => (s) => new Fmt({ lang: st.lang, run: { place: { key: 'GB', timeZone: 'UTC' } } }).digits(s));
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const form = (e.target as Element).id; if (st.busy) return;
   if (form === 'own') return void own();
@@ -213,15 +235,15 @@ async function own(): Promise<void> {
   try { await api.ownPassword($('old')!.value, $('fresh')!.value); leave(words().chosen); } catch (e) { st.busy = false; st.error = e instanceof ApiError ? errs[e.code] ?? errs['other']! : errs['other']!; }
   render(st.me ? 'old' : 'branch');
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as Element).id === 'code') document.querySelector<HTMLElement>('[data-act="handover"]')?.click(); });
+document.addEventListener('keydown', (e) => { const act = ({ code: 'handover', 'arrival-code': 'arrive' } as Record<string, string>)[(e.target as Element).id]; if (e.key === 'Enter' && act) document.querySelector<HTMLElement>(`[data-act="${act}"]`)?.click(); });
 addEventListener('hashchange', async () => { if (!st.me || (desk.tab === 'offers' && location.hash.length > 1 && location.hash.slice(1) === st.id)) return; const was = desk.tab; try { await route(); } catch (e) { say(e); } render(st.offer || desk.at ? 'work-h' : was === desk.tab ? 'g-mine' : 'main'); });
 
 /** The list keeps itself current. Nothing is drawn unless something changed, so a reader's place and focus stay. */
 async function tick(): Promise<void> {
   if (!st.me || st.me.mustChange || st.busy || document.hidden) return;
-  try { await flush(); const fresh = await refresh(); if ((giveBack() || fresh) && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
+  try { await flush(); const changed = desk.tab === 'operations' && (await loadView('operations')), fresh = (await refresh()) || changed; if ((giveBack() || fresh) && !typing()) render(); } catch (e) { if (e instanceof ApiError && e.code === 'offline') { if (!st.offline) { st.offline = true; if (!typing()) render(); } } else if (e instanceof ApiError && e.status === 401) { leave(words().ended); render(); } }
 }
-const typing = () => st.dirty || desk.tab !== 'offers' || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
+const typing = () => st.dirty || !['offers', 'operations', 'inbox'].includes(desk.tab) || st.ownPassword || !!st.me?.mustChange || document.activeElement?.id === 'message';
 setInterval(tick, 10_000); addEventListener('online', () => { st.offline = false; void tick().then(() => render()); }); addEventListener('offline', () => { st.offline = true; render(); });
 document.addEventListener('visibilitychange', () => { void tick(); });
 render(); void start();

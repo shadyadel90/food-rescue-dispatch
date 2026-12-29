@@ -1,5 +1,5 @@
 import { validate, type JsonSchema } from '@frd/ai';
-import { ALLERGENS, CLOSE_REASONS, DESTINATION_TYPES, FILLINGS, FOOD_KINDS, ITEM_CODES, KEPT_AS, SOURCE_TYPES, SPOILAGE, UNITS, type Command, type FoodKind, type LineFacts, type PhotoObservation, type PlaceType, type Role } from '@frd/domain';
+import { ALLERGENS, CLOSE_REASONS, DESTINATION_TYPES, FILLINGS, FOOD_KINDS, ITEM_CODES, KEPT_AS, REFUSE_REASONS, SOURCE_TYPES, SPOILAGE, UNITS, type Command, type FoodKind, type LineFacts, type PhotoObservation, type PlaceType, type Role } from '@frd/domain';
 
 const obj = (properties: Record<string, JsonSchema>, optional: string[] = []): JsonSchema => ({ type: 'object', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
 const nul = (s: JsonSchema): JsonSchema => ({ anyOf: [s, { type: 'null' }] });
@@ -24,7 +24,9 @@ const COMMANDS: Partial<Record<Command['type'], JsonSchema>> = {
   charityRespond: obj({ type: text(20), answer: pick(['accept_all', 'accept_part', 'decline']), quantities: { type: 'object' } }, ['quantities']),
   setDestination: obj({ type: text(20), destinationId: text(40) }),
   handover: obj({ type: text(20), code: text(8), counts: { type: 'object' }, spoilage: list(SPOILAGE), packagingDamaged: bool }),
-  receive: obj({ type: text(20), result: pick(['received', 'rejected']) }),
+  arrive: obj({ type: text(20), code: text(8) }), reissueArrivalCode: obj({ type: text(20) }),
+  // The lines and the time are new. An app from before leaves them out.
+  receive: obj({ type: text(20), result: pick(['received', 'rejected']), lines: { type: 'object' }, arrivedAt: text(40) }, ['lines', 'arrivedAt']),
   closeUnconfirmed: obj({ type: text(20), reason: pick(CLOSE_REASONS) }),
 };
 /** The refusal log keeps the name of a command, so only a name from this list goes in, and the one people try most. */
@@ -32,6 +34,9 @@ export const isCommand = (t: unknown): t is string => typeof t === 'string' && (
 const isInstant = (s: string) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(s) && !Number.isNaN(Date.parse(s));
 const isDate = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s));
 const counts = (v: unknown) => v === undefined || Object.entries(v as object).every(([k, n]) => /^l\d{1,2}$/.test(k) && Number.isInteger(n) && (n as number) >= 0);
+
+const RECEIVED = obj({ received: count, reason: pick(REFUSE_REASONS) }, ['reason']);
+const receivedLines = (v: unknown) => v === undefined || Object.entries(v as object).every(([k, l]) => /^l\d{1,2}$/.test(k) && validate(l, RECEIVED).length === 0);
 
 /** The version of the facts that was on the screen travels beside the command. Anything but a whole number stays in place and is refused as an unknown field. */
 export function takeSeen(b: unknown): { seen?: number; rest: unknown } {
@@ -44,7 +49,7 @@ export function parseCommand(b: unknown, by: { userId: string; role: string; at:
   if (!schema) return null;
   const plain = b as Record<string, unknown>;
   // The two maps have free keys, which the small validator does not describe, so they are checked on their own.
-  if (validate({ ...plain, ...(plain['quantities'] ? { quantities: {} } : {}), ...(plain['counts'] ? { counts: {} } : {}) }, schema).length > 0 || !counts(plain['quantities']) || !counts(plain['counts'])) return null;
+  if (validate({ ...plain, ...(plain['quantities'] ? { quantities: {} } : {}), ...(plain['counts'] ? { counts: {} } : {}), ...(type === 'receive' && plain['lines'] ? { lines: {} } : {}) }, schema).length > 0 || !counts(plain['quantities']) || !counts(plain['counts'])) return null;
   if (type === 'confirmFacts') {
     const lines = plain['lines'] as (LineFacts & { qualityInspection: { ok: boolean } | null; review?: { ok: boolean; by?: string } | null })[];
     const ok = lines.length > 0 && new Set(lines.map((l) => l.lineId)).size === lines.length && lines.every((l) => /^l\d{1,2}$/.test(l.lineId) && (l.bakedAt === null || isInstant(l.bakedAt)) && (!l.tempAt || isInstant(l.tempAt)) && (!l.printedDate?.date || isDate(l.printedDate.date)));
@@ -55,7 +60,8 @@ export function parseCommand(b: unknown, by: { userId: string; role: string; at:
     return { type, lines: lines.map((l) => ({ ...l, qualityInspection: signed(l.qualityInspection), review: signed(l.review) })) };
   }
   if (type === 'setDestination' && !isUuid(plain['destinationId'] as string)) return null;
-  if (type === 'claim' || type === 'reissueCode') return { type, codeHash: '' };
+  if (type === 'receive' && (!receivedLines(plain['lines']) || (plain['arrivedAt'] !== undefined && !isInstant(plain['arrivedAt'] as string)))) return null;
+  if (type === 'claim' || type === 'reissueCode' || type === 'reissueArrivalCode') return { type, codeHash: '' };
   return plain as unknown as Command;
 }
 const OFFER = obj({ clientKey: text(80), message: text(4000), photos: { type: 'array', maxItems: 3, items: obj({ photoId: text(40), kind: pick(['label', 'product', 'note']), text: nul(text(1000)), readable: bool, count: nul(count), suspectedSpoilage: list(SPOILAGE) }) } });

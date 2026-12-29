@@ -4,6 +4,7 @@ export * from './types.ts';
 export * from './meter.ts';
 export * from './prompt.ts';
 export * from './injection.ts';
+export { mask } from './mask.ts';
 export * from './evidence.ts';
 export * from './cache.ts';
 export * from './gateway.ts';

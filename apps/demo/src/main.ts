@@ -4,7 +4,7 @@ import saved from '../../../evals/results/stub.json' with { type: 'json' };
 import { runEvals, type Report } from '../../../evals/suite.ts';
 import { DemoRun, PLACES, scenario, staged, type AttackId, type PlaceKey, type SavedRun } from './engine.ts';
 import { deskPage } from './desk.ts';
-import { Fmt, SITE, button, docket, edit, esc, icon, listenToSteps, noDate, readBackText, reshapes, reviewed, type IconName, type ViewId, western } from '@frd/ui';
+import { Fmt, SITE, button, docket, edit, esc, icon, listenToReceipt, listenToSteps, noDate, readBackText, readReceipt, ARRIVAL, reshapes, reviewed, type IconName, type ViewId, western } from '@frd/ui';
 import type { Ask, Bread, Ui } from './ui.ts';
 import { homePage } from './home.ts';
 import { compareRows, outcome, resultsPage, rulesPage } from './pages.ts';
@@ -127,7 +127,12 @@ const ACTIONS: Record<string, (arg: string) => void | Promise<void>> = {
     if (torn === null || spoil === null) { ui.error = new Fmt(ui).s.answerBoth; return; }
     act(ui.run.handover(western($('code')!.value), counts('got'), spoil ? ['damage'] : [], torn), new Fmt(ui).s.errors['door']);
   },
-  receive: (a) => act(ui.run.act({ type: 'receive', result: a as 'received' }, 'charity')),
+  arrive: () => act(ui.run.arrive(western($('arrival-code')!.value))),
+  'reissue-arrival': () => act(ui.run.reissueArrival()),
+  longer: () => { ui.run.waitHours(4); ui.error = null; },
+  refuse: () => { ui.run.door.refusing = true; ui.error = null; },
+  keep: () => { ui.run.door.refusing = false; },
+  receive: (a) => { const o = ui.run.offer!, got = readReceipt(o, o.arrival?.report.results ?? [], a); if (!got) { ui.error = ARRIVAL[ui.lang].whyFirst; return; } act(ui.run.act({ type: 'receive', ...got }, 'charity')); },
   evals: async () => {
     if (ui.busy) return;
     ui.busy = true; render();
@@ -146,6 +151,7 @@ document.addEventListener('click', async (e) => {
   if (from === 'dashboard' && ['walk', 'edit', 'new', 'again'].includes(name)) return; // the change of view draws the page
   if (['lang', 'place', 'evals', 'view', 'city'].includes(name)) { render(); document.querySelector<HTMLElement>(`[data-act="${name}"]${arg ? `[data-arg="${arg}"]` : ''}`)?.focus({ preventScroll: true }); }
   else if (name === 'handover' && ui.run.offer!.status === 'CLAIMED' && !ui.run.offer!.handover!.locked && !ui.error) render('code');
+  else if (name === 'arrive' && !ui.run.offer!.arrival && !ui.run.offer!.arrivalCode?.locked) render('arrival-code');
   else render('work-h');
   if (name === 'next' || name === 'previous') [...document.querySelectorAll<HTMLElement>('#ask :is(select, input)')].find((x) => x.offsetParent)?.focus({ preventScroll: true });
 });
@@ -155,6 +161,7 @@ document.addEventListener('input', (e) => {
   if (el.name === 'door.torn') ui.run.door.torn = el.value === 'true';
   else if (el.name === 'door.spoil') ui.run.door.spoil = el.value === 'true';
   else if (el.id.startsWith('got-')) ui.run.door.counts[el.id.slice(4)] = Number(western(el.value));
+  else if (/^(rec|why)-/.test(el.id)) (ui.run.door.typed ??= {})[el.id] = el.value;
   else if (key) {
     edit(ui, key, el);
     if (reshapes(key)) { render(); $(el.id)?.focus({ preventScroll: true }); return; }
@@ -168,9 +175,9 @@ document.addEventListener('input', (e) => {
     const f = new Fmt(ui); $('b-hours-out')!.textContent = f.s.rules.hours(f.n(ui.bread.hours)); $('compare')!.innerHTML = compareRows(ui);
   }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as Element).id === 'code') document.querySelector<HTMLElement>('[data-act="handover"]')?.click(); });
+document.addEventListener('keydown', (e) => { const act = ({ code: 'handover', 'arrival-code': 'arrive' } as Record<string, string>)[(e.target as Element).id]; if (e.key === 'Enter' && act) document.querySelector<HTMLElement>(`[data-act="${act}"]`)?.click(); });
 document.addEventListener('submit', (e) => e.preventDefault());
-listenToSteps(() => (s) => new Fmt(ui).digits(s));
+listenToReceipt(); listenToSteps(() => (s) => new Fmt(ui).digits(s));
 function enter(view: ViewId): void {
   if (view === ui.view) return;
   if (ui.view === 'dashboard') ui.run = walking;

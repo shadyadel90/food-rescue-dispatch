@@ -2,6 +2,8 @@ import { DESTINATION_TYPES, FOOD_KINDS, formatDate, localParts, SOURCE_TYPES, ty
 import { button, esc, Fmt, icon, options, SITE, STRINGS } from '@frd/ui';
 import { ADMIN, type AdminWords, type Tab } from './admin-words.ts';
 import { JOIN } from './join-words.ts';
+import { OVERVIEW } from './overview-words.ts';
+import { isView, viewsOf, type ViewTab } from './overview.ts';
 import { PLACES } from './place-words.ts';
 import { WORDS } from './words.ts';
 import { api, ApiError, type Account, type AdminApplication, type AdminEntry, type AdminPlace, type Branch, type Me, type PlaceBody, type Refusal } from './api.ts';
@@ -9,11 +11,16 @@ import { api, ApiError, type Account, type AdminApplication, type AdminEntry, ty
 export const TABS: readonly Tab[] = ['offers', 'joining', 'people', 'places', 'branches', 'changes'];
 const ROLES: readonly Role[] = ['donor', 'dispatcher', 'charity', 'volunteer', 'admin'];
 /** `secret` is a password that was just made. It is shown until the admin moves on, and is kept nowhere. */
-export interface Desk { tab: Tab; people: Account[]; places: AdminPlace[]; branches: Branch[]; applications: AdminApplication[]; log: AdminEntry[]; at: string | null; secret: { login: string; password: string } | null; error: string | null; note: string | null; sure: boolean; typed: Record<string, string> }
+export interface Desk { tab: Tab | ViewTab | 'inbox'; people: Account[]; places: AdminPlace[]; branches: Branch[]; applications: AdminApplication[]; log: AdminEntry[]; at: string | null; secret: { login: string; password: string } | null; error: string | null; note: string | null; sure: boolean; typed: Record<string, string> }
 export const desk: Desk = { tab: 'offers', people: [], places: [], branches: [], applications: [], log: [], at: null, secret: null, error: null, note: null, sure: false, typed: {} };
 
 
-export const tabs = (lang: Lang): string => `<nav class="tabs" aria-label="${STRINGS[lang].who.admin}">${TABS.map((t) => `<a href="#${t === 'offers' ? '' : t}" ${t === desk.tab ? 'aria-current="page"' : ''}>${ADMIN[lang].tabs[t]}</a>`).join('')}</nav>`;
+/** The pages of this person. Somebody with nothing but the offers sees no row of links. */
+export const pagesOf = (me: Me): readonly (Tab | ViewTab)[] => ['offers', ...viewsOf(me), ...(me.role === 'admin' ? TABS.slice(1) : [])];
+export function tabs(lang: Lang, me: Me): string {
+  const pages = pagesOf(me), admin = me.role === 'admin'; if (pages.length === 1) return '';
+  return `<nav class="${admin ? 'tabs' : 'pages'}" aria-label="${admin ? STRINGS[lang].who.admin : OVERVIEW[lang].pages}">${pages.map((t) => `<a href="#${t === 'offers' ? '' : t}" ${t === desk.tab ? 'aria-current="page"' : ''}>${isView(t) ? OVERVIEW[lang].tabs[t] : ADMIN[lang].tabs[t]}</a>`).join('')}</nav>`;
+}
 export async function load(tab: Tab): Promise<void> {
   Object.assign(desk, { tab, at: null, secret: null, error: null, note: null, sure: false, typed: {} });
   if (tab === 'offers') return;
@@ -26,7 +33,7 @@ const head = (t: string): string => `<h2 id="work-h" tabindex="-1">${esc(t)}</h2
 
 export function page(lang: Lang, me: Me): string {
   const w = ADMIN[lang], t = desk.tab as Exclude<Tab, 'offers'>, f = new Fmt({ lang, run: { place: { key: me.country as 'GB', timeZone: me.place.timeZone } } });
-  const top = `${tabs(lang)}<h1>${w.title[t]}</h1><p class="lead">${w.lead[t]}</p>`;
+  const top = `${tabs(lang, me)}<h1>${w.title[t]}</h1><p class="lead">${w.lead[t]}</p>`;
   if (t === 'changes') return `<section class="app">${top}${changes(w, f)}</section>`;
   if (t === 'joining') return `<section class="app manage">${top}<div class="split-view"><div class="lists">${desk.applications.length > 0 ? `<ul>${desk.applications.map((a) => requestRow(a, f)).join('')}</ul>` : `<p class="none">${JOIN[lang].empty}</p>`}${openAreas(f)}</div>${requestPanel(w, f)}</div></section>`;
   return `<section class="app manage">${top}<div class="split-view"><div class="lists">${button('admin-new', t === 'people' ? w.addPerson : t === 'places' ? PLACES[lang].add : w.addBranch, 'main')}<ul>${t === 'people' ? desk.people.map((p) => personRow(p, w, f)).join('') : t === 'places' ? desk.places.map((p) => placeRow(p, w, f)).join('') : desk.branches.map((b) => `<li><a class="slip" href="#branches/${esc(b.path)}" ${b.path === desk.at ? 'aria-current="true"' : ''}><span class="what"><bdi>${esc(b.code ?? b.path)}</bdi></span><span class="note">${w.people(f.n(b.people))}</span><span class="state">${esc(b.donor?.name ?? '')}${f.sep}${esc(b.receiver?.name ?? '')}</span></a></li>`).join('')}</ul></div>${t === 'people' ? personPanel(me, w, f) : t === 'places' ? placePanel(w, f) : branchPanel(w, f)}</div></section>`;

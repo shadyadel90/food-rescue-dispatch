@@ -28,7 +28,7 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 2. `019_arrival.sql`: arrival results and the lock on the receipt.
 3. `service.ts`, `app.ts`, `export.ts`, totals. Web: the code for the destination, the field for the volunteer, the receipt.
 
-**To undo:** end open runs first. Receipts with lines stay readable.
+**To undo:** end open runs first, and add a migration that drops the trigger `guard_arrival`, because the old code writes no arrival result. Receipts with lines stay readable.
 
 ## Part 4. Phones
 
@@ -56,7 +56,7 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 ## Part 7. Online ([ADR 0027](../adr/0027-one-small-place-to-run-it.md))
 
 1. The timer moves to `apps/api/src/timer.ts` and sleeps until the next due time.
-2. `setup.ts`: first organisation, area and admin. `022_practice.sql` and `practice.ts`.
+2. `setup.ts`: first organisation, area and admin. `023_practice.sql` and `practice.ts`.
 3. `scripts/backup.ts`, `scripts/restore-check.ts`, `scripts/load.ts`. `render.yaml`, with no secret in it.
 4. The runbook. Then the owner makes the accounts.
 
@@ -64,7 +64,8 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 
 ## Part 8. Notes ([ADR 0028](../adr/0028-notes-wait-in-the-database.md))
 
-1. `023_notes.sql` on the table that exists. The rows are written in `service.ts`, inside the save.
-2. The inbox routes and screens. Then the sender and the service worker, behind keys.
+1. Built: `022_notes.sql` on the table that exists. Triggers write the rows, inside the save.
+2. Built: the inbox routes and the web page.
+3. Next: the sender and the service worker, behind keys.
 
 **To undo:** remove the push keys, and only the inbox is left.
