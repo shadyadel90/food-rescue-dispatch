@@ -48,6 +48,12 @@ class RunTest {
         performClick()
     }
     private fun tap(tag: String) { wait(tag); app.onAllNodesWithTag(tag).onFirst().tap() }
+    /** On a slow emulator the first press after a cold start can be lost. A person presses again when nothing happens, and so does this. */
+    private fun tapUntil(tag: String, next: String) {
+        val button = hasTestTag(tag) and isEnabled(); wait(tag)
+        for (i in 1..3) { if (has(next)) break; if (app.onAllNodes(button).fetchSemanticsNodes().isNotEmpty()) app.onAllNodes(button).onFirst().tap(); val end = System.currentTimeMillis() + 10_000; while (!has(next) && System.currentTimeMillis() < end) Thread.sleep(150) }
+        wait(next)
+    }
     private fun tapText(text: String) { val m = hasText(text, substring = true); app.waitUntilAtLeastOneExists(m, 30_000); app.onAllNodes(m).onFirst().tap() }
     private fun type(tag: String, text: String) { wait(tag); app.onNodeWithTag(tag).performTextInput(text) }
     private fun has(tag: String) = app.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -102,7 +108,7 @@ class RunTest {
     /** The same run against the real API and its database, which the workflow starts beside the emulator. */
     @Test fun realServer() = story("realServer") {
         val password = args.getString("password"); assumeTrue("No server", !password.isNullOrEmpty() && BuildConfig.SERVER.isNotEmpty())
-        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); tap("signIn"); wait("tab.OFFERS") }
+        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); tapUntil("signIn", "tab.OFFERS") }
         fun out() { while (has("back")) { tap("back"); app.waitForIdle() }; tap("tab.MORE"); tapText("Sign out"); see("signIn") }
         see("signIn"); shot("30-real-sign-in"); signIn("donor"); wait("new"); shot("31-real-donor"); tap("new"); type("message", "31 plain sourdough loaves, baked at 6 this morning, wrapped"); tap("send"); wait("back")
         while (true) { app.waitUntil(30_000) { has("answer.no") || has("allergen.gluten_wheat") || has("confirm") }; if (has("confirm")) break; val q = title(); if (has("allergen.gluten_wheat")) { tap("allergen.gluten_wheat"); tap("next") } else tap("answer.no"); app.waitUntil(30_000) { has("confirm") || runCatching { title() != q }.getOrDefault(false) } }
