@@ -36,7 +36,7 @@ npm run android:assets
 
 ## Where to start
 
-Part 4, or the second half of part 7: backups, the restore check, the load check and `render.yaml`. Parts 5 and 6, the first half of part 7 and the inbox of part 8 are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
+Part 4, or the second half of part 8. Parts 5, 6 and 7 and the inbox of part 8 are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival.ts`, and the phones do not take them yet. Only the new events and errors are in their words file.
 
 Things that are easy to miss:
 - `rule_results` is saved in a transaction of its own, so a version can be taken although the offer never reached it.
@@ -48,6 +48,7 @@ Things that are easy to miss:
 - A new table needs the policy `not_applicant` of `018`. The test in `joining.test.ts` walks every table that the API may read, and fails without it.
 - A new table that hangs on an offer needs the policy `own_offer` of `019`. For `offer_events` it holds for writing too, so a move writes its history before it hands the offer to another place.
 - The owner may be held by row security ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)). A function that runs as the owner, or a migration that changes rows, needs a policy `owner_*` as in `023` for each table and act. Without one it finds nothing and says nothing. Test it with `freshDb({ plain: true })`.
+- A new table with row security needs `owner_reads` too, or no backup can be made. `backup.test.ts` fails without it.
 - `audit_append` was replaced in `023`, and `join_areas` too.
 - Whatever makes an offer due at a new time has to go through `#run` or `submit`, which tell the timer.
 - `most_minutes_out` in `019` repeats the official minutes of the packs, as `clears_by_rule` in `015` does. A changed number needs a new migration.
@@ -60,7 +61,7 @@ Things that are easy to miss:
 
 ## Waiting for the owner
 
-- Accounts at Render and Neon ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)).
+- Accounts at Render and Neon. [The steps](../handoffs/runbook.md#put-it-online) ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)).
 - A key for a live reader, or a computer that can run a local one, if one is wanted. The steps are in the [runbook](../handoffs/runbook.md#use-a-real-model) ([ADR 0026](../adr/0026-hide-contact-details.md)).
 - An expert for the food rules and the training cards ([ADR 0023](../adr/0023-people-can-ask-to-join.md)).
 - A real place that wants to try.

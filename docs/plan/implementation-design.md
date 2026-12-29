@@ -104,14 +104,16 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 
 ## Part 7
 
-[ADR 0027](../adr/0027-one-small-place-to-run-it.md). The first four points are built.
+[ADR 0027](../adr/0027-one-small-place-to-run-it.md). All of it is built.
 
 - **Timer:** `apps/api/src/timer.ts`. At start it does a full round, then sets itself for the earliest due time. Each save tells it when the offer is due, also in the middle of a round. It never sleeps for longer than six hours. `frd_timer` could already read `due_at`, so there is no new function: `nextDue` leaves out what could not be moved, until its hour is over. A save in another process is not heard, so run one.
 - **First set-up:** `apps/api/src/first.ts`, called by `setup.ts`. `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY`, `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD`, and `FRD_FIRST_TIME_ZONE` where the country has several. Used only when there is no real organisation. The admin gets the overview.
 - **The owner's login** passes row security through the policies `owner_*` of `023_practice.sql`, or because it is a superuser. The app's logins must not pass it. The set-up checks both and stops with a clear message.
 - **Practice:** `FRD_PRACTICE=GB` makes one practice area, in an organisation of its own. `org_nodes.practice` is set when the area is made, and a trigger refuses a change or a mix. `people.made_up` marks the partners, who can have no password. `practice.ts` finds an offer that waits for a partner and sends that person's ordinary command. The trail has `practice: true`, written by `audit_append`. The offline reader is always used there, with a day limit of its own.
-- **Backups:** an encrypted dump, and a small file with the newest audit hash of each organisation. `restore-check` restores into an empty database, runs the audit check and compares.
-- **Load check:** 200 made-up people with open lists and 20 runs at once, against a local container. The report gives the numbers, whatever they are.
+- **Backups:** an encrypted dump, and a small file with the newest audit hash of each organisation. The file is a header with 32 random bytes and frames of 64 KB. Each frame has its number and a mark for the last one in its nonce, so an order that changed and a missing end are noticed. The key of a file is made from `FRD_BACKUP_KEY` and the random bytes. The first thing inside is what the restored database must have: the rows of each table, the number of locks, the audit heads, the migrations and the owner.
+- **A whole copy:** `hiddenTables` asks Postgres which tables are held for this login and accepts only a policy that says `true` and none that narrows it. A backup without that is refused.
+- **`restore-check`** reads the file to its end first, restores into a new database, compares and walks every chain. `--keep` leaves the database, for a real restore.
+- **Load check:** 200 made-up people with open lists and 20 runs at once, against the real server on this computer. [The numbers](../load-check.md).
 
 ## Part 8
 

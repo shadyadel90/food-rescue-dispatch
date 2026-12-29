@@ -63,13 +63,14 @@ All data is made up. Commands are in the [handoff](handoff.md), and the rule by 
 3. A reading older than 30 days is gone, and the offer still opens.
 4. The evals are run again and the report is committed.
 
-**Part 7** ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)). 1 to 4 are built, in `apps/api/test/timer.test.ts` and `apps/api/test/practice.test.ts`, on a database whose owner is an ordinary login. 5 and 6 are next.
+**Part 7** ([ADR 0027](../adr/0027-one-small-place-to-run-it.md)). All are built. 1 to 4 are in `apps/api/test/timer.test.ts` and `apps/api/test/practice.test.ts`, 5 in `packages/db/test/backup.test.ts` and `scripts/sealed-file.test.ts`, 6 in `apps/api/test/load.test.ts`. 1 to 5 run on a database whose owner is an ordinary login.
 1. Nothing due: no query for an hour, with a made-up clock. Three overdue at the start: all moved.
 2. Setting it up twice makes one organisation.
 3. One person finishes a run as volunteer, as source and as destination.
 4. A made-up dispatcher cannot approve what the rules hold.
    Also: a save is heard in the middle of a round, practice and real never meet, and the owner's own rights stay small.
 5. A backup is restored, the chain is whole, and a changed entry or another chain is found.
+   Also: every table has the rows that a superuser counts, a table that hides rows stops the backup, and a wrong key, a cut, a changed byte and another order each fail and leave no database behind.
 6. The load check, with its numbers written down.
 
 **Part 8** ([ADR 0028](../adr/0028-notes-wait-in-the-database.md)). 1, 2 and 4 are built. 3 comes with web push.

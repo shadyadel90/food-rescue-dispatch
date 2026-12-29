@@ -84,4 +84,12 @@
 - Web: a line above every page of practice, what a partner says at the door, and a button that gives or takes the overview.
 - Tried with the two real programs on a database whose owner is an ordinary login. Nothing was put online.
 - No phone code changed. A phone shows practice only by the names of its places, and does not show what a partner says at the door, so a volunteer on a phone cannot finish a practice run.
-- Next: `scripts/backup.ts`, `scripts/restore-check.ts`, `scripts/load.ts` and `render.yaml`. The host must ask `/healthz` and not `/readyz`, or the database never sleeps. A restore needs the same owner's name, because the policies of `023` name it.
+
+**Part 7, second half**, 29 December 2026. Nothing was put online.
+
+- `scripts/backup.ts` and `scripts/sealed-file.ts`: `pg_dump` and the row counts of the same moment, sealed with AES-256-GCM in pieces. It stops when row security hides rows from its login.
+- `024_backup.sql`: the owner may read `llm_costs` and `media_objects`. No migration was planned. The check above showed that they were hidden.
+- `scripts/restore-check.ts`: into a new database, under an owner of the same name, because the policies of `023` name it.
+- `scripts/load.ts`: the real server, made-up people. [The numbers](../load-check.md).
+- `render.yaml`: the free plan, `/healthz`, and no deploy by itself. The host must not ask `/readyz`, or the database never sleeps.
+- Tried from a set-up to a backup, a check on another Postgres and a set-up on the restored copy, on this computer. Not tried at Neon or Render.

@@ -57,8 +57,8 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 
 1. **Built.** The timer moves to `apps/api/src/timer.ts` and sleeps until the next due time.
 2. **Built.** `first.ts`: first organisation, area and admin. `023_practice.sql` and `practice.ts`.
-3. Next: `scripts/backup.ts`, `scripts/restore-check.ts`, `scripts/load.ts`. `render.yaml`, with no secret in it.
-4. The runbook. Then the owner makes the accounts.
+3. **Built.** `scripts/backup.ts`, `scripts/restore-check.ts`, `scripts/load.ts`, and `024_backup.sql`. `render.yaml`, with no secret in it.
+4. **Built.** [The runbook](../handoffs/runbook.md#put-it-online). Next, the owner makes the accounts.
 
 **To undo:** stop the service. The database stays.
 
