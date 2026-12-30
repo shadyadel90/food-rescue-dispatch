@@ -12,8 +12,22 @@ public enum Command: Sendable, Equatable {
     case releaseClaim
     case reissueCode
     case handover(code: String, counts: [String: Int], spoiled: Bool, torn: Bool)
-    case receive(Bool)
+    case arrive(code: String)
+    case reissueArrivalCode
+    /// Without lines it means all of it, as the server still allows. The time is stated only when nobody typed the arrival code.
+    case receive(Bool, lines: [String: Got]? = nil, arrivedAt: String? = nil)
+    case closeUnconfirmed(String)
     case cancel
+}
+
+/// What the destination takes of one item, and why it is not all of it. The server refuses a reason that is null, so it is left out.
+public struct Got: Encodable, Sendable, Equatable {
+    public let received: Int
+    public let reason: String?
+    public init(received: Int, reason: String? = nil) {
+        self.received = received
+        self.reason = reason
+    }
 }
 
 /// A command with the version of the facts that was on the screen. The server refuses a judgement about older facts.
@@ -33,7 +47,7 @@ public struct SeenCommand: Encodable, Sendable {
 }
 
 extension Command: Encodable {
-    private enum Key: String, CodingKey { case type, lines, warningId, finding, answer, quantities, code, counts, spoilage, packagingDamaged, result }
+    private enum Key: String, CodingKey { case type, lines, warningId, finding, answer, quantities, code, counts, spoilage, packagingDamaged, result, arrivedAt, reason }
 
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: Key.self)
@@ -65,9 +79,18 @@ extension Command: Encodable {
             try c.encode(counts, forKey: .counts)
             try c.encode(spoiled ? ["damage"] : [String](), forKey: .spoilage)
             try c.encode(torn, forKey: .packagingDamaged)
-        case .receive(let good):
+        case .arrive(let code):
+            try c.encode("arrive", forKey: .type)
+            try c.encode(code, forKey: .code)
+        case .reissueArrivalCode: try c.encode("reissueArrivalCode", forKey: .type)
+        case .receive(let good, let lines, let arrivedAt):
             try c.encode("receive", forKey: .type)
             try c.encode(good ? "received" : "rejected", forKey: .result)
+            try c.encodeIfPresent(lines, forKey: .lines)
+            try c.encodeIfPresent(arrivedAt, forKey: .arrivedAt)
+        case .closeUnconfirmed(let reason):
+            try c.encode("closeUnconfirmed", forKey: .type)
+            try c.encode(reason, forKey: .reason)
         case .cancel: try c.encode("cancel", forKey: .type)
         }
     }

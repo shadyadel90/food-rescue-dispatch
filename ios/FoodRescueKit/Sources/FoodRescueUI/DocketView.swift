@@ -15,7 +15,7 @@ struct DocketView: View {
         let w = model.words, f = model.formats, inked = form == nil && offer.confirmedBy != nil, lines = form ?? offer.shown
         VStack(alignment: .leading, spacing: 16) {
             row(w("docket.from"), model.donor(offer), true)
-            row(w("docket.to"), model.receiver(offer), true)
+            row(w("docket.to"), model.receiver(offer).isEmpty ? w("places.notYet") : model.receiver(offer), true)
             Theme.line.frame(height: 1)
             if lines.isEmpty { Text(w("docket.empty")).font(.row).foregroundStyle(Theme.soft) }
             ForEach(lines) { line in

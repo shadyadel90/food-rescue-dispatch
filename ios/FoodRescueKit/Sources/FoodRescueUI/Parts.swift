@@ -296,9 +296,15 @@ struct Pick<Content: View>: View {
 struct Go<Value: Hashable>: View {
     let text: String
     let value: Value
+    var end: String?
     var body: some View {
         NavigationLink(value: value) {
-            HStack(spacing: 12) { Text(text).font(.row).multilineTextAlignment(.leading); Spacer(minLength: 0); Chevron() }
+            HStack(spacing: 12) {
+                Text(text).font(.row).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if let end { Text(end).font(.note).foregroundStyle(Theme.accent) }
+                Chevron()
+            }
                 .padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 64).contentShape(.rect)
         }
         .buttonStyle(.plain)

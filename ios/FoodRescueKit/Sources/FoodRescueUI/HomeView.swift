@@ -2,7 +2,7 @@
 import FoodRescueCore
 import SwiftUI
 
-enum Place: Hashable { case offer(String), closed, totals, people, password }
+enum Place: Hashable { case offer(String), closed, totals, people, password, notes }
 
 /// Three places at the bottom: the offers, the one other thing this person does, and the settings.
 struct HomeView: View {
@@ -64,6 +64,7 @@ private struct Stack<First: View>: View {
                         case .totals: TotalsView(model: model)
                         case .people: PeopleView(model: model)
                         case .password: PasswordView(model: model)
+                        case .notes: NotesView(model: model)
                         }
                     }
                     .toolbar(.hidden, for: .tabBar)
@@ -90,6 +91,8 @@ struct OffersView: View {
                 Text(w("title.\(role.rawValue)")).title()
                 if model.isOffline { Warning(text: w("offline", model.seenAt.map(model.formats.time) ?? "") + (role == .donor && model.canWriteOffline ? " " + w("offlineNew") : ""), symbol: "wifi.slash") }
                 if model.error != nil || model.note != nil { Notice(model: model) }
+                if model.me?.noPlace == true { Warning(text: w("places.noPlace")) }
+                Card { Go(text: w("inbox.title"), value: Place.notes, end: model.inbox.unread > 0 ? w("inbox.count", model.formats.number(model.inbox.unread)) : nil).accessibilityIdentifier("inbox") }
                 if !model.queue.isEmpty { Waiting(model: model) }
                 if role != .admin { group(w("groups.\(role.rawValue).mine"), model.mine, none: w("empty.\(role.rawValue)")) }
                 group(w("groups.\(role.rawValue).others"), model.others, none: w("emptyOthers"))
@@ -140,6 +143,7 @@ struct OfferRow: View {
                 ForEach(offer.shown) { line in
                     Text(f.item(line) + (line.quantity == nil ? "" : f.separator + f.amount(line, offer.handover?.counts?[line.lineId] ?? offer.charity?.quantities[line.lineId]))).font(.row).multilineTextAlignment(.leading)
                 }
+                if let place = model.whereNow(offer) { Text(place).font(.note).foregroundStyle(Theme.soft).multilineTextAlignment(.leading) }
                 Beside { state(w); time(f) }.font(.note)
             }
             Chevron()
@@ -219,6 +223,52 @@ struct GiveView: View {
                 .disabled(model.isBusy || !model.canWriteOffline || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .toolbar { ToolbarItemGroup(placement: .keyboard) { if isTyping { Spacer(); Button(w("done")) { isTyping = false } } } }
+    }
+}
+
+/// What waits for the person, the newest first. A request to join is decided on the web.
+struct NotesView: View {
+    let model: AppModel
+    var body: some View {
+        let w = model.words, notes = model.inbox.notes
+        Screen {
+            Text(w("inbox.title")).title()
+            Text(notes.isEmpty ? w("inbox.none") : w("inbox.lead")).font(.note).foregroundStyle(Theme.soft)
+            if !notes.isEmpty {
+                Card {
+                    ForEach(notes) { note in
+                        if note.id != notes.first?.id { Rule() }
+                        if let offer = note.offer {
+                            NavigationLink(value: Place.offer(offer)) { NoteRow(model: model, note: note) }.buttonStyle(.plain).accessibilityIdentifier("note.\(note.kind)")
+                        } else { NoteRow(model: model, note: note) }
+                    }
+                }
+            }
+        } foot: {
+            if model.inbox.unread > 0 { Button(w("inbox.all")) { Task { await model.read() } }.buttonStyle(QuietButton()).accessibilityIdentifier("readAll") }
+        }
+        .plainBar(w("inbox.title"))
+    }
+}
+struct NoteRow: View {
+    let model: AppModel
+    let note: Inbox.Note
+    var body: some View {
+        let w = model.words, f = model.formats, at = f.at(note.at, now: model.now)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(w.has("inbox.kinds.\(note.kind)") ? w("inbox.kinds.\(note.kind)") : w("inbox.title")).font(note.read ? .row : .rowStrong)
+                Text(note.read ? at : w("inbox.fresh") + f.separator + at).font(.note).foregroundStyle(Theme.soft)
+                if note.offer == nil { Text(w("onTheWeb")).font(.note).foregroundStyle(Theme.soft) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if note.offer != nil { Chevron() }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }
 

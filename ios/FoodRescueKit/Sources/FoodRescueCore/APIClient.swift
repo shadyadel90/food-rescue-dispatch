@@ -9,11 +9,14 @@ public struct APIError: Error, Sendable, Equatable {
     public let status: Int
     public let trace: String?
     public let offer: Offer?
-    public init(code: String, status: Int = 0, trace: String? = nil, offer: Offer? = nil) {
+    /// What the arrival check stopped, when somebody signs for food that came too late.
+    public let stopped: [Offer.Report.Result]
+    public init(code: String, status: Int = 0, trace: String? = nil, offer: Offer? = nil, stopped: [Offer.Report.Result] = []) {
         self.code = code
         self.status = status
         self.trace = trace
         self.offer = offer
+        self.stopped = stopped
     }
     public var isOffline: Bool { code == "offline" }
     public var endsSession: Bool { status == 401 }
@@ -53,6 +56,20 @@ public struct APIClient: Sendable {
         let error: String?
         let offer: Offer?
     }
+    /// Other refusals have other details, so what does not read as results is no result.
+    private struct Stopped: Decodable {
+        struct Detail: Decodable { let results: [Offer.Report.Result] }
+        let detail: Detail
+    }
+    /// Somebody who has asked to join has a role that this app does not know. There is no `me` then.
+    private struct Known: Decodable {
+        let me: Me?
+        private enum Key: String, CodingKey { case role }
+        init(from decoder: any Decoder) throws {
+            let role = try decoder.container(keyedBy: Key.self).decode(String.self, forKey: .role)
+            if Role(rawValue: role) == nil { me = nil } else { me = try Me(from: decoder) }
+        }
+    }
 
     private func call<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: (any Encodable & Sendable)? = nil, as type: T.Type = T.self) async throws -> T {
         var parts = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)
@@ -68,7 +85,8 @@ public struct APIClient: Sendable {
         guard let (data, response) = try? await send(request), let http = response as? HTTPURLResponse else { throw APIError(code: "offline") }
         guard (200..<300).contains(http.statusCode) else {
             let refusal = try? JSONDecoder().decode(Refusal.self, from: data)
-            throw APIError(code: refusal?.error ?? "other", status: http.statusCode, trace: http.value(forHTTPHeaderField: "x-trace-id"), offer: refusal?.offer)
+            let stopped = try? JSONDecoder().decode(Stopped.self, from: data)
+            throw APIError(code: refusal?.error ?? "other", status: http.statusCode, trace: http.value(forHTTPHeaderField: "x-trace-id"), offer: refusal?.offer, stopped: stopped?.detail.results ?? [])
         }
         do { return try JSONDecoder().decode(T.self, from: data) } catch { throw APIError(code: "other", status: http.statusCode, trace: http.value(forHTTPHeaderField: "x-trace-id")) }
     }
@@ -80,7 +98,12 @@ public struct APIClient: Sendable {
     }
     public func signOut() async { await session.save(nil) }
 
-    public func me() async throws -> Me { try await call("GET", "v1/me") }
+    /// The error "web" means a role that this app does not know.
+    public func me() async throws -> Me {
+        let answer: Known = try await call("GET", "v1/me")
+        guard let known = answer.me else { throw APIError(code: "web", status: 200) }
+        return known
+    }
     public func changePassword(old: String, fresh: String) async throws {
         let _: Nothing = try await call("POST", "v1/me/password", body: ["old": old, "fresh": fresh])
     }
@@ -99,6 +122,12 @@ public struct APIClient: Sendable {
         struct Answer: Decodable { let code: String }
         return try await (call("GET", "v1/offers/\(id)/handover-code") as Answer).code
     }
+    public func arrivalCode(_ id: String) async throws -> String {
+        struct Answer: Decodable { let code: String }
+        return try await (call("GET", "v1/offers/\(id)/arrival-code") as Answer).code
+    }
+    public func inbox() async throws -> Inbox { try await call("GET", "v1/inbox") }
+    public func readNotes(_ ids: [String]) async throws -> Inbox { try await call("POST", "v1/inbox/read", body: ["ids": ids]) }
     public func totals(days: Int = 14) async throws -> [DayTotal] {
         struct Answer: Decodable { let totals: [DayTotal] }
         return try await (call("GET", "v1/totals", query: ["days": String(days)]) as Answer).totals

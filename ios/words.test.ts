@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { ALLERGENS, factsNeeded, FILLINGS, FOOD_KINDS, ITEM_CODES, KEPT_AS, KIND_OF, packForCountry, STATUSES, UNITS, type LineFacts } from '@frd/domain';
+import { ALLERGENS, CLOSE_REASONS, factsNeeded, FILLINGS, FOOD_KINDS, ITEM_CODES, KEPT_AS, KIND_OF, packForCountry, REFUSE_REASONS, STATUSES, UNITS, type LineFacts } from '@frd/domain';
 import { table, wordsFile } from './words.ts';
 
 const root = new URL('./', import.meta.url), read = (f: string) => readFileSync(new URL(f, root), 'utf8');
@@ -31,6 +31,13 @@ test('the lists of codes in Swift are the lists of the rules', () => {
   assert.deepEqual(kinds.map(([k]) => k), [...FOOD_KINDS]); assert.deepEqual(kinds.flatMap(([, xs]) => xs), [...ITEM_CODES]);
   for (const [k, xs] of kinds) for (const x of xs) assert.equal(KIND_OF[x as keyof typeof KIND_OF], k, x);
   const models = swift.find(({ f }) => f.endsWith('Models.swift'))!.text, block = models.slice(models.indexOf('enum Status'), models.indexOf('isClosed')); assert.deepEqual([...block.matchAll(/"([A-Z_]+)"/g)].map((m) => m[1]), [...STATUSES]);
+});
+test('the reasons are the ones that the server takes, and each has its words', () => {
+  const steps = read('FoodRescueKit/Sources/FoodRescueCore/Steps.swift'), listed = (name: string) => [...steps.match(new RegExp(`static let ${name} = \\[(.*)\\]`))![1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+  assert.deepEqual(listed('refuse'), [...REFUSE_REASONS]); assert.deepEqual(listed('close'), [...CLOSE_REASONS]);
+  for (const x of REFUSE_REASONS) assert.ok(en[`arrival.reasons.${x}`], x); for (const x of CLOSE_REASONS) assert.ok(en[`closing.reasons.${x}`], x);
+  assert.equal(en['arrival.at.code'], 'The food arrived at {1}.'); assert.equal(en['named.stated'], '{1} stated that the food arrived at {2}.');
+  for (const [, key] of steps.matchAll(/missing\("([^"]+)"\)/g)) assert.ok(key! in en, key);
 });
 test('the phone asks about the temperature for exactly the foods that the rules want it for', () => {
   const food = swift.find(({ f }) => f.endsWith('Food.swift'))!.text, measured = [...food.match(/static let measured: Set<FoodKind> = \[(.*)\]/)![1]!.matchAll(/\.(\w+)/g)].map((m) => m[1]!.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));

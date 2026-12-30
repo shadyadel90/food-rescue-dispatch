@@ -26,6 +26,10 @@ struct OfferView: View {
     @State private var counts: [String: Int] = [:]
     @State private var torn: Bool?
     @State private var spoiled: Bool?
+    /// What the destination says when it signs.
+    @State private var sign = Signing()
+    /// A dispatcher is choosing why a run ends.
+    @State private var isEnding = false
     @State private var looked: [String: Bool] = [:]
     @Environment(\.accessibilityReduceMotion) private var isStill
 
@@ -58,7 +62,7 @@ struct OfferView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("offer|\(id)|\(offer?.status.rawValue ?? "")")
         .plainBar(offer.map { w("status.\($0.status.rawValue)") } ?? "")
-        .task { await load() }
+        .task { await load(); await model.read(id) }
         .onChange(of: model.lang) { Task { await load() } }
         .onChange(of: model.seenAt) { news() }
         .onDisappear { if model.phase == .ready { model.error = nil; model.note = nil } } // after a sign-out the note says why
@@ -71,7 +75,8 @@ struct OfferView: View {
         guard let fresh = await model.offer(id) else { return }
         await show(fresh)
     }
-    private func show(_ new: Offer) async {
+    /// `kept` is what the destination had typed before a refusal, so its page does not blink back to the code.
+    private func show(_ new: Offer, keeping kept: Signing? = nil) async {
         offer = new
         isDirty = false; isStale = false; isAsking = false; torn = nil; spoiled = nil; typed = ""; looked = [:]
         form = new.shown.isEmpty ? [.empty()] : new.shown
@@ -81,27 +86,44 @@ struct OfferView: View {
         trail = []; isAtEnd = false
         if isEditing { ask() }
         counts = Dictionary(uniqueKeysWithValues: new.travelling.map { ($0.id, $0.most) })
+        sign = kept ?? Signing(counts: Dictionary(uniqueKeysWithValues: new.carried.map { ($0.id, $0.most) }))
+        isEnding = false
         code = nil
-        if let me = model.me, new.step(for: me) == .showCode { code = await model.handoverCode(id) }
+        code = await freshCode(new)
+    }
+    /// The code that this person reads out at the door, if there is one now.
+    private func freshCode(_ offer: Offer) async -> String? {
+        guard let me = model.me else { return nil }
+        switch offer.step(for: me) {
+        case .showCode: return await model.handoverCode(id)
+        case .showArrival: return offer.arrivalCode?.locked == true ? nil : await model.arrivalCode(id)
+        default: return nil
+        }
     }
     /// A form that someone is filling in is never drawn over. It says that the offer has moved on.
     private func news() {
         guard let offer, let now = (model.openOffers + model.closedOffers).first(where: { $0.id == id }) else { return }
-        if now.status != offer.status || now.factsVersion != offer.factsVersion || now.handover != offer.handover || now.claim != offer.claim {
+        let atDoor = now.arrivalCode != offer.arrivalCode || now.arrival != offer.arrival || now.receiptOverdue != offer.receiptOverdue
+        if atDoor || now.status != offer.status || now.factsVersion != offer.factsVersion || now.handover != offer.handover || now.claim != offer.claim {
             if isDirty || isEditing { isStale = true } else { Task { await load() } }
-        } else if let me = model.me, offer.step(for: me) == .showCode {
+        } else {
             // A new code changes nothing in the list, and the first try to read it may have failed.
-            Task { if let fresh = await model.handoverCode(id) { code = fresh } }
+            Task { if let fresh = await freshCode(offer) { code = fresh } }
         }
     }
     private func run(_ command: Command) {
         Task {
             let kept = (form, torn, spoiled, counts, noDates, isWhole)
+            var signed = sign
             guard let seen = offer?.factsVersion, let new = await model.run(command, on: id, seen: seen) else { return }
-            await show(new)
+            signed.isRefusing = false
+            if !model.stopped.isEmpty { signed.late = model.stopped }
+            let isRefused = new.status == .pickedUp && model.error != nil
+            await show(new, keeping: isRefused ? signed : nil)
             // After a refusal, what the person typed is still there. Only a wrong code is cleared.
             if model.error != nil, !model.factsMoved, case .confirmFacts = command { (form, noDates, isWhole) = (kept.0, kept.4, kept.5); isEditing = true; ask() }
             if new.status == .claimed { (torn, spoiled, counts) = (kept.1, kept.2, kept.3) }
+            if isRefused { isDirty = true }
         }
     }
 
@@ -176,15 +198,17 @@ struct OfferView: View {
     @ViewBuilder private func step(_ offer: Offer, _ me: Me, _ w: Words) -> some View {
         let f = model.formats, place = offer.place ?? me.place, state = w("status.\(offer.status.rawValue)")
         switch offer.step(for: me) {
-        case .wait(let key): Middle(sign: .symbol("clock", isProblem: false), title: state, text: w(key))
+        case .wait(let key): Middle(sign: .symbol("clock", isProblem: false), title: state, text: waitText(offer, key, w))
+            came(offer, w, f)
         case .closed:
-            let good = offer.status == .received
-            Middle(sign: good ? .crate : .symbol("archivebox", isProblem: false), title: state, text: w.has("over.\(offer.status.rawValue)") ? w("over.\(offer.status.rawValue)") : nil)
+            let good = offer.status == .received, ended = offer.closure.map { w("closing.ended") + "\n" + w("closing.reasons.\($0.reason)") }
+            Middle(sign: good ? .crate : .symbol("archivebox", isProblem: false), title: state, text: ended ?? (w.has("over.\(offer.status.rawValue)") ? w("over.\(offer.status.rawValue)") : nil))
+            came(offer, w, f)
         case .result:
             RulingView(model: model, offer: offer)
             if offer.status == .inReview && me.role == .donor { Text(w("waits.dispatcher")).font(.row) }
         case .stateFacts: Text(w("byHand")).title()
-        case .offerToState: Middle(sign: .symbol("clock", isProblem: false), title: w("waits.donor"), text: w("stateHint"))
+        case .offerToState: Middle(sign: .symbol("clock", isProblem: false), title: waitText(offer, "waits.donor", w), text: w("stateHint"))
         case .settle:
             RulingView(model: model, offer: offer)
             Text(w("whatNext")).font(.part).accessibilityAddTraits(.isHeader)
@@ -194,7 +218,7 @@ struct OfferView: View {
             Facts(rows: travels(offer, w, f) + [(w("dropoff"), f.at(place.dropoffAt, now: model.now)), (w("closes"), f.clock(place.closes))])
             if offer.step(for: me) == .colleague { Warning(text: w("needsColleague"), symbol: "person.2") } else { Text(w("approveHint")).font(.note).foregroundStyle(Theme.soft) }
         case .answer:
-            Middle(sign: .none, title: w("accepting"))
+            Middle(sign: .none, title: w("accepting"), text: offer.answerBy.map { w("places.answerBy", f.at($0, now: model.now)) })
             counters(offer, f) { f.item($0) }
             Facts(rows: offer.travelling.map { (w("docket.allergens"), f.allergens($0.line)) } + [(w("dropoff"), f.at(place.dropoffAt, now: model.now))])
         case .take:
@@ -203,17 +227,29 @@ struct OfferView: View {
             Facts(rows: travels(offer, w, f) + [(w("distance"), f.distance(place.meters)), (w("closes"), f.clock(place.closes))])
         case .showCode:
             Middle(sign: .none, title: w("codeWord"), text: w("codeTell"))
-            Squares(digits: code.map { f.digits($0).map(String.init) } ?? [])
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "").accessibilityIdentifier("handoverCode")
+            shownCode(f, id: "handoverCode")
         case .runDesk:
             let locked = offer.handover?.locked == true
             Middle(sign: .symbol(locked ? "lock" : "clock", isProblem: locked), title: locked ? w("codeLocked") : state, text: locked ? w("locked") : w("settled"))
         case .handover: handover(offer, w, f)
-        case .receive:
-            Middle(sign: .crate, title: w("receiptAsk"))
-            Facts(rows: offer.travelling.map { (w("carried"), f.item($0.line) + f.separator + f.amount($0.line, offer.handover?.counts?[$0.line.lineId])) })
+        case .arrive: arrive(offer, w, f)
+        case .showArrival: if sign.isAlone { signing(offer, w, f) } else { arrivalCode(offer, w, f) }
+        case .arrivalDesk:
+            let locked = offer.arrivalCode?.locked == true
+            Middle(sign: .symbol(locked ? "lock" : "clock", isProblem: locked), title: state, text: locked ? w("arrival.lockedDesk") : waitText(offer, "travelling", w))
+        case .endRun: endRun(offer, w, f)
+        case .receive: signing(offer, w, f)
+        }
+    }
+    /// What the offer waits for, with the name of the place in it where there is one.
+    private func waitText(_ offer: Offer, _ key: String, _ w: Words) -> String {
+        let from = model.donor(offer), to = model.receiver(offer)
+        switch key {
+        case "waits.donor" where !from.isEmpty: return w("named.donor", from)
+        case "waits.charity" where !to.isEmpty: return w("named.charity", to)
+        case "travelling" where !to.isEmpty: return w("named.travelling", to)
+        case "arrived" where !to.isEmpty: return w("named.arrived", to)
+        default: return w(key)
         }
     }
     @ViewBuilder private func foot(_ offer: Offer, _ me: Me, _ w: Words) -> some View {
@@ -242,9 +278,19 @@ struct OfferView: View {
             }
             .buttonStyle(MainButton()).accessibilityIdentifier("handover").disabled(typed.count != 4)
             Button(w("release")) { run(.releaseClaim) }.buttonStyle(QuietButton())
-        case .receive:
-            Button(w("received")) { run(.receive(true)) }.buttonStyle(MainButton()).accessibilityIdentifier("received")
-            Button(w("refuse")) { run(.receive(false)) }.buttonStyle(QuietButton())
+        case .arrive:
+            Button(w("arrival.arrive")) { run(.arrive(code: Formats.western(typed))) }.buttonStyle(MainButton()).accessibilityIdentifier("arrive").disabled(typed.count != 4)
+        case .showArrival:
+            if sign.isAlone { signingFoot(offer, w) } else { Button(w("arrival.alone")) { alone(true) }.buttonStyle(QuietButton()).accessibilityIdentifier("alone") }
+        case .arrivalDesk: newArrivalCode(w)
+        case .endRun:
+            if isEnding {
+                Button(w("closing.keep")) { isEnding = false }.buttonStyle(MainButton())
+            } else {
+                Button(w("closing.end")) { isEnding = true }.buttonStyle(QuietButton()).accessibilityIdentifier("endRun")
+                if offer.arrival == nil { newArrivalCode(w) }
+            }
+        case .receive: signingFoot(offer, w)
         }
     }
     @ViewBuilder private func edit(_ w: Words, isMain: Bool) -> some View {
@@ -321,26 +367,177 @@ struct OfferView: View {
     }
 
     @ViewBuilder private func handover(_ offer: Offer, _ w: Words, _ f: Formats) -> some View {
-        let isWrong = (offer.handover?.attempts ?? 0) > 0 && typed.isEmpty
-        Middle(sign: .none, title: w("code"))
+        let from = model.donor(offer), label = from.isEmpty ? w("code") : w("named.code", from)
+        Middle(sign: .none, title: label)
+        if let told = offer.told { saidAtDoor(w("practice.told.source", told)) }
+        codeField(label, attempts: offer.handover?.attempts ?? 0, id: "code", w, f)
+        counters(offer, f) { w("count", f.item($0)) }
+        YesNo(w: w, question: w("torn"), value: $torn, id: "torn")
+        YesNo(w: w, question: w("doorSpoil"), value: $spoiled, id: "doorSpoil")
+    }
+    /// Four digits that somebody at the door reads out.
+    private func codeField(_ label: String, attempts: Int, id: String, _ w: Words, _ f: Formats) -> some View {
         VStack(spacing: 12) {
             // The squares show what is typed. The field itself lies over them, so a tap anywhere on them opens the keyboard.
-            Squares(digits: typed.map { f.digits(String($0)) }, isWrong: isWrong).accessibilityHidden(true)
+            Squares(digits: typed.map { f.digits(String($0)) }, isWrong: attempts > 0 && typed.isEmpty).accessibilityHidden(true)
                 .overlay {
                     TextField("", text: $typed)
                         .keyboardType(.numberPad).textContentType(.oneTimeCode)
                         .foregroundStyle(.clear).tint(.clear)
                         .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
                         .environment(\.layoutDirection, .leftToRight)
-                        .accessibilityLabel(w("code")).accessibilityIdentifier("code")
+                        .accessibilityLabel(label).accessibilityIdentifier(id)
                         .onChange(of: typed) { _, new in typed = String(new.filter(\.isNumber).prefix(4)); isDirty = isDirty || !typed.isEmpty }
                 }
-            if let attempts = offer.handover?.attempts, attempts > 0 { Text(w("wrong", f.number(5 - attempts))).font(.note).foregroundStyle(Theme.warm).multilineTextAlignment(.center) }
+            if attempts > 0 { Text(w("wrong", f.number(5 - attempts))).font(.note).foregroundStyle(Theme.warm).multilineTextAlignment(.center) }
         }
         .frame(maxWidth: .infinity)
-        counters(offer, f) { w("count", f.item($0)) }
-        YesNo(w: w, question: w("torn"), value: $torn, id: "torn")
-        YesNo(w: w, question: w("doorSpoil"), value: $spoiled, id: "doorSpoil")
+    }
+    /// The code that this person reads out. VoiceOver reads it digit by digit.
+    private func shownCode(_ f: Formats, id: String) -> some View {
+        Squares(digits: code.map { f.digits($0).map(String.init) } ?? [])
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(code.map { $0.map(String.init).joined(separator: " ") } ?? "").accessibilityIdentifier(id)
+    }
+    private func saidAtDoor(_ text: String) -> some View { Text(text).font(.row).multilineTextAlignment(.center).frame(maxWidth: .infinity) }
+
+    // MARK: The second door
+
+    /// The volunteer types the code of the destination. That moment is the arrival.
+    @ViewBuilder private func arrive(_ offer: Offer, _ w: Words, _ f: Formats) -> some View {
+        let to = model.receiver(offer)
+        Middle(sign: .none, title: w("arrival.atDoor"), text: w("named.arriveHint", to))
+        if let told = offer.told { saidAtDoor(w("practice.told.destination", told)) }
+        codeField(w("named.code", to), attempts: offer.arrivalCode?.attempts ?? 0, id: "arrivalTyped", w, f)
+    }
+    @ViewBuilder private func arrivalCode(_ offer: Offer, _ w: Words, _ f: Formats) -> some View {
+        if offer.arrivalCode?.locked == true {
+            Middle(sign: .symbol("lock", isProblem: true), title: w("arrival.codeTitle"), text: w("locked"))
+        } else {
+            Middle(sign: .none, title: w("arrival.codeTitle"), text: w("arrival.codeTell"))
+            shownCode(f, id: "arrivalCode")
+        }
+    }
+    private func newArrivalCode(_ w: Words) -> some View {
+        Button(w("arrival.newCode")) { run(.reissueArrivalCode) }.buttonStyle(QuietButton()).accessibilityIdentifier("reissueArrival")
+    }
+    /// The destination signs without the volunteer's phone, or goes back to the code.
+    private func alone(_ isAlone: Bool) {
+        sign.isAlone = isAlone
+        sign.isRefusing = false
+        sign.late = []
+        isDirty = isAlone
+        model.error = nil
+    }
+    /// A count for each item, and a reason for the rest. Food that came too late has no count, so there is nothing to press past.
+    @ViewBuilder private func signing(_ offer: Offer, _ w: Words, _ f: Formats) -> some View {
+        if sign.isRefusing {
+            Middle(sign: .none, title: w("arrival.refuseAll"))
+            Choices(options: refusals(w), chosen: nil, columns: 1) { receive(offer, good: false, reason: $0) }
+        } else {
+            Middle(sign: .crate, title: w("receiptAsk"), text: offer.arrival.map { w("arrival.at.code", f.at($0.at, now: model.now)) })
+            Facts(rows: offer.carried.map { (w("carried"), f.item($0.line) + f.separator + f.amount($0.line, $0.most)) })
+            if offer.arrival == nil { stated(offer, w, f) }
+            late(offer, offer.late(sign), w, f)
+            ForEach(offer.inTime(sign)) { x in taken(x, w, f) }
+        }
+    }
+    private func refusals(_ w: Words) -> [Choices.Option] { Reasons.refuse.map { .init(id: $0, text: w("arrival.reasons.\($0)")) } }
+    /// The time that the destination states. It starts empty, and each press is five minutes.
+    private func stated(_ offer: Offer, _ w: Words, _ f: Formats) -> some View {
+        VStack(spacing: 8) {
+            // The counter always stands between one less and one more, so it only says which way was pressed.
+            Counter(w: w, label: w("arrival.when"), number: sign.arrivedAt.map { f.at($0, now: model.now) } ?? w("noAnswer"),
+                    value: Binding(get: { 1 }, set: { sign.arrivedAt = offer.stepArrival(sign.arrivedAt, by: $0 - 1, now: model.now); sign.late = []; isDirty = true }), most: 2, id: "arrived")
+            Text(w("arrival.whenHint")).font(.note).foregroundStyle(Theme.soft).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+    private func taken(_ x: Offer.Travelling, _ w: Words, _ f: Formats) -> some View {
+        let id = x.id, now = sign.counts[id] ?? x.most
+        return VStack(spacing: 24) {
+            Counter(w: w, label: w("arrival.take", f.item(x.line)), number: f.number(now), value: Binding(get: { sign.counts[id] ?? x.most }, set: { sign.counts[id] = $0; isDirty = true }), most: x.most, id: "take.\(id)")
+            if now < x.most {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(w("arrival.why")).font(.part).fixedSize(horizontal: false, vertical: true)
+                    Choices(options: refusals(w), chosen: sign.why[id], columns: 1) { sign.why[id] = $0; isDirty = true }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(w("arrival.why"))
+                .accessibilityIdentifier("why.\(id)")
+            }
+        }
+        .padding(.vertical, 16)
+    }
+    @ViewBuilder private func signingFoot(_ offer: Offer, _ w: Words) -> some View {
+        if sign.isRefusing {
+            Button(w("arrival.keep")) { sign.isRefusing = false }.buttonStyle(MainButton())
+        } else {
+            if offer.inTime(sign).isEmpty {
+                Button(w("arrival.lateAll")) { receive(offer, good: false) }.buttonStyle(MainButton()).accessibilityIdentifier("lateAll")
+            } else {
+                Button(w("received")) { receive(offer, good: true) }.buttonStyle(MainButton()).accessibilityIdentifier("received")
+                Button(w("refuse")) { sign.isRefusing = true; isDirty = true }.buttonStyle(QuietButton()).accessibilityIdentifier("refuse")
+            }
+            if offer.arrival == nil && offer.arrivalCode != nil { Button(w("arrival.back")) { alone(false) }.buttonStyle(QuietButton()) }
+        }
+    }
+    private func receive(_ offer: Offer, good: Bool, reason: String? = nil) {
+        switch offer.signature(sign, good: good, reason: reason) {
+        case .command(let command): run(command)
+        case .missing(let key):
+            sign.isRefusing = false
+            model.error = model.words(key)
+        }
+    }
+    /// What the arrival check stopped.
+    @ViewBuilder private func late(_ offer: Offer, _ results: [Offer.Report.Result], _ w: Words, _ f: Formats) -> some View {
+        if !results.isEmpty {
+            Facts(rows: results.map { result in
+                let item = offer.lines.first { $0.lineId == result.lineId }.map { f.item($0) } ?? ""
+                return (item, w("arrival.reasons.rules") + f.separator + w("ruleName", result.ruleId, w("rule.\(result.ruleId)")))
+            })
+            Warning(text: w("arrival.late"))
+        }
+    }
+    /// When the food came, and what became of each item. Nothing for a run from before the arrival check.
+    @ViewBuilder private func came(_ offer: Offer, _ w: Words, _ f: Formats) -> some View {
+        if let arrival = offer.arrival {
+            Text(cameAt(arrival, model.receiver(offer), w, f)).font(.row)
+            if let lines = offer.receipt?.lines {
+                Facts(rows: offer.carried.compactMap { x in lines[x.id].map { (f.item(x.line), outcome(x.line, $0, w, f)) } })
+            } else if arrival.report.results.isEmpty {
+                Text(w("arrival.inTime")).font(.row)
+            } else {
+                late(offer, arrival.report.results, w, f)
+            }
+        }
+    }
+    private func cameAt(_ arrival: Offer.Arrival, _ to: String, _ w: Words, _ f: Formats) -> String {
+        let at = f.at(arrival.at, now: model.now)
+        switch arrival.how {
+        case "code": return w("arrival.at.code", at)
+        case "stated": return w("named.stated", to, at)
+        default: return w("named.signed", to, at)
+        }
+    }
+    private func outcome(_ line: LineFacts, _ got: Offer.Receipt.Line, _ w: Words, _ f: Formats) -> String {
+        var parts: [String] = []
+        if got.received > 0 { parts.append(w("arrival.received") + ": " + f.amount(line, got.received)) }
+        if got.refused > 0 { parts.append(w("arrival.refused") + ": " + f.amount(line, got.refused)) }
+        if got.refused > 0, let reason = got.reason { parts.append(w("arrival.reasons.\(reason)")) }
+        return parts.joined(separator: "\n")
+    }
+    /// Nobody signed in time. A dispatcher may end the run, and it never counts as received.
+    @ViewBuilder private func endRun(_ offer: Offer, _ w: Words, _ f: Formats) -> some View {
+        if isEnding {
+            Middle(sign: .none, title: w("closing.end"), text: w("closing.sure"))
+            Choices(options: Reasons.close.map { .init(id: $0, text: w("closing.reasons.\($0)")) }, chosen: nil, columns: 1) { run(.closeUnconfirmed($0)) }
+        } else {
+            Middle(sign: .symbol("clock", isProblem: true), title: w("status.\(offer.status.rawValue)"), text: w("closing.overdue"))
+            came(offer, w, f)
+        }
     }
 
     private func history(_ offer: Offer, _ w: Words) -> some View {
