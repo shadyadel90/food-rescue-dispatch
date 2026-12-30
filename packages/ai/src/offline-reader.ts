@@ -41,7 +41,7 @@ const none = <T>(): Field<T> => ({ value: null, evidence: null, confidence: 'non
 const hit = <T>(value: T, evidence: string): Field<T> => ({ value, evidence, confidence: 'high' });
 interface Num { value: number; start: number; end: number }
 
-function numbers(t: string): Num[] {
+export function numbers(t: string): Num[] {
   const words = [...t.matchAll(/\d+|\p{L}+/gu)].map((m) => ({ w: m[0], start: m.index, end: m.index + m[0].length }));
   const out: Num[] = [];
   for (let i = 0; i < words.length; i++) {

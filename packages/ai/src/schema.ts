@@ -17,7 +17,7 @@ export function validate(v: unknown, s: JsonSchema, path = '$'): string[] {
   switch (s.type) {
     case 'null': return v === null ? [] : [`${path}: expected null`];
     case 'boolean': return typeof v === 'boolean' ? [] : [`${path}: expected true or false`];
-    case 'string': return typeof v !== 'string' ? [`${path}: expected text`] : s.maxLength !== undefined && v.length > s.maxLength ? [`${path}: too long`] : [];
+    case 'string': return typeof v !== 'string' ? [`${path}: expected text`] : /\0|\p{Cs}/u.test(v) ? [`${path}: not readable text`] /* Postgres cannot store a NUL or half a character */ : s.maxLength !== undefined && v.length > s.maxLength ? [`${path}: too long`] : [];
     case 'number': case 'integer':
       if (s.type === 'integer' ? !Number.isInteger(v) : !Number.isFinite(v)) return [`${path}: expected a ${s.type === 'integer' ? 'whole ' : ''}number`];
       return (s.minimum !== undefined && (v as number) < s.minimum) || (s.maximum !== undefined && (v as number) > s.maximum) ? [`${path}: out of range`] : [];

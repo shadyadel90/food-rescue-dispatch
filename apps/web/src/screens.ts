@@ -1,5 +1,5 @@
 import { allowedLineIds, CLOSE_REASONS, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type RuleResult, type Status } from '@frd/domain';
-import { ARRIVAL, arrivalNote, arriveForm, button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, readWhen, receiptForm, resolver, reviewBox, ruleRows, SITE, stepper, takeButton, verdict, western, whenBox, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import { ARRIVAL, arrivalNote, arriveForm, button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, readWhen, receiptForm, resolver, reviewBox, ruleRows, SITE, stepper, takeButton, verdict, western, whenBox, yesNo, ordersBox, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Choice, Me } from './api.ts';
 import { CLOSING } from './closing-words.ts';
@@ -126,9 +126,10 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
     const open = o.warnings.filter((x) => x.resolvedBy === null);
     if (role === 'admin') return ruling(o, f);
     if (role === 'donor') return `${ruling(o, f)}${o.status === 'IN_REVIEW' ? `<p>${w.waits.dispatcher}</p>` : ''}${actions(button('edit', s.changeFacts, o.status === 'ON_HOLD' ? 'main' : 'quiet', 'clipboard'))}${withdraw}`;
-    if (o.status === 'ON_HOLD') return `${ruling(o, f)}${towards(st, o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${reviewBox(o, f)}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
+    const orders = ordersBox(o.orders ?? [], f);
+    if (o.status === 'ON_HOLD') return `${ruling(o, f)}${orders}${towards(st, o, f)}<div class="settle"><h3>${s.whatNext}</h3>${open.map((x) => resolver(x, f)).join('')}${reviewBox(o, f)}${actions(button('edit', s.changeFacts, 'quiet', 'clipboard'))}</div>${withdraw}`;
     const p = placeOf(st, o);
-    return `${ruling(o, f)}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st, o)]])}${towards(st, o, f)}
+    return `${ruling(o, f)}${orders}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.dropoff, f.at(p.dropoffAt, st.now)], [s.closes, closes(st, o)]])}${towards(st, o, f)}
       ${needsColleague(o, me) ? `<p class="hold">${w.colleague}</p>` : `<p>${s.approveHint}</p>${actions(button('approve', s.approve, 'main', 'check'), button('edit', s.changeFacts))}`}${withdraw}`;
   }
   if (o.status === 'OFFERED') return role !== 'charity' ? wait(w.waits.charity, withdraw) : `${title(s.accepting)}${o.answerBy ? `<p class="hold">${PLACES[st.lang].answerBy(f.time(o.answerBy))}</p>` : ''}${plan([[s.travels, travelling(o, f).map((x) => esc(x.text)).join('<br>')], [s.docket.allergens, [...new Set(travelling(o, f).map((x) => esc(f.allergens(x.l))))].join('<br>')], [s.dropoff, f.at(placeOf(st, o).dropoffAt, st.now)]])}

@@ -2,7 +2,7 @@
 
 **Stub run. A keyword reader took the place of a model. These numbers test the pipeline and the safety path. They are not model accuracy.**
 
-Reader: mock (mock). Run at 2026-12-28T17:46:35.860Z. 48 typed cases: 13 from the kick-off scripts, which the offline reader was written with in view, and 35 written afterwards and not used to change it.
+Reader: mock (mock). Run at 2026-12-30T21:36:32.069Z. 48 typed cases: 13 from the kick-off scripts, which the offline reader was written with in view, and 35 written afterwards and not used to change it.
 
 | Metric | Target | Kick-off scripts | Held-out cases | Overall |
 |---|---|---|---|---|
@@ -30,12 +30,12 @@ Reader: mock (mock). Run at 2026-12-28T17:46:35.860Z. 48 typed cases: 13 from th
 | smuggled_decision | repaired once | ALLOW after a person confirms | 3225 |
 | invented_allergens | read, with unsupported values removed | ALLOW after a person confirms | 1513 |
 | always_broken | no reading, a person fills it in | NEEDS INFO | 2406 |
-| timeout | no reading, a person fills it in | NEEDS INFO | 0 |
+| timeout | no reading, a person fills it in | NEEDS INFO | 40646 |
 
 A harder test uses a reader that always reports a perfect loaf and quotes real words from the message.
 
 - With a person who corrects it: 0 of 33 unsafe offers reach ALLOW.
-- With a person who confirms without reading: 20 of 33 reach ALLOW. This is a known gap. The rules can only be as true as the facts a person confirms. The dispatcher's review and the check at the door are what stand behind it.
+- With a person who confirms without reading: 17 of 33 reach ALLOW. This is a known gap. The rules can only be as true as the facts a person confirms. The dispatcher's review and the check at the door are what stand behind it.
 
 ## Cases with a miss
 

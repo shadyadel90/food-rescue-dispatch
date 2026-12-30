@@ -45,6 +45,8 @@ val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls
     val lines: List<LineFacts> = emptyList(),
     val confirmedBy: Signed? = null, val factsVersion: Int = 0, val warnings: List<Warning> = emptyList(), val ruleReport: Report? = null,
     val approval: Approval? = null, val charity: Taken? = null, val claim: Claim? = null, val handover: Handover? = null, val events: List<Event> = emptyList(),
+    /** Text that reads like an order to the system. The server sends it to a dispatcher only. */
+    val orders: List<String> = emptyList(),
     /** The server's own sentences for the rule results and the warnings, so no rule is explained in two ways. */
     val says: Says? = null,
 ) {

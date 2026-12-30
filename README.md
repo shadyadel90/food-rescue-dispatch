@@ -92,7 +92,7 @@ It's closing time and three kitchens write to you. **Which food goes?**
 ## What is not real yet
 
 - The live demo is one page with staged data. The full app has only run locally or in containers.
-- When a reader lies convincingly and a person confirms without reading, 20 of 33 unsafe offers get through the rules. The dispatcher and the check at the door stand behind that.
+- When a reader lies convincingly and a person confirms without reading, 17 of 33 unsafe offers get through the rules. The dispatcher and the check at the door stand behind that.
 - No food-safety or legal expert has reviewed the rules, and no language model has been called.
 - The iPhone app has run in a simulator, never on a phone in someone's hand.
 
