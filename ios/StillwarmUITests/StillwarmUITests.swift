@@ -489,7 +489,11 @@ final class StillwarmUITests: XCTestCase {
         }
     }
     /// The bar at the bottom shows once signed in, and the spinner goes once the lists have come.
+    /// While this waits there is a file, and when that file grows old the workflow writes down what the app is busy with.
     private func loaded(_ app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let waiting = ProcessInfo.processInfo.environment["STILLWARM_WAITING"]
+        if let waiting { FileManager.default.createFile(atPath: waiting, contents: nil) }
+        defer { if let waiting { try? FileManager.default.removeItem(atPath: waiting) } }
         if !app.tabBars.firstMatch.waitForExistence(timeout: 40) { shot("failed-loaded") }
         XCTAssertTrue(app.tabBars.firstMatch.exists, "\(message): no bar at the bottom", file: file, line: line)
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)

@@ -72,6 +72,15 @@ jobs:
           export TEST_RUNNER_STILLWARM_PASSWORD="$(sed -n 's/.*Password for everyone: //p' api.log)"
           export TEST_RUNNER_STILLWARM_API_PID="$(pgrep -f '^[^ ]*node [^ ]*apps/api/src/main.ts' | head -1)"
           export TEST_RUNNER_STILLWARM_SERVER=http://localhost:8787
+          export TEST_RUNNER_STILLWARM_WAITING="$RUNNER_TEMP/waiting"
+          # The app sometimes stands still right after a sign-in. When a test has waited twelve seconds for it, this writes down what it is busy with.
+          ( set +e; while sleep 2; do
+              since="$(stat -f %m "$TEST_RUNNER_STILLWARM_WAITING" 2>/dev/null)" || continue
+              if [ $(( $(date +%s) - since )) -lt 12 ]; then continue; fi
+              { date; uptime; ps -Aro pcpu,pid,comm | head -12; } >> standstill.txt 2>&1
+              for p in $(pgrep -x Stillwarm); do sample "$p" 3 -mayDie -file "$RUNNER_TEMP/sample.txt" > /dev/null 2>&1; grep -A170 "^Call graph" "$RUNNER_TEMP/sample.txt" | cut -c1-260 >> standstill.txt; done
+              rm -f "$TEST_RUNNER_STILLWARM_WAITING"
+            done ) > /dev/null 2>&1 &
           only=(); for t in $TESTS; do only+=("-only-testing:StillwarmUITests/StillwarmUITests/$t"); done
           run() { xcodebuild "$1" -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination "id=$PHONE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 3600 -maximum-test-execution-time-allowance 3600 "${only[@]}" CODE_SIGN_IDENTITY=- 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*ios/|Test Case|Executed|\*\* |(Offline|Dark) check|^Noted:"; }
           set -o pipefail
@@ -83,6 +92,9 @@ jobs:
             echo "The simulated iPhone did not answer, try $try"; sleep 60
           done
           tail -60 xcodebuild.log; exit 1
+      - name: What the app was busy with, if it stood still
+        if: always()
+        run: cat standstill.txt 2>/dev/null || echo "It never did"
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4
