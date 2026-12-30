@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { ProviderError, EXTRACTION_SCHEMA, buildPrompt } from '../src/index.ts';
 import { AnthropicProvider, OpenAICompatibleProvider, gatewayFromEnv, limitsFromEnv } from '../src/node.ts';
 
@@ -41,6 +44,22 @@ test('openai-compatible adapter: refusal and HTTP errors are typed and never lea
   const mk = (s: number, b: unknown) => new OpenAICompatibleProvider({ apiKey: KEY, model: 'm', baseUrl: 'https://llm.example/v1', price, fetch: reply(s, b).fetch }).complete(req());
   await assert.rejects(mk(200, chat({ content: null, refusal: 'no' })), (e) => e instanceof ProviderError && e.reason === 'refusal');
   await assert.rejects(mk(500, { error: { message: `bad ${KEY}` } }), (e) => e instanceof ProviderError && e.reason === 'http' && !e.message.includes(KEY));
+});
+test('openai-compatible adapter: no plain http, no redirect to another host, no endless answer', async () => {
+  const at = (baseUrl: string) => new OpenAICompatibleProvider({ apiKey: KEY, model: 'm', baseUrl, price });
+  assert.throws(() => at('http://llm.example/v1'), /https/); at('http://localhost:1/v1'); at('http://127.0.0.1:1/v1');
+  let reached = 0;
+  const server = createServer((r, res) => {
+    if (r.url === '/elsewhere') reached++;
+    if (r.url === '/moved/chat/completions') return res.writeHead(307, { location: '/elsewhere' }).end();
+    res.end(JSON.stringify({ ...chat({ content: '{}' }), more: r.url === '/big/chat/completions' ? 'x'.repeat(2_000_000) : '' }));
+  }).listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening'); const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    assert.equal((await at(`${base}/fine`).complete(req())).text, '{}');
+    for (const path of ['moved', 'big']) await assert.rejects(at(`${base}/${path}`).complete(req()), ProviderError, path);
+    assert.equal(reached, 0);
+  } finally { server.closeAllConnections(); server.close(); }
 });
 test('environment: no key means the offline mock, a key puts live providers first', () => {
   assert.deepEqual(gatewayFromEnv({}).providerIds, ['mock']);
