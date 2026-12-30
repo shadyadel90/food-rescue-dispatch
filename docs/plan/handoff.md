@@ -36,7 +36,7 @@ npm run android:assets
 
 ## Where to start
 
-Part 4 on the iPhone. Parts 5 to 8 and the Android half are already in. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival-words.ts`. Android takes them in `android/node/build.ts`. The words file of the iPhone app has only the new events and errors.
+Every part is in. The last one was the iPhone half of part 4, which only GitHub's Mac can compile, so look at its run first. Read [its design](implementation-design.md#part-4). The words for the arrival are in `packages/ui/src/arrival-words.ts`. Both phones take them through `ios/words.ts`, and Android adds its own in `android/node/build.ts`.
 
 Things that are easy to miss:
 - `rule_results` is saved in a transaction of its own, so a version can be taken although the offer never reached it.
@@ -59,7 +59,7 @@ Things that are easy to miss:
 - A new way to write a note has to call `noted()` in `app.ts`, or its push waits for the next one. A new kind needs nothing in the worker, which takes its words from `inbox-words.ts`.
 - Web push needs `FRD_PUSH_KEY` and `FRD_PUSH_CONTACT` ([.env.example](../../.env.example)). They are not in `render.yaml`, so they are typed at the host.
 - A changed training card needs a new version. A waiting volunteer then passes again before approval.
-- A new role, status or field reaches the iPhone app only with its half of part 4. A new reason for refusing food or ending a run also goes in `Steps.kt` of the Android app, and a test compares the two.
+- A new reason for refusing food or ending a run also goes in `Steps.kt` of the Android app and `Steps.swift` of the iPhone app, and a test compares each with the server.
 
 ## Waiting for the owner
 

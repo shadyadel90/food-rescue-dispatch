@@ -12,11 +12,11 @@
 | Joining | People ask on the web, volunteers pass a short quiz, and an admin of the area decides. An admin can still add a person | [0023](../adr/0023-people-can-ask-to-join.md) |
 | Codes | Four digits at the pickup, shown to the donor, and four others on arrival, shown to the destination. The server makes both | [0024](../adr/0024-a-code-at-both-doors.md) |
 | Arrival | The rules run again with the real time on the way. Late lines are refused, the others are received | [0024](../adr/0024-a-code-at-both-doors.md) |
-| Clients | Web, iPhone and Android, in English and Arabic. Android has the second door, the notes and practice. The iPhone app signs the old way | [0015](../adr/0015-the-web-app.md), [0018](../adr/0018-one-iphone-app.md) |
+| Clients | Web, iPhone and Android, in English and Arabic. Both phones have the second door, the notes and practice. Joining, the cards and the quiz are on the web | [0015](../adr/0015-the-web-app.md), [0018](../adr/0018-one-iphone-app.md) |
 | Totals | One area, 14 days, with a CSV. One page says who has the food now. Whoever has the right sees counts over all areas and countries of the organisation | [0025](../adr/0025-one-overview.md) |
 | Reader | Offline keywords. Two live adapters that were never called. Contact details are hidden before any of them, and readings are deleted after 30 days | [0026](../adr/0026-hide-contact-details.md) |
 | Running it | On one computer or in containers | Part 7, [0027](../adr/0027-one-small-place-to-run-it.md) |
-| Notes to people | An inbox on the web and in the Android app, written in the same save as the move. Web push on top, off until its key is set | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
+| Notes to people | An inbox on the web and in both phone apps, written in the same save as the move. Web push on top, off until its key is set | Part 8, [0028](../adr/0028-notes-wait-in-the-database.md) |
 
 ## Parts that landed
 
@@ -101,7 +101,7 @@
 - Tried against a made-up push service on this computer. Not tried with a real browser's push service or on a real phone.
 - No phone code changed.
 
-**Part 4, Android** ([ADR 0024](../adr/0024-a-code-at-both-doors.md), [ADR 0028](../adr/0028-notes-wait-in-the-database.md)), 29 December 2026. The iPhone app is a change of its own.
+**Part 4, Android** ([ADR 0024](../adr/0024-a-code-at-both-doors.md), [ADR 0028](../adr/0028-notes-wait-in-the-database.md)), 29 December 2026.
 
 - The second door: the code for the destination, the box for the volunteer, a count and a reason for each item, and signing alone with a stated time. The time is set in steps of five minutes between the pickup and now, and starts empty.
 - What came too late is listed with its rule and has no count. The full sentence with the minutes is on the web only, because the server sends it for the first check and not for this one.
@@ -112,3 +112,11 @@
 - A role that the app does not know, such as an applicant, is signed out with a line that points to the web.
 - **On the web only:** asking to join, the five cards, the quiz, picking another destination and the number of people served.
 - The words come from the web app. Those for the arrival moved to `packages/ui/src/arrival-words.ts`, which has no drawing in it. No server change.
+
+**Part 4, iPhone** (the same decisions), 30 December 2026.
+
+- The same as on Android: the second door, signing alone, the end of an unsigned run, a new arrival code, the names of the places, the practice line, **Your turn**, and the line for a role that the app does not know.
+- `Offer.signature` in `Steps.swift` makes the command or says what is missing, so `swift test` covers it without a screen.
+- The words that both phones share moved from `android/node/build.ts` to `ios/words.ts`. No server change.
+- The Swift was written without a compiler at hand. Only GitHub's Mac builds and tests it.
+- **On the web only:** the same things as for Android.

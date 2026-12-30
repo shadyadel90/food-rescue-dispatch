@@ -37,7 +37,7 @@ A refusal is final, and the login stays taken. An applicant who forgets the pass
 
 A quiz shows that somebody read five cards. It is no food-safety certificate, and the cards need an expert's sign-off with the rules.
 
-Old phone apps do not know the applicant role, so until part 4 the form sends people to the web. Android now says so to an applicant who signs in, and asking to join stays on the web.
+Old phone apps do not know the applicant role, so until part 4 the form sends people to the web. Both phone apps now say so to an applicant who signs in, and asking to join stays on the web.
 
 ## AKF reference
 

@@ -1,6 +1,6 @@
 # 0024. A code at the door on both ends, and the food is judged when it arrives
 
-**Accepted, 27 December 2026. Built, 28 December 2026**, for the server and the web app, and on 29 December 2026 for Android. The iPhone app follows in part 4.
+**Accepted, 27 December 2026. Built, 28 December 2026**, for the server and the web app, on 29 December 2026 for Android, and on 30 December 2026 for the iPhone app.
 
 ## Why a decision was needed
 
@@ -20,7 +20,7 @@ The rules count the planned drive as time out of the fridge. Nothing compares th
 
 The result has a table of its own. The facts and the approval stay as they were, and one late line cannot freeze the offer. Postgres keeps the same lock: no receipt outside those times, for more than was picked up, or for a line that the arrival check refused.
 
-Until part 4 reaches it, a phone app sends "received" with no time. The server then takes the moment of signing. That can refuse good food that was signed for late, and never lets late food through. With late food beside good food they can only refuse all of it, and the good part has to be signed for on the web.
+A phone app from before part 4 sends "received" with no time. The server then takes the moment of signing. That can refuse good food that was signed for late, and never lets late food through. With late food beside good food they can only refuse all of it, and the good part has to be signed for on the web.
 
 ## Rejected
 

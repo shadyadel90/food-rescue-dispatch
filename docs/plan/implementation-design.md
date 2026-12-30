@@ -78,7 +78,7 @@ All lines refused ends as `REJECTED`, otherwise `RECEIVED`. A `receive` for a li
 
 ## Part 4
 
-Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for the charity, the field for the volunteer, a receipt for each line, "End the run without a signature" with its three reasons, the join form, the cards and the quiz. On Android the last three stayed on the web, and the time of an arrival without a code is set in steps of five minutes. A role the app does not know shows one screen that points to the web. Signing and the arrival code need a signal, as the pickup does today.
+Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for the charity, the field for the volunteer, a receipt for each line, "End the run without a signature" with its three reasons, the join form, the cards and the quiz. On both phones the last three stayed on the web, and the time of an arrival without a code is set in steps of five minutes. A role the app does not know shows one screen that points to the web. Signing and the arrival code need a signal, as the pickup does today.
 
 ## Part 5
 
