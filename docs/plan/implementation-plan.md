@@ -28,7 +28,7 @@ Each part is a branch from `main` and one pull request. Inside a part: failing t
 2. `019_arrival.sql`: arrival results and the lock on the receipt.
 3. `service.ts`, `app.ts`, `export.ts`, totals. Web: the code for the destination, the field for the volunteer, the receipt.
 
-**To undo:** end open runs first. Receipts with lines stay readable.
+**To undo:** end open runs first, and add a migration that drops the trigger `guard_arrival`, because the old code writes no arrival result. Receipts with lines stay readable.
 
 ## Part 4. Phones
 

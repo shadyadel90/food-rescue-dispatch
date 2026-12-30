@@ -6,9 +6,9 @@
 |---|---|---|
 | `npm run typecheck` | Types | |
 | `npm run check:boundaries` | `packages/domain` imports nothing outside itself | |
-| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 202 |
-| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 93 |
-| `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 54 |
+| `npm run test:unit` | Rules, workflow, gateway, adapters, platform, demo engine | 299 |
+| `npm run test:db` | Row security, safety locks and the API on a real Postgres | 153 |
+| `npm run test:e2e` | The demo page, and the web app on its API and Postgres, in Chromium, on two screen sizes and in two languages | 65 |
 | `npm run evals` | How well messages are read, and whether unsafe offers get through | 48 cases |
 
 ## Rule by rule
@@ -40,6 +40,9 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | Nobody can skip a rule | `rules.test.ts`: `there is no override input`. `api.test.ts`: `no request can override a BLOCK or a HOLD`. In the browser: `every attempt to get past the rules is refused on screen` |
 | Approval uses the rules as they stand now | `workflow.test.ts`: `approval runs the rules again`. `api.test.ts`: `an approval too late in the day is refused by the clock` |
 | Damage at the door stops the pickup | `workflow.test.ts`: `damage at the door stops the pickup even when another line…`. `api.test.ts`: `damage found at the door is recorded…` |
+| Food that came too late is never received, and the food beside it can be | `packages/domain/test/arrival.test.ts`: `late soup is refused…`, `the minute on the way…`. `packages/db/test/arrival.test.ts`: `a line that was refused on arrival…`, `even the rules cannot let late food in…`. `apps/api/test/arrival.test.ts`: `late soup is refused…`. `web.e2e.ts`: `late food has no box to sign for it…` |
+| Only the destination reads the arrival code | `apps/api/test/arrival.test.ts`: `only the destination of the offer reads the code…`, `a place next door…` |
+| The history of an offer is seen by whoever sees the offer | `packages/db/test/arrival.test.ts`: `what hangs on an offer…` |
 | Calls at the same moment stay inside the daily limit | `gateway.test.ts` and `api.test.ts`: `… cannot pass the daily limit together` |
 | Nobody approves or overwrites facts they have not seen | `workflow.test.ts`: `a judgement about facts that have changed since is refused`. `api.test.ts`: `nobody approves or overwrites facts…`. `web.e2e.ts`: `a dispatcher who is looking at old facts is told…` |
 | An offer is never stuck after a broken save | `workflow.test.ts`: `a version that already has a stored result is never used again`. `api.test.ts`: `a save that breaks after the rule result was stored…` |
@@ -64,7 +67,9 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | An admin's new password wins over a change under way | `api.test.ts`: `an admin’s new password always wins…` |
 | Nothing of one person reaches the next on the same screen | `web.e2e.ts`: `a list that arrives after signing out…` |
 | A closed account or a new password ends every session | `api.test.ts`: `an admin adds a person, who has to choose a password…`. `web.e2e.ts`: `an admin adds a volunteer…` |
-| Lists and totals read only the rows they need | `speed.test.ts`, all six tests |
+| The overview is counts only, for one organisation, and only for an account with the right | `packages/db/test/overview.test.ts`, all eight tests. `apps/api/test/overview.test.ts`: `the overview adds up over two countries…`. `web.e2e.ts`: `the overview adds up…` |
+| An area sees who has its food, and names only of people it may see | `apps/api/test/overview.test.ts`: `an area sees who has the food…`, `a name that row security hides…`. `web.e2e.ts`: `a dispatcher sees who has the food now…` |
+| Lists, totals and the overview read only the rows they need | `speed.test.ts`, all eight tests |
 | An offer written offline is sent once, and is never lost | `web.e2e.ts`: `an offer written without a connection…`, `two signs of a returning connection…` |
 | A message whose reading broke can be sent again | `api.test.ts`: `a message whose reading broke…` |
 | The page works from the keyboard, at 320 pixels and with wider text | `web.e2e.ts`: `the whole approval works from the keyboard…`, `the smallest screens…` |

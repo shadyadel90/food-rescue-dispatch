@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const compose = read('compose.yml'), service = (name: string) => new RegExp(`^  ${name}:[^\\n]*\\n((?:    .*\\n)+)`, 'm').exec(compose)![1]!;
+
+test('the API container gets every reader setting that the code reads, and none has a value in the repo', () => {
+  const names = [...new Set([...read('.env.example').matchAll(/^((?:FRD_(?:OPENAI|ANTHROPIC|READER)|ANTHROPIC_)\w+)=(.*)$/gm)].map((m) => { assert.equal(m[2], '', m[1]); return m[1]!; }))];
+  assert.equal(names.length, 10);
+  for (const n of names) assert.ok(service('api').includes(`${n}: \${${n}:-}\n`), n);
+});
+test('the local model starts only when somebody asks for it, and nothing outside can reach it', () => {
+  assert.match(service('ollama'), /profiles: \[local-model\]/); assert.doesNotMatch(service('ollama'), /ports:/);
+  assert.doesNotMatch(service('api') + service('setup'), /ollama/);
+});

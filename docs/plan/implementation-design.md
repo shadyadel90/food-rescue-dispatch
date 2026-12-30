@@ -57,20 +57,22 @@ Sketches of what each part adds. The code may improve them, and then this page c
 
 [ADR 0024](../adr/0024-a-code-at-both-doors.md). No new status, so lists, totals and the phones keep working: the offer stays `PICKED_UP` between arrival and signature.
 
-- In the offer: `arrivalCode { hash, attempts, locked }`, `arrival { at, by, how: 'code' | 'stated' }`, `receipt.lines { lineId: { received, refused, reason } }`.
-- `HandoverCodes` is used again with a key of its own (`arrival:<offer>`), so the two codes are independent.
-- `arrivalReport(lines, pack, { pickedUpAt, arrivedAt, timeZone })`: minutes out as the donor stated them plus the real minutes, the age of loose bread, and the printed date on the day of arrival. Closing time is left out, because somebody opened the door.
-- `arrival_results`, append only, written by `frd_rules`: `offer_id`, `no`, `arrived_at`, `picked_up_at`, `report`.
+- In the offer: `arrivalCode { hash, attempts, locked }`, `arrival { at, by, how: 'code' | 'stated' | 'signed', report }`, `receipt.lines { lineId: { received, refused, reason } }`.
+- `HandoverCodes` is used again with a key of its own (`arrival:<offer>`), so the two codes are independent. They are never the same four digits.
+- `arrivalReport(lines, pack, { pickedUpAt, arrivedAt, timeZone })`: minutes out as the donor stated them plus the real minutes, the age of loose bread, and the printed date on the day of arrival. Closing time is left out, because somebody opened the door. It answers yes or no for each line that was picked up, never Hold.
+- `arrival_results`, append only, written by `frd_rules`: `offer_id`, `arrived_at`, `picked_up_at`, `report`.
 
 | Command | Who | What it does |
 |---|---|---|
 | `arrive { code }` | The volunteer of the run | Sets the arrival by the server's clock and runs the check |
 | `reissueArrivalCode` | Dispatcher | A new code after a lock |
-| `receive { result, lines?, arrivedAt? }` | Charity | Signs. `arrivedAt` only when no code was used. With neither, the moment of signing counts |
+| `receive { result, lines?, arrivedAt? }` | Charity | Signs. `arrivedAt` only when no code was used. With neither, the moment of signing counts. `lines` names every line that was picked up, as `{ received, reason? }`. The server works out what was refused |
 
-All lines refused ends as `REJECTED`, otherwise `RECEIVED`. A `receive` for a line that the check refused gets `rules_not_allow`.
+All lines refused ends as `REJECTED`, otherwise `RECEIVED`. A `receive` for a line that the check refused gets `rules_not_allow` with the lines and the reasons, and saves nothing. `handover` gets the hash of the second code from the server.
 
-**Lock on `PICKED_UP` to `RECEIVED`:** an arrival result exists for this arrival time, the time lies between pickup and now, no line is over the count of the pickup, and only allowed lines are received. The few numbers of `015` are checked again with the real minutes.
+**Lock on `PICKED_UP` to `RECEIVED`:** an arrival result exists for this arrival time, the time lies between pickup and now, no line is over the count of the pickup, and only allowed lines are received. The few numbers of `015` and the use by date are checked again with the real time, when the result is stored. What was picked up and an arrival that is written down do not change.
+
+**Row security:** the history, results, approvals, readings and trail of an offer follow the offer. Whoever cannot see the offer finds none of them. Entries of the trail that name no offer are for the people who run the area.
 
 **Route:** `GET /v1/offers/:id/arrival-code` (charity). The export gains the arrival time and the refused counts.
 
@@ -82,19 +84,22 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 
 [ADR 0025](../adr/0025-one-overview.md).
 
-- `overseers`: `person_id`, `given_by`, `at`. Reached only through functions.
-- `overview_counts(from_day, to_day)` returns country, area, source, destination, offers, delivered, refused, people served and waiting too long. It checks the right, stays inside one organisation and leaves practice areas out.
-- Routes: `GET /v1/overview?days=`, `GET /v1/operations`.
+- `overseers`: `person_id`, `given_by`, `at`. Reached only through functions. `overview_org()` answers with the organisation of a person who has the right, `set_overview(who, allowed)` gives and takes it, and both changes are in the trail. No route calls `set_overview` yet.
+- A password that somebody else sets ends the right, unless that somebody has it too.
+- `overview_counts(from_day, to_day, late)` returns country, area, source, destination, offers, delivered, refused, people served and waiting too long. It checks the right, stays inside one organisation and leaves practice areas out. For that, `org_nodes.practice` is already there. An area is a branch, and days are the days of its city.
+- Refused is `BLOCKED`, `DECLINED` and `REJECTED`. An offer that ran out or was withdrawn counts only under offers. People served is empty where nobody wrote a number.
+- Routes: `GET /v1/overview?days=`, `GET /v1/operations`. `GET /v1/me` says `overview: true` to whoever has the right, and leaves the field out for everybody else.
 - "Waiting too long" is what the timer calls due or overdue, not a new limit.
-- Operations page: one row for each open run, with who has the food, since when, where it goes and what is late, then what was received today. It asks again as the lists do.
+- Operations page: one row for each open run, with who has the food, since when, where it goes and what is late, then what was received today. It asks again as the lists do. The 200 newest open offers are shown, and a receipt is looked for among the offers of the last week. Names come through row security. Whoever may not see a person reads only "Volunteer".
 
 ## Part 6
 
 [ADR 0026](../adr/0026-hide-contact-details.md).
 
-- `mask(text)` runs first in the gateway, on the message and the photo notes. Marks: `[phone]`, `[email]`, `[link]`, `[number]`. Dates and times are set aside before long numbers are looked for, as `packages/platform/src/log.ts` does.
-- `extractions.delete_after`, 30 days. `delete_old_readings()` is called in the timer's round.
+- `mask(text)` runs first in the gateway, on the message and the photo notes. Marks: `[phone]`, `[email]`, `[link]`, `[number]`. Dates and times are set aside before long numbers are looked for, as `packages/platform/src/log.ts` does. A quote is compared with the hidden text, so no position has to be mapped back. The id of a photo is hidden too, because a client can write anything in it.
+- `extractions.delete_after`, 30 days. `delete_old_readings()` is called at the end of the timer's round. It goes by the clock of the database, and only `frd_timer` may call it.
 - The containers pass `FRD_OPENAI_COMPAT_*` and the model choice.
+- `FRD_READER_TIMEOUT_SECONDS`, 20 without it. Ollama is in `compose.yml` under the profile `local-model`.
 - To try it on Groq: `openai/gpt-oss-120b`, with `FRD_MAX_CALLS_PER_DAY` below 100. Check the name and the limits on the day, and use made-up data.
 
 ## Part 7
@@ -104,7 +109,7 @@ Both apps: `declined`, `arrival` and `receipt.lines` in the models, the code for
 - **Timer:** `next_due()` for `frd_timer` gives the earliest due time and nothing else. After each save the process compares it with the time it is set for. At start it does a full round. It never sleeps for longer than six hours.
 - **First set-up:** `FRD_FIRST_ORG`, `FRD_FIRST_AREA`, `FRD_FIRST_COUNTRY`, `FRD_FIRST_ADMIN_LOGIN`, `FRD_FIRST_ADMIN_PASSWORD`. Used only when there is no organisation.
 - **The owner's login** must be able to pass row security, because the functions that run as the owner read forced tables. The app's logins must not. The set-up checks both and stops with a clear message.
-- **Practice:** `org_nodes.practice` is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
+- **Practice:** `org_nodes.practice`, from `020`, is set when the area is made, and a trigger refuses a change. `people.made_up` marks the partners. `practice.ts` finds an offer that waits for a made-up person and sends that person's ordinary command after 20 to 60 seconds. The event has `practice: true`. The offline reader is always used there.
 - **Backups:** an encrypted dump, and a small file with the newest audit hash of each organisation. `restore-check` restores into an empty database, runs the audit check and compares.
 - **Load check:** 200 made-up people with open lists and 20 runs at once, against a local container. The report gives the numbers, whatever they are.
 

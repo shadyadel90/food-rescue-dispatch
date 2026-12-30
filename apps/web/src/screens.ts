@@ -1,10 +1,11 @@
-import { allowedLineIds, CLOSE_REASONS, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type Status } from '@frd/domain';
-import { button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, resolver, reviewBox, ruleRows, SITE, stepper, takeButton, verdict, western, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
+import { allowedLineIds, CLOSE_REASONS, CLOSED, describeWarning, formatDate, formatDistance, isMine, MAX_CODE_ATTEMPTS, needsColleague, type Lang, type LineFacts, type Offer, type Role, type RuleResult, type Status } from '@frd/domain';
+import { ARRIVAL, arrivalNote, arriveForm, button, cap, DECISION_ICON, docket, esc, Fmt, icon, lineForm, crate, numberBox, pin, readBackText, readWhen, receiptForm, resolver, reviewBox, ruleRows, SITE, stepper, takeButton, verdict, western, whenBox, yesNo, type IconName, type Page, type PlaceKey } from '@frd/ui';
 import { desk, page as adminPage, tabs } from './admin.ts';
 import type { Choice, Me } from './api.ts';
 import { CLOSING } from './closing-words.ts';
 import { join, trainingNote } from './join.ts';
 import { JOIN } from './join-words.ts';
+import { isView, viewPage } from './overview.ts';
 import { PLACES } from './place-words.ts';
 import { WORDS, type Words } from './words.ts';
 
@@ -12,7 +13,7 @@ export interface State {
   lang: Lang; me: Me | null; now: string; load: 'loading' | 'ready' | 'failed'; trace: string | null; offline: boolean; seenAt: string;
   open: Offer[]; closed: Offer[]; next: string | null; totals: { day: string; status: Status; n: number }[] | null;
   id: string | null; offer: Offer | null; code: string | null; form: LineFacts[]; editing: boolean; dirty: boolean; stale: boolean; asking: boolean; ownPassword: boolean;
-  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; /** The places to choose from, once a dispatcher has asked for them. */ choices: Choice[] | null; busy: boolean; note: string | null; error: string | null; /** `refused` is the server's word for why it did not take the offer. */ queue: { clientKey: string; message: string; refused?: string }[]; draft: string;
+  door: { torn: boolean | null; spoil: boolean | null }; /** What stands in the code and count boxes, so a new drawing does not reset them. */ typed: Record<string, string>; /** The places to choose from, once a dispatcher has asked for them. */ choices: Choice[] | null; /** The destination signs without a code, and says when the food came. */ alone: boolean; /** What the check stopped for the time that was stated. */ late: RuleResult[]; busy: boolean; note: string | null; error: string | null; /** `refused` is the server's word for why it did not take the offer. */ queue: { clientKey: string; message: string; refused?: string }[]; draft: string;
 }
 export const EMPTY_LINE: LineFacts = { lineId: 'l1', itemCode: null, quantity: null, unit: null, fillings: null, needsChilling: null, bakedAt: null, printedDate: null, allergens: null, allergenCheckExhausted: false, packaged: null, packagingDamaged: null, leftUnattended: null, servedBefore: null, homeMade: null, spoilage: null, qualityInspection: null, keptAs: null, tempC: null, tempAt: null, minutesOut: null, review: null };
 const DRAFT: Status[] = ['CAPTURED', 'NEEDS_INFO', 'READ_BACK'];
@@ -65,8 +66,9 @@ export function home(st: State): string {
   const w = WORDS[st.lang], role = st.me!.role;
   if (st.load === 'loading') return `<section class="wait" aria-busy="true"><h1>${w.title[role]}</h1><p>${w.loading}</p><div class="ghosts" aria-hidden="true">${'<i></i>'.repeat(4)}</div></section>`;
   if (st.load === 'failed') return `<section class="wait"><h1>${w.failed}</h1><p>${w.failedHint}</p>${actions(button('retry', w.retry, 'main', 'restart'))}${st.trace ? `<p class="note">${w.trace} <bdi>${esc(st.trace.slice(0, 12))}</bdi></p>` : ''}</section>`;
+  if (isView(desk.tab)) return viewPage(desk.tab, tabs(st.lang, st.me!), st.lang, st.me!);
   if (role === 'admin' && desk.tab !== 'offers') return adminPage(st.lang, st.me!);
-  return `<section class="app">${role === 'admin' ? tabs(st.lang) : ''}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : role === 'volunteer' ? trainingNote(st.lang) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
+  return `<section class="app">${tabs(st.lang, st.me!)}<h1>${w.title[role]}</h1>${role === 'admin' ? `<p class="lead">${w.readOnly}</p>` : ''}<div class="split-view"><div class="lists">${st.me!.noPlace ? `<p class="hold">${PLACES[st.lang].noPlace}</p>` : role === 'donor' ? compose(st, w) : role === 'volunteer' ? trainingNote(st.lang) : ''}${lists(st, w)}</div>${detail(st, w)}</div>${st.totals ? totals(st, w) : ''}</section>`;
 }
 function compose(st: State, w: Words): string {
   return `<section class="compose"><label for="message"><strong>${w.ask}</strong><span class="note" id="ask-hint">${w.askHint}</span></label>
@@ -118,7 +120,7 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
   const { role, id: me } = st.me!, { s } = f, desk = SITE[st.lang].desk, off = st.offline;
   const wait = (text: string, more = '') => `${title(desk.status[o.status])}<p>${text}</p>${more}`;
   const withdraw = role === 'donor' || role === 'dispatcher' ? (st.asking ? `<div class="sure"><p>${w.withdrawSure}</p>${button('withdraw', w.yes)}${button('keep', w.keep)}</div>` : `<p class="aside">${button('ask', w.withdraw)}</p>`) : '';
-  if (CLOSED.includes(o.status)) return o.status === 'BLOCKED' ? ruling(o, f) : wait(o.closure ? CLOSING[st.lang].ended : s.done[o.status] ?? '', o.closure ? `<p class="note">${CLOSING[st.lang].reasons[o.closure.reason]}</p>` : served(st, o, f));
+  if (CLOSED.includes(o.status)) return o.status === 'BLOCKED' ? ruling(o, f) : wait(o.closure ? CLOSING[st.lang].ended : s.done[o.status] ?? '', o.closure ? `<p class="note">${CLOSING[st.lang].reasons[o.closure.reason]}</p>` : arrivalNote(o, f, st.now) + served(st, o, f));
   if (st.editing) return facts(st, page, f, w);
 
   if (DRAFT.includes(o.status)) return role === 'dispatcher' ? wait(w.waits.donor, `${actions(button('edit', w.state, 'quiet', 'clipboard'))}<p class="note">${w.stateHint}</p>${withdraw}`) : wait(w.waits.donor);
@@ -149,12 +151,17 @@ function body(st: State, o: Offer, page: Page, f: Fmt, w: Words): string {
       <div class="asks">${yesNo('door.torn', s.torn, st.door.torn, f)}${yesNo('door.spoil', s.doorSpoil, st.door.spoil, f)}</div>${actions(button('handover', s.handover, 'main', 'check'), button('release', w.release))}`;
   }
   // Picked up. When the time to sign is over, a dispatcher can end the run, with a reason.
+  const a = ARRIVAL[st.lang], second = o.arrivalCode, came = arrivalNote(o, f, st.now), again = role === 'dispatcher' && !o.arrival ? button('reissue-arrival', a.newCode, second?.locked ? 'main' : 'quiet', 'headset') : '';
   if (role === 'dispatcher' && o.receiptOverdue) {
     const c = CLOSING[st.lang];
-    return wait(c.overdue, st.asking ? `<div class="sure"><p>${c.sure}</p>${CLOSE_REASONS.map((x) => button('end-run', c.reasons[x], 'quiet', undefined, x)).join('')}${button('keep', c.keep)}</div>` : actions(button('ask', c.end, 'quiet')));
+    return wait(c.overdue, came + (st.asking ? `<div class="sure"><p>${c.sure}</p>${CLOSE_REASONS.map((x) => button('end-run', c.reasons[x], 'quiet', undefined, x)).join('')}${button('keep', c.keep)}</div>` : actions(button('ask', c.end, 'quiet'), again)));
   }
-  if (role !== 'charity') return wait(w.travelling);
-  return `${title(s.receiptAsk)}${plan([[s.carried, travelling(o, f).map((x) => esc(`${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: o.handover!.counts![x.l.lineId]! })}`)).join('<br>')]])}${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}${off ? `<p class="note">${w.needsNet}</p>` : ''}`;
+  if (role === 'volunteer' && second && !o.arrival) return second.locked ? wait(a.lockedVolunteer) : `${title(a.atDoor)}${arriveForm(o, f, st.typed['arrival-code'])}`;
+  if (role !== 'charity') return o.arrival ? `${title(w.arrived)}${came}` : wait(role === 'dispatcher' && second?.locked ? a.lockedDesk : w.travelling, again && actions(again));
+  // The code first. Whoever has no volunteer with a phone at the door signs alone and says when the food came.
+  if (!o.arrival && second && !st.alone) return `${title(a.codeTitle)}${second.locked ? `<p>${f.s.locked}</p>` : `<div class="phone"><output dir="ltr" aria-labelledby="work-h">${st.code ? pin(st.code, f) : ''}</output></div><p>${a.codeTell}</p>`}<p class="aside">${button('alone', a.alone)}</p>`;
+  const time = o.arrival ? `<p>${esc(a.at.code(f.at(o.arrival.at, st.now)))}</p>` : st.late.length > 0 ? `<p>${esc(a.at.stated(f.at(readWhen(o, o.timeZone, st.typed['arrived'] ?? '') ?? st.now, st.now)))}</p>${actions(button('change-time', a.changeTime))}` : whenBox(o, f, st.now, st.typed['arrived']);
+  return `${title(s.receiptAsk)}${plan([[s.carried, travelling(o, f).map((x) => esc(`${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: o.handover!.counts![x.l.lineId]! })}`)).join('<br>')]])}${time}${receiptForm(o, f, o.arrival?.report.results ?? st.late, st.typed, st.asking)}${!o.arrival && second ? `<p class="aside">${button('alone-stop', a.back)}</p>` : ''}${off ? `<p class="note">${w.needsNet}</p>` : ''}`;
 }
 const closes = (st: State, o: Offer) => { const at = placeOf(st, o).closes, [h, m] = (at ?? '').split(':').map(Number); return at ? new Intl.DateTimeFormat(st.lang === 'ar' ? 'ar-EG' : st.me!.country === 'US' ? 'en-US' : 'en-GB', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h, m))) : ''; };
 function facts(st: State, page: Page, f: Fmt, w: Words): string {

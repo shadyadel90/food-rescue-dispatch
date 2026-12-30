@@ -2,6 +2,7 @@ import { CircuitBreaker, type Actor, type Extraction } from '@frd/domain';
 import { cacheKey, MemoryCache, type ExtractionCache } from './cache.ts';
 import { dropUnsupported, type Unsupported } from './evidence.ts';
 import { scanForInstructions } from './injection.ts';
+import { maskInput } from './mask.ts';
 import { costMicroUsd, type QuotaStore } from './meter.ts';
 import { buildPrompt, PROMPT_VERSION } from './prompt.ts';
 import { EXTRACTION_SCHEMA, validate } from './schema.ts';
@@ -35,7 +36,8 @@ export class Gateway {
   get providerIds(): string[] { return this.#o.providers.map((p) => p.id); }
 
   /** One gateway should serve every request, since the cache and the breakers live in it. Pass a quota store when it differs by request. */
-  async extract(input: ExtractionInput, scope: Scope, quota: QuotaStore = this.#o.quota): Promise<ExtractResult> {
+  async extract(asWritten: ExtractionInput, scope: Scope, quota: QuotaStore = this.#o.quota): Promise<ExtractResult> {
+    const input = maskInput(asWritten); // nothing below may see the text as it was written
     const { cache, clock, providers } = this.#o;
     const steps: TraceStep[] = [];
     const add = (stage: TraceStage, code: string, status: TraceStep['status'] = 'ok', params: TraceStep['params'] = {}, more: Partial<TraceStep> = {}) => { steps.push({ stage, code, status, params, ...more }); };

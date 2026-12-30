@@ -64,7 +64,7 @@ private val secretKeys = KeyboardOptions(keyboardType = KeyboardType.Password, a
     BackHandler(picking && desk.hasServer) { picking = false }
     if (picking) Screen(if (desk.hasServer) ({ picking = false }) else null, w("back"), actions = { lang() }) {
         Crate(); Gap(24); Title(w("samplePick")); Gap(8); Quiet(w("sampleHint")); if (!desk.hasServer) { Gap(8); Small(w("noServer"), align = androidx.compose.ui.text.style.TextAlign.Center) }; Gap(40)
-        Notice(st.error, null)
+        Notice(st.error, st.note)
         if (st.busy) Spinner() else Rows(listOf("donor", "dispatcher", "charity", "volunteer", "dispatcher2")) { who -> LinkRow(if (who == "dispatcher2") w("sampleSecond") else w("who.$who"), tag = "as.$who") { go { signInToSample(who) } } }
     } else Screen(null, "", actions = { MainButton(w("signIn"), !st.busy && branch.isNotBlank() && login.isNotBlank() && password.isNotEmpty(), "signIn", ::enter); QuietButton(w("sample"), !st.busy, "sample") { picking = true }; lang() }) {
         Gap(16); Title(w("name")); Gap(32)

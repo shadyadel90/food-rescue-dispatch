@@ -6,7 +6,7 @@ The aim: a version that people can really try, on made-up data, in more than one
 
 ## The order
 
-One small pull request for each part, with its tests, merged when every check is green.
+One small pull request for each part, with its tests, merged when every check is green. Part 5 was built before part 4, because GitHub's queue for Macs was long.
 
 | Part | What changes | Decision |
 |---|---|---|

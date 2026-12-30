@@ -80,7 +80,11 @@ public final class AppModel {
             self.me = me
             if let server = Formats.date(me.now) { skew = server.timeIntervalSince(services.now()) }
             if me.mustChange { phase = .choosePassword; return }
-            prepareOutbox(for: me, token: token)
+            // The keychain and the encrypted database are opened away from the thread that draws. Making the key of the database is slow on purpose, and on a busy phone the app stood still for it.
+            let open = services.outbox, owner = me.id
+            let store = await Task.detached(priority: .userInitiated) { open(owner) }.value
+            guard mine == turn else { return }
+            prepareOutbox(store, token: token)
             phase = .ready
             await sync()
             await refresh()
@@ -93,8 +97,7 @@ public final class AppModel {
             phase = .ready
         }
     }
-    private func prepareOutbox(for me: Me, token: String) {
-        let store = services.outbox(me.id)
+    private func prepareOutbox(_ store: (any OutboxStore)?, token: String) {
         self.store = store
         canWriteOffline = store != nil
         // There is no refresh on the server: a session lasts eight hours. The queue only ever uses the token of the person who wrote it.

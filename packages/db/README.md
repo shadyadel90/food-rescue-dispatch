@@ -22,11 +22,13 @@ Postgres schema and a small client that sets the scope for each transaction.
 | `016_sign_in_limit.sql` | Tries to sign in, counted before the password is checked, and kept over a restart |
 | `017_places.sql` | Many sources and destinations in one branch, the place of a person, row security by place, the destination in results and approvals, people served |
 | `018_joining.sql` | People who ask to join: a role that sees nothing, requests, training passes, and an approval that only an admin of the area can give |
+| `019_arrival.sql` | The result of the check on arrival, the lock on a receipt, and row security by offer for its history, results, approvals, readings and trail |
+| `020_overview.sql` | The right to see counts over all areas and countries of an organisation, the one function that gives them, and a mark for practice areas |
 
 | Login | May write |
 |---|---|
 | `frd_app` | Offers, approvals, history, files, notifications and some fields of a person. For an admin also people, branches and parties. **Not** rule results |
-| `frd_rules` | Rule results, and nothing else |
+| `frd_rules` | Rule results and arrival results, and nothing else |
 | `frd_ai` | Readings and costs. It may correct the cost of a call, and nothing else |
 | `frd_timer` | Nothing. It sees where an offer is and when it is due |
 | `frd_audit` | Nothing. It reads the audit trail of one tenant |
