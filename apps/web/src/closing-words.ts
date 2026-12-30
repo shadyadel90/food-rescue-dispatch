@@ -1,6 +1,6 @@
 import type { CloseReason, Lang } from '@frd/domain';
 
-/** For a run that nobody at the charity signed for. Only the web app has this screen. */
+/** For a run that nobody at the charity signed for. The phones take these words too. */
 export interface ClosingWords { overdue: string; end: string; sure: string; reasons: Record<CloseReason, string>; keep: string; ended: string; events: Record<string, string> }
 export const CLOSING: Record<Lang, ClosingWords> = {
   en: {
