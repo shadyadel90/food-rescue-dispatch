@@ -21,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0 # the secret scan reads every commit
       - name: No secret in any commit
-        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --verbose --no-banner
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 git /repo --redact --no-banner
       - uses: actions/setup-node@v5
         with:
           node-version: 22
