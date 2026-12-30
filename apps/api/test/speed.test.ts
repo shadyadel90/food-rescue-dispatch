@@ -40,7 +40,9 @@ test('a volunteer with few runs does not read everyone else’s', async () => {
 });
 test('totals never open an offer, and the spreadsheet reads only its days', async () => {
   const who = await as('dispatcher'), t = await look(() => service.totals(who, 14)); good(t.at, 'offers_newest', 600); assert.match(t.at.scans[0]!, /Only/);
-  const e = await look(() => service.export(who, 14)); good(e.at, 'offers_newest', 600); assert.equal(e.out.offers.length, t.out.reduce((n, x) => n + x.n, 0));
+  const e = await look(() => service.export(who, 14));
+  // Postgres walks the index, or first notes in it which pages hold those days. How the teams happen to lie on the disk decides which one is cheaper, and both read only those days.
+  assert.match(e.at.scans.join(' + '), /^(Index Scan offers_newest|Bitmap Heap Scan offers \+ Bitmap Index Scan offers_newest)$/); assert.ok(e.at.read <= 600, `${e.at.read} rows read`); assert.equal(e.out.offers.length, t.out.reduce((n, x) => n + x.n, 0));
 });
 test('one offer, its trail and the timer read what they return', async () => {
   const who = await as('dispatcher'), id = (await service.list(who, false, null)).offers[0]!.id; good((await look(() => service.get(who, id))).at, 'offers_pkey', 1);
