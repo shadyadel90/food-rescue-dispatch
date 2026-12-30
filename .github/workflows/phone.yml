@@ -64,6 +64,8 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
           id="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone 1[67] Pro$|^iPhone 17$"))] | last | .udid')"
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
+          # Nothing here receives a push. The simulated phone's push service never got through, tried again without end, and its log alone took one and a half processors.
+          for d in system "user/$(id -u)"; do xcrun simctl spawn "$id" launchctl bootout "$d/com.apple.apsd" && echo "The push service of the simulated phone is off" && break; done || true
           xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           echo "PHONE=$id" >> "$GITHUB_ENV"
       - name: Build and try it
@@ -73,12 +75,24 @@ jobs:
           export TEST_RUNNER_STILLWARM_PASSWORD="$(sed -n 's/.*Password for everyone: //p' api.log)"
           export TEST_RUNNER_STILLWARM_API_PID="$(pgrep -f '^[^ ]*node [^ ]*apps/api/src/main.ts' | head -1)"
           export TEST_RUNNER_STILLWARM_SERVER=http://localhost:8787
+          export TEST_RUNNER_STILLWARM_WAITING="$RUNNER_TEMP/waiting"
+          # The app sometimes stands still for half a minute. When a test has waited twelve seconds for it, this writes down what the app and the Mac are busy with.
+          ( set +e; while sleep 2; do
+              since="$(stat -f %m "$TEST_RUNNER_STILLWARM_WAITING" 2>/dev/null)" || continue
+              if [ $(( $(date +%s) - since )) -lt 12 ]; then continue; fi
+              { date; uptime; ps -Aro pcpu,comm | head -8 | sed "s#/.*/##"; } >> standstill.txt 2>&1
+              for p in $(pgrep -x Stillwarm); do sample "$p" 3 -mayDie -file "$RUNNER_TEMP/sample.txt" > /dev/null 2>&1; sed -n '/^Call graph/,/^Total number/p' "$RUNNER_TEMP/sample.txt" | head -120 | cut -c1-220 >> standstill.txt; done
+              rm -f "$TEST_RUNNER_STILLWARM_WAITING"
+            done ) > /dev/null 2>&1 &
           only=(); for t in $TESTS; do only+=("-only-testing:StillwarmUITests/StillwarmUITests/$t"); done
-          run() { xcodebuild "$1" -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination "id=$PHONE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 2400 -maximum-test-execution-time-allowance 2400 "${only[@]}" CODE_SIGN_IDENTITY=- 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*ios/|Test Case|Executed|\*\* |(Offline|Dark) check|^Noted:"; }
+          run() { xcodebuild "$1" -project ios/Stillwarm.xcodeproj -scheme Stillwarm -destination "id=$PHONE" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 3600 -maximum-test-execution-time-allowance 3600 "${only[@]}" CODE_SIGN_IDENTITY=- 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*ios/|Test Case|Executed|\*\* |(Offline|Dark) check|^Noted:"; }
           set -o pipefail
           run build-for-testing || { tail -60 xcodebuild.log; exit 1; }
           # A phone that has just started keeps the Mac busy for minutes, and then a tap can take a minute and a half to arrive. So wait until it is quiet.
           for i in $(seq 60); do load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"; if [ "$load" -lt 4 ]; then break; fi; sleep 10; done; echo "The Mac is at load $load after $i looks"
+          { ps -Aro pcpu,comm | head -8 | sed "s#/.*/##"; } 2>/dev/null || true # head closes the pipe early, and that is no failure
+          # Xcode films every test unless the scheme says no. The film took more of the processor than everything else together, and the app stood still.
+          grep -q 'preferredScreenCaptureFormat = "screenshots"' ios/Stillwarm.xcodeproj/xcshareddata/xcschemes/Stillwarm.xcscheme
           # A phone that has just started can be too slow to answer the test runner. Then no test has run, and it is asked again. A test that fails is never run twice.
           for try in 1 2 3; do
             if run test-without-building; then exit 0; fi
@@ -86,6 +100,9 @@ jobs:
             echo "The simulated iPhone did not answer, try $try"; sleep 60
           done
           tail -60 xcodebuild.log; exit 1
+      - name: What the app was busy with, if it stood still
+        if: always()
+        run: cat standstill.txt 2>/dev/null || echo "It never did"
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

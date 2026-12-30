@@ -49,10 +49,11 @@ export const api = {
   one: async (id: string) => (await json<{ offer: Offer }>('GET', `/v1/offers/${id}`)).offer,
   submit: (clientKey: string, message: string) => json<{ offer: Offer | null }>('POST', '/v1/offers', { clientKey, message, photos: [] }),
   /** `seen` is the version of the facts on the screen. The server refuses a judgement about older ones. */
-  command: async (id: string, c: Command | { type: 'claim' | 'reissueCode' }, seen: number) => (await json<{ offer: Offer }>('POST', `/v1/offers/${id}/commands`, { ...c, seen })).offer,
+  command: async (id: string, c: Command | { type: 'claim' | 'reissueCode' | 'reissueArrivalCode' }, seen: number) => (await json<{ offer: Offer }>('POST', `/v1/offers/${id}/commands`, { ...c, seen })).offer,
   destinations: async (id: string) => (await json<{ destinations: Choice[] }>('GET', `/v1/offers/${id}/destinations`)).destinations,
   served: async (id: string, people: number) => (await json<{ offer: Offer }>('POST', `/v1/offers/${id}/served`, { people })).offer,
   code: async (id: string) => (await json<{ code: string }>('GET', `/v1/offers/${id}/handover-code`)).code,
+  arrivalCode: async (id: string) => (await json<{ code: string }>('GET', `/v1/offers/${id}/arrival-code`)).code,
   totals: async () => (await json<{ totals: { day: string; status: Status; n: number }[] }>('GET', '/v1/totals?days=14')).totals,
   ownPassword: (old: string, fresh: string) => json('POST', '/v1/me/password', { old, fresh }),
   people: async () => (await json<{ people: Account[] }>('GET', '/v1/admin/people')).people,

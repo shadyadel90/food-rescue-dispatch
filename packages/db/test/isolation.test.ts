@@ -5,7 +5,7 @@ import { withScope, type DbScope } from '../src/index.ts';
 import { freshDb, newOffer, seed, type Db, type Seeded } from './helpers.ts';
 
 let db: Db, a: Seeded, b: Seeded, region2: Seeded, branch2: Seeded, offerA: string;
-const TABLES = ['org_nodes', 'people', 'parties', 'offers', 'rule_results', 'approvals', 'offer_events', 'extractions', 'llm_costs', 'media_objects', 'notifications', 'served', 'applications', 'training_passes', 'tenants', 'regions'];
+const TABLES = ['org_nodes', 'people', 'parties', 'offers', 'rule_results', 'approvals', 'offer_events', 'extractions', 'arrival_results', 'audit_log', 'llm_costs', 'media_objects', 'notifications', 'served', 'applications', 'training_passes', 'tenants', 'regions'];
 before(async () => {
   db = await freshDb();
   a = await seed(db); b = await seed(db, { country: 'GB' });

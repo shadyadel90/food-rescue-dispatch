@@ -134,6 +134,13 @@ export function createApp(o: AppOptions): App {
         if (!code) throw new HttpError(409, 'wrong_status');
         return [200, { code }];
       }
+      case 'GET /v1/offers/:id/arrival-code': {
+        const offer = await mine(who, parts[2]!);
+        if (who.role !== 'charity') throw new HttpError(403, 'role_not_permitted');
+        const code = offers.revealArrivalCode(offer);
+        if (!code) throw new HttpError(409, 'wrong_status');
+        return [200, { code }];
+      }
       case 'GET /v1/offers/:id/audit': {
         if (who.role !== 'dispatcher' && who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
         await mine(who, parts[2]!);
@@ -261,13 +268,13 @@ export function createApp(o: AppOptions): App {
 }
 /** The page may load its own files, talk to its own server, and nothing else. */
 const WEB_HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'cache-control': 'no-cache' };
-const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
+const ROUTES = new Set(['GET /v1/me', 'POST /v1/me/password', 'GET /v1/me/application', 'GET /v1/me/training', 'POST /v1/me/training', 'GET /v1/admin/applications', 'POST /v1/admin/applications/:id', 'POST /v1/admin/branches/:id/joining', 'GET /v1/admin/people', 'POST /v1/admin/people', 'PATCH /v1/admin/people/:id', 'POST /v1/admin/people/:id/password', 'GET /v1/admin/branches', 'POST /v1/admin/branches', 'PATCH /v1/admin/branches/:id', 'GET /v1/admin/places', 'POST /v1/admin/places', 'PATCH /v1/admin/places/:id', 'GET /v1/admin/log', 'GET /v1/offers', 'GET /v1/offers/:id/destinations', 'POST /v1/offers/:id/served', 'GET /v1/totals', 'GET /v1/offers.csv', 'POST /v1/offers', 'GET /v1/offers/:id', 'GET /v1/offers/:id/handover-code', 'GET /v1/offers/:id/arrival-code', 'GET /v1/offers/:id/audit', 'POST /v1/offers/:id/commands', 'GET /v1/quota', 'GET /v1/policy-pack']);
 /** A charity does not see which other places were asked before it, or that they said no. */
 const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
 function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }
-/** The code hash is never sent out, not even to the volunteer. */
+/** The hash of a code is never sent out, not even to the volunteer. */
 /** With a language, the rule results and warnings also come as sentences, so the iPhone app explains a rule in the same words. */
-function view(role: Role, o: Offer, lang: Lang | null = null, place?: Place) { const { handover, codeTries: _, orders, ...all } = o, rest = role === 'charity' ? ownPart(all) : all; return { ...rest, ...(orders && role === 'dispatcher' ? { orders } : {}), ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at } }; }
+function view(role: Role, o: Offer, lang: Lang | null = null, place?: Place) { const { handover, arrivalCode: second, codeTries: _, orders, ...all } = o, rest = role === 'charity' ? ownPart(all) : all; return { ...rest, ...(orders && role === 'dispatcher' ? { orders } : {}), ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at }, ...(second ? { arrivalCode: { attempts: second.attempts, locked: second.locked } } : {}) }; }
 function send(res: ServerResponse, status: number, body: unknown): void {
   if (body instanceof Raw) { res.writeHead(status, { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-type': body.type, ...body.headers }).end(body.body); return; }
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(body)); }

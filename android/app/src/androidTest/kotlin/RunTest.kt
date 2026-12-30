@@ -37,10 +37,12 @@ class RunTest {
     } catch (e: org.junit.AssumptionViolatedException) { throw e } catch (e: Throwable) {
         runCatching { shot("stopped-$name") }
         val words = runCatching { app.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } } }.getOrDefault(emptyList())
-        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}", e)
+        // A password that is still typed means the form was never sent. An empty one means the server did not answer. Only its length is told.
+        val typed = runCatching { app.onAllNodesWithTag("password").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.EditableText)?.text?.length }.getOrNull()
+        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}${typed?.let { " | password letters: $it" } ?: ""} | the app is ${runCatching { app.activity.lifecycle.currentState.name }.getOrDefault("gone")}", e)
     }
     private fun see(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag), 30_000)
-    private fun wait(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), 30_000)
+    private fun wait(tag: String, millis: Long = 30_000) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), millis)
     /** Taps a thing that has come to rest, as a person does. The keyboard slides in after typing and moves the page, and a tap in that moment lands beside it. */
     private fun SemanticsNodeInteraction.tap() {
         var was: Any? = null // it is scrolled to each time, because the page scrolls back to the field while the keyboard slides
@@ -101,7 +103,7 @@ class RunTest {
     private fun code(): String = app.onAllNodesWithTag("code").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")?.filter(Char::isDigit) ?: ""
 
     @Test fun arabicRunsFromTheRight() = story("arabicRunsFromTheRight") {
-        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("20-ar-start"); tap("as.donor"); wait("new"); shot("21-ar-donor-home")
+        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("20-ar-start"); tap("as.donor"); wait("new", 90_000); shot("21-ar-donor-home")
         tap("new"); type("message", "عندي ٣٠ رغيف فينو سادة، مخبوزين النهارده الساعة ستة الصبح ومتغلفين"); tap("send"); app.waitUntil(30_000) { has("answer.no") || has("next") }; shot("22-ar-question")
     }
 

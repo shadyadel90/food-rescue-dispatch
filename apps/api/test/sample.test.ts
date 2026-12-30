@@ -1,7 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
-import { sampleOffers, seedDemo } from '../src/index.ts';
+import { lastAfternoon, sampleOffers, seedDemo } from '../src/index.ts';
 
 let db: Db;
 before(async () => { db = await freshDb(); });
@@ -18,4 +18,12 @@ test('sample data has every city in every kind of state, and only things that co
   assert.equal(await one("SELECT count(*)::int n FROM offer_events WHERE at > '2026-12-23T23:30:00Z'"), 0, 'nothing happens in the future');
   assert.ok(await one('SELECT count(DISTINCT created_at::date)::int n FROM offers') >= 5);
   await assert.rejects(fill(), /already has offers/);
+});
+
+test('the sample clock starts at an afternoon that has passed, at every hour of the day', () => {
+  const at = (iso: string) => new Date(lastAfternoon(Date.parse(iso))).toISOString();
+  assert.equal(at('2026-12-29T00:24:00Z'), '2026-12-28T14:00:00.000Z', 'in the morning it is the one of yesterday');
+  assert.equal(at('2026-12-29T13:59:59Z'), '2026-12-28T14:00:00.000Z');
+  assert.equal(at('2026-12-29T14:00:00Z'), '2026-12-29T14:00:00.000Z');
+  assert.equal(at('2027-01-01T03:00:00Z'), '2026-12-31T14:00:00.000Z');
 });

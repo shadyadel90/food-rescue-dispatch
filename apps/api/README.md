@@ -30,6 +30,7 @@
 | `POST /v1/offers` | Donor, for their own place. Dispatcher, where there is one source | Reads a message into a draft. The same key twice is one offer |
 | `GET /v1/offers/:id` | People in the same scope | Shows an offer. With `lang=ar` or `lang=en`, the rule results also come as sentences |
 | `GET /v1/offers/:id/handover-code` | Baker | Shows the code for the volunteer |
+| `GET /v1/offers/:id/arrival-code` | Charity | Shows the second code, until the volunteer has typed it |
 | `POST /v1/offers/:id/commands` | By role | Moves the offer, through `applyCommand` |
 | `GET /v1/offers/:id/destinations` | Dispatcher | Every open destination, best first, and what speaks against it |
 | `POST /v1/offers/:id/served` | Charity | How many people were served. A number only |

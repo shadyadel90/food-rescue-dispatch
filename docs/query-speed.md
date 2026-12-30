@@ -23,6 +23,8 @@ The data is invented: 100,160 offers over a year and about 485,000 audit entries
 | Changes by admins | 0.1 | 0.1 | 1 | 1 | 3 | 3 |
 | Timer, nothing due | 0.2 | 0.2 | 0 | 0 | 42 | 3 |
 
+Since 28 December 2026 row security also looks up, by its key, the offer that each entry of the trail belongs to. A trail of 8 entries then took 0.8 ms and 41 blocks.
+
 Rows read counts what Postgres looked at, not what it returned. A block is 8 KB.
 
 ## What was slow

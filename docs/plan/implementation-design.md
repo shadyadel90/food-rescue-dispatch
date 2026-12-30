@@ -57,20 +57,22 @@ Sketches of what each part adds. The code may improve them, and then this page c
 
 [ADR 0024](../adr/0024-a-code-at-both-doors.md). No new status, so lists, totals and the phones keep working: the offer stays `PICKED_UP` between arrival and signature.
 
-- In the offer: `arrivalCode { hash, attempts, locked }`, `arrival { at, by, how: 'code' | 'stated' }`, `receipt.lines { lineId: { received, refused, reason } }`.
-- `HandoverCodes` is used again with a key of its own (`arrival:<offer>`), so the two codes are independent.
-- `arrivalReport(lines, pack, { pickedUpAt, arrivedAt, timeZone })`: minutes out as the donor stated them plus the real minutes, the age of loose bread, and the printed date on the day of arrival. Closing time is left out, because somebody opened the door.
-- `arrival_results`, append only, written by `frd_rules`: `offer_id`, `no`, `arrived_at`, `picked_up_at`, `report`.
+- In the offer: `arrivalCode { hash, attempts, locked }`, `arrival { at, by, how: 'code' | 'stated' | 'signed', report }`, `receipt.lines { lineId: { received, refused, reason } }`.
+- `HandoverCodes` is used again with a key of its own (`arrival:<offer>`), so the two codes are independent. They are never the same four digits.
+- `arrivalReport(lines, pack, { pickedUpAt, arrivedAt, timeZone })`: minutes out as the donor stated them plus the real minutes, the age of loose bread, and the printed date on the day of arrival. Closing time is left out, because somebody opened the door. It answers yes or no for each line that was picked up, never Hold.
+- `arrival_results`, append only, written by `frd_rules`: `offer_id`, `arrived_at`, `picked_up_at`, `report`.
 
 | Command | Who | What it does |
 |---|---|---|
 | `arrive { code }` | The volunteer of the run | Sets the arrival by the server's clock and runs the check |
 | `reissueArrivalCode` | Dispatcher | A new code after a lock |
-| `receive { result, lines?, arrivedAt? }` | Charity | Signs. `arrivedAt` only when no code was used. With neither, the moment of signing counts |
+| `receive { result, lines?, arrivedAt? }` | Charity | Signs. `arrivedAt` only when no code was used. With neither, the moment of signing counts. `lines` names every line that was picked up, as `{ received, reason? }`. The server works out what was refused |
 
-All lines refused ends as `REJECTED`, otherwise `RECEIVED`. A `receive` for a line that the check refused gets `rules_not_allow`.
+All lines refused ends as `REJECTED`, otherwise `RECEIVED`. A `receive` for a line that the check refused gets `rules_not_allow` with the lines and the reasons, and saves nothing. `handover` gets the hash of the second code from the server.
 
-**Lock on `PICKED_UP` to `RECEIVED`:** an arrival result exists for this arrival time, the time lies between pickup and now, no line is over the count of the pickup, and only allowed lines are received. The few numbers of `015` are checked again with the real minutes.
+**Lock on `PICKED_UP` to `RECEIVED`:** an arrival result exists for this arrival time, the time lies between pickup and now, no line is over the count of the pickup, and only allowed lines are received. The few numbers of `015` and the use by date are checked again with the real time, when the result is stored. What was picked up and an arrival that is written down do not change.
+
+**Row security:** the history, results, approvals, readings and trail of an offer follow the offer. Whoever cannot see the offer finds none of them. Entries of the trail that name no offer are for the people who run the area.
 
 **Route:** `GET /v1/offers/:id/arrival-code` (charity). The export gains the arrival time and the refused counts.
 

@@ -427,10 +427,19 @@ final class StillwarmUITests: XCTestCase {
     private func launch(_ c: City, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-lang", c.lang, "-noPasswordSheet", "YES"] + extra
+        waiting(true)
         app.launch()
+        waiting(false)
         return app
     }
+    /// While a test waits for the app to answer there is a file. When that file grows old, the workflow writes down what the app is busy with.
+    private func waiting(_ now: Bool) {
+        guard let file = ProcessInfo.processInfo.environment["STILLWARM_WAITING"] else { return }
+        if now { FileManager.default.createFile(atPath: file, contents: nil) } else { try? FileManager.default.removeItem(atPath: file) }
+    }
     private func signOutIfNeeded(_ app: XCUIApplication, _ c: City) {
+        waiting(true)
+        defer { waiting(false) }
         let branch = app.textFields["branch"]
         if branch.waitForExistence(timeout: 8) { return }
         let settings = app.tabBars.buttons[c.settings]
@@ -496,6 +505,8 @@ final class StillwarmUITests: XCTestCase {
     }
     /// The bar at the bottom shows once signed in, and the spinner goes once the lists have come.
     private func loaded(_ app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        waiting(true)
+        defer { waiting(false) }
         if !app.tabBars.firstMatch.waitForExistence(timeout: 40) { shot("failed-loaded") }
         XCTAssertTrue(app.tabBars.firstMatch.exists, "\(message): no bar at the bottom", file: file, line: line)
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)
