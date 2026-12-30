@@ -37,7 +37,7 @@ test('an ordinary owner makes a backup with every row of every table, and the re
     assert.equal((await app.query('SELECT 1 FROM offers')).rowCount, 0, 'row security came back too');
     await assert.rejects(copy.query("UPDATE audit_log SET action = 'x'"), /append|only/i);
     await assert.rejects(restoreCheck({ url: db.url, key, file: b.file, keep: kept }), /already exists/); assert.deepEqual(await counts(copy), real, 'a database that was there is left alone');
-  } finally { await Promise.all([copy, audit, app].map((p) => p.end())); await root.query(`DROP DATABASE ${kept} WITH (FORCE)`); }
+  } finally { await Promise.all([copy, audit, app].map((p) => p.end())); await root.query(`DROP DATABASE ${kept}`); } // a pool says that it has ended a moment before its connections have. This waits for them, and FORCE would cut them off
   assert.equal((await restoreCheck({ url: db.url, key, file: b.file })).kept, null); assert.deepEqual(await databases(), []);
 });
 test('a login that cannot see every row gets no backup, and no half of one', async () => {
