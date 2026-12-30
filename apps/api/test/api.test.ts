@@ -462,3 +462,12 @@ test('a spreadsheet that would leave offers out is refused, and says so', async 
   await beside({ exportRows: n - 1 }, async (get) => { const r = await get('/v1/offers.csv?days=92', { headers }); assert.equal(r.status, 409); assert.deepEqual(await r.json(), { error: 'too_many_rows' }); });
   await beside({ exportRows: n }, async (get) => assert.equal((await get('/v1/offers.csv?days=92', { headers })).status, 200));
 });
+test('the log says who signed in, which wrong tries belong together and when a login was locked, and never what was typed', async () => {
+  const d = demo.GB, typed = `Typed-${randomUUID()}`, enter = (login: string, password: string) => call('POST', '/v1/sessions', null, { tenantId: d.tenantId, regionId: d.regionId, countryCode: d.countryCode, login, password });
+  const from = lines.length; await enter('charity-gb', 'demo-password'); await enter('charity-gb', typed); for (let i = 0; i < 11; i++) await enter(typed, typed);
+  await new Promise((r) => setTimeout(r, 50));
+  const all = lines.slice(from), said = all.map((l) => JSON.parse(l)).filter((l) => l.msg.startsWith('sign-in')), id = (await db.owner.query('SELECT id FROM people WHERE tenant_id = $1 AND login = $2', [d.tenantId, 'charity-gb'])).rows[0].id;
+  assert.deepEqual(said.map((l) => [l.msg, l.result, l.user_id]), [['sign-in', 'ok', id], ['sign-in', 'failed', id], ...Array.from({ length: 10 }, () => ['sign-in', 'failed', undefined]), ['sign-in locked', 'locked', undefined]]);
+  assert.equal(new Set(said.slice(2).map((l) => l.tries)).size, 1); assert.notEqual(said[0].tries, said[2].tries); assert.ok(said.every((l) => l.trace_id && l.tries));
+  assert.doesNotMatch(all.join('\n').toLowerCase(), new RegExp(typed.toLowerCase()));
+});
