@@ -38,7 +38,8 @@ extension AppModel.Services {
               server.scheme == "https" || here.contains(server.host ?? "") else {
             preconditionFailure("Set STILLWARM_SERVER in the build settings of the Stillwarm target to an https address")
         }
-        let session = KeychainSession()
+        let session = KeychainSession(isNewInstall: !UserDefaults.standard.bool(forKey: "installed"))
+        UserDefaults.standard.set(true, forKey: "installed")
         return Self(client: APIClient(baseURL: server, session: session), session: session, transport: HTTPTransport(baseURL: server)) { userId in
             // Without a safe place to keep it, an offer is not taken down at all. The screen then says so.
             guard let key = try? OutboxKey.load(service: "stillwarm.outbox"),

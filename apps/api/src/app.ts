@@ -17,13 +17,13 @@ class Raw { readonly type: string; readonly body: Buffer | string; readonly head
 /** Someone who has asked to join. No role that the rest of the app knows, so the compiler lets them reach nothing but `applicantRoute`. */
 interface Applicant extends Omit<Person, 'role'> { role: 'applicant' }
 type Who = (Person | Applicant) & { name: string; mustChange: boolean };
-interface Seen { route: string; who: Who | null; offer: string | null }
+interface Seen { trace: string; route: string; who: Who | null; offer: string | null }
 class HttpError extends Error { readonly status: number; constructor(status: number, code: string) { super(code); this.status = status; } }
 export interface App extends Server { /** Moves what is due. Call it every half minute. */ sweep(): Promise<number> }
 
 export function createApp(o: AppOptions): App {
   const now = o.now ?? Date.now, limits = o.limits ?? { maxCallsPerDay: 200, maxMicroUsdPerDay: 1_000_000 }, simulated = o.simulatedCosts ?? (() => true), log = o.log ?? (() => {});
-  const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret);
+  const hasher = new PasswordHasher(), tokens = new TokenSigner(o.secret, now), codes = new HandoverCodes(o.secret), markKey = randomBytes(32);
   const quotaFor = (s: DbScope) => new PgQuotaStore(o.pools.ai, s, limits, simulated);
   const admin = new AdminService(o.pools.app, hasher, now), joining = new JoinService(o.pools.app, hasher, now, o.secret);
   const offers = new OfferService({ pools: o.pools, codes, now, gateway: o.gateway, quotaFor });
@@ -39,16 +39,19 @@ export function createApp(o: AppOptions): App {
   const LIMIT = 10, WAIT = '15 minutes';
   const takeTry = async (key: Buffer) => { if (!(await o.pools.app.query<{ ok: boolean }>('SELECT take_sign_in_try($1, $2, $3, $4) AS ok', [key, new Date(now()), LIMIT, WAIT])).rows[0]!.ok) throw new HttpError(429, 'too_many_tries'); };
   const endTry = (key: Buffer, signedIn: boolean) => o.pools.app.query('SELECT end_sign_in_try($1, $2)', [key, signedIn]);
-  async function signIn(body: unknown) {
+  async function signIn(body: unknown, trace_id: string) {
     const b = parseBranchSession(body), at = b && (await o.pools.app.query<{ tenant_id: string; region_id: string; country_code: string }>('SELECT * FROM branch_for_sign_in($1)', [b.branch.trim().toLowerCase()])).rows[0];
     // An unknown branch goes on like an unknown login, so the answer does not say which one was wrong.
     const s = b ? { tenantId: at?.tenant_id ?? NOBODY, regionId: at?.region_id ?? NOBODY, countryCode: at?.country_code ?? 'XX', login: b.login.trim().toLowerCase(), password: b.password } : parseSession(body);
     if (!s) throw new HttpError(400, 'not_valid');
     const key = createHmac('sha256', o.secret).update(`sign-in ${s.tenantId} ${s.login}`).digest();
-    await takeTry(key);
+    // People type passwords in the login box, so the log gets a mark in its place. The same login has the same mark until the server restarts.
+    const tries = createHmac('sha256', markKey).update(key).digest('base64url').slice(0, 12), told = (result: 'ok' | 'failed' | 'locked', user_id?: string) => log(result === 'locked' ? 'sign-in locked' : 'sign-in', { trace_id, result, tries, user_id, tenant_id: at || !b ? s.tenantId : undefined });
+    await takeTry(key).catch((e: unknown) => { if (e instanceof HttpError) told('locked'); throw e; });
     // A try that ends in a fault, such as a full queue, was never checked, so it does not count.
-    const p = await checkPassword(s).catch(async (e: unknown) => { await endTry(key, false).catch(() => {}); throw e; });
-    if (!p) throw new HttpError(401, 'sign_in_failed');
+    const { ok, person: p } = await checkPassword(s).catch(async (e: unknown) => { await endTry(key, false).catch(() => {}); throw e; });
+    told(ok ? 'ok' : 'failed', p?.id);
+    if (!p || !ok) throw new HttpError(401, 'sign_in_failed');
     await endTry(key, true);
     return { token: tokens.sign({ userId: p.id, tenantId: s.tenantId, regionId: s.regionId, countryCode: s.countryCode, orgPath: p.org_path, session: String(p.session_no) }, 8 * 3600) };
   }
@@ -57,7 +60,7 @@ export function createApp(o: AppOptions): App {
     const p = await withScope(o.pools.app, { ...s, orgPath: root, userId: NOBODY }, async (c) => (await c.query<{ id: string; org_path: string; password_hash: string | null; session_no: number }>('SELECT id, org_path::text, password_hash, session_no FROM people WHERE login = $1 AND closed_at IS NULL', [s.login])).rows[0]);
     // An unknown login still costs one hash, so the answer time does not reveal it.
     const ok = p?.password_hash ? await hasher.verify(p.password_hash, s.password) : (await hasher.hash(s.password), false);
-    return ok ? p : null;
+    return { ok, person: p };
   }
 
   async function route(req: IncomingMessage, seen: Seen): Promise<[number, unknown]> {
@@ -66,7 +69,7 @@ export function createApp(o: AppOptions): App {
     if (at === 'GET /readyz') { seen.route = at; return ready(); }
     const file = req.method === 'GET' ? o.web?.get(pathname) : undefined;
     if (file) { seen.route = `GET ${pathname}`; return [200, new Raw(file.type, file.body, WEB_HEADERS)]; }
-    if (at === 'POST /v1/sessions') { seen.route = at; return [201, await signIn(await json(req))]; }
+    if (at === 'POST /v1/sessions') { seen.route = at; return [201, await signIn(await json(req), seen.trace)]; }
     if (at === 'GET /v1/join/areas') { seen.route = at; return [200, { areas: await joining.areas() }]; }
     if (at === 'POST /v1/join') {
       seen.route = at; const p = parseJoin(await json(req)); if (!p) throw new HttpError(400, 'not_valid');
@@ -243,7 +246,7 @@ export function createApp(o: AppOptions): App {
     return offer;
   }
   const server = createServer((req, res) => {
-    const started = performance.now(), trace = traceId(req.headers.traceparent, () => randomBytes(16).toString('hex')), seen: Seen = { route: 'unmatched', who: null, offer: null };
+    const started = performance.now(), trace = traceId(req.headers.traceparent, () => randomBytes(16).toString('hex')), seen: Seen = { trace, route: 'unmatched', who: null, offer: null };
     res.setHeader('x-trace-id', trace);
     if (o.https) res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
     // The route is logged as a pattern and the offer by its id. A raw address could hold anything a caller typed.
