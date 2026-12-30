@@ -40,5 +40,7 @@ export function gatewayFromEnv(env: Env = process.env, o: Partial<GatewayOptions
   if (env['FRD_OPENAI_COMPAT_API_KEY']) providers.push(new OpenAICompatibleProvider({ apiKey: env['FRD_OPENAI_COMPAT_API_KEY'], baseUrl: need(env, 'FRD_OPENAI_COMPAT_BASE_URL'), model: need(env, 'FRD_OPENAI_COMPAT_MODEL'), price: priceFrom(env, 'FRD_OPENAI_COMPAT'), ...(fetch ? { fetch } : {}) }));
   if (providers.length === 0) providers.push(new MockProvider());
   const quota = new MemoryQuotaStore(limitsFromEnv(env));
-  return new Gateway({ providers, quota, ...rest });
+  // A model on an ordinary computer can need a minute or more.
+  const wait = env['FRD_READER_TIMEOUT_SECONDS'] ? { timeoutMs: whole(env, 'FRD_READER_TIMEOUT_SECONDS') * 1000 } : {};
+  return new Gateway({ providers, quota, ...wait, ...rest });
 }

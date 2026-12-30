@@ -60,10 +60,10 @@ button.main:hover { background: color-mix(in srgb, var(--action-bg) 90%, #000); 
 button.main .icon { display: none; }
 button.quiet { min-height: var(--touch); background: none; color: var(--soft); font-weight: 400; padding-inline: 12px; }
 button.quiet:hover { color: var(--ink); }
-select, textarea, input.num, input.code, input[type='date'] { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0; border-radius: var(--radius-md); background: var(--paper); }
+select, textarea, input.num, input.code, input[type='date'], input[type='datetime-local'] { width: 100%; min-height: var(--tall); padding: 8px 20px; border: 0; border-radius: var(--radius-md); background: var(--paper); }
 select { appearance: none; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23807f78' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 20px; padding-inline-end: 40px; text-overflow: ellipsis; }
 [dir='rtl'] select { background-position: left 14px center; }
-select, input.num, input[type='date'] { height: var(--tall); font-size: var(--size-m); line-height: 1.5; } /* one height for every box in a row */
+select, input.num, input[type='date'], input[type='datetime-local'] { height: var(--tall); font-size: var(--size-m); line-height: 1.5; } /* one height for every box in a row */
 input.num, input.code { font-variant-numeric: tabular-nums; }
 textarea { resize: vertical; line-height: 1.7; padding-block: 12px; min-height: calc(3 * 1.7em + 24px); field-sizing: content; } /* whole lines, never half of one */
 input[type='radio'], input[type='checkbox'], input[type='range'] { accent-color: var(--accent); }
@@ -229,6 +229,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .orders q { display: block; border-inline-start: 2px solid var(--hold); padding-inline-start: 12px; margin-block: 6px; }
 .orders p:first-child { display: flex; gap: 8px; align-items: center; color: var(--hold); }
 .counts { display: grid; gap: 16px; }
+.counts .why { margin-block-start: 12px; } .counts .why[hidden] { display: none; }
 .counts > div:has(.stepper) { text-align: center; }
 .stepper { display: flex; align-items: center; justify-content: center; gap: 16px; padding-block: 16px; }
 .stepper .step { width: 52px; min-height: 52px; padding: 0; font-size: 1.5rem; font-weight: 400; }

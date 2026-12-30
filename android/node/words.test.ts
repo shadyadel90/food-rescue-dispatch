@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { KIND_OF, STATUSES } from '@frd/domain';
+import { CLOSE_REASONS, KIND_OF, REFUSE_REASONS, STATUSES } from '@frd/domain';
 import { food, sample, words } from './build.ts';
 
 const root = new URL('../', import.meta.url), read = (f: string) => readFileSync(new URL(f, root), 'utf8');
@@ -26,6 +26,12 @@ test('no screen has a sentence written into it, so nothing stays in English on a
 test('the app knows every status, and asks about every item', () => {
   const m = read('core/src/main/kotlin/Models.kt'), block = m.slice(m.indexOf('enum class Status'), m.indexOf('val isClosed')); assert.deepEqual([...block.matchAll(/\b[A-Z_]{4,}\b/g)].map(String), [...STATUSES]);
   assert.deepEqual(Object.keys(food().items), Object.keys(KIND_OF));
+});
+test('the reasons are the ones that the server takes, and each has its words', () => {
+  const steps = read('core/src/main/kotlin/Steps.kt'), listed = (name: string) => [...steps.match(new RegExp(`val ${name} = listOf\\((.*)\\)`))![1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+  assert.deepEqual(listed('REFUSE_REASONS'), [...REFUSE_REASONS]); assert.deepEqual(listed('CLOSE_REASONS'), [...CLOSE_REASONS]);
+  for (const x of REFUSE_REASONS) assert.ok(en[`arrival.reasons.${x}`], x); for (const x of CLOSE_REASONS) assert.ok(en[`closing.reasons.${x}`], x);
+  assert.equal(en['arrival.at.code'], 'The food arrived at {1}.'); assert.equal(en['named.stated'], '{1} stated that the food arrived at {2}.');
 });
 test('no temperature limit is written in Kotlin', () => { for (const { f, text } of kotlin) assert.doesNotMatch(text, /maxC|minC|maxMinutesOut|maxAgeHours/, f); });
 test('the sample is one file that asks nobody for anything', async () => { const js = await sample(false); assert.match(js, /globalThis/); assert.doesNotMatch(js, /\bfetch\(|XMLHttpRequest|require\("node:/); });

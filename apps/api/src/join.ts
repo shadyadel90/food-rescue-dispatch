@@ -41,7 +41,7 @@ export class JoinService {
   constructor(pool: Pool, hasher: PasswordHasher, now: () => number, secret: string) { this.#pool = pool; this.#hasher = hasher; this.#now = now; this.#secret = secret; }
   #iso(): string { return new Date(this.#now()).toISOString(); }
 
-  async areas(): Promise<{ code: string; country: string }[]> { return (await this.#pool.query<{ code: string; country: string }>('SELECT code, country FROM join_areas()')).rows; }
+  async areas(): Promise<{ code: string; country: string; practice?: true }[]> { return (await this.#pool.query<{ code: string; country: string; practice: boolean }>('SELECT code, country, practice FROM join_areas()')).rows.map(({ practice, ...a }) => (practice ? { ...a, practice } : a)); }
   /** Counted for the area and not for the login, because someone who floods the form brings a new login each time. A form that was sent stays counted. The tries of people who sign in are not touched. */
   async apply(p: JoinInput): Promise<'ok' | 'area_not_open' | 'too_many_tries' | 'login_taken'> {
     const area = p.area.trim().toLowerCase();

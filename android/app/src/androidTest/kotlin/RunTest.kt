@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -37,10 +38,12 @@ class RunTest {
     } catch (e: org.junit.AssumptionViolatedException) { throw e } catch (e: Throwable) {
         runCatching { shot("stopped-$name") }
         val words = runCatching { app.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } } }.getOrDefault(emptyList())
-        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}", e)
+        // A password that is still typed means the form was never sent. An empty one means the server did not answer. Only its length is told.
+        val typed = runCatching { app.onAllNodesWithTag("password").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.EditableText)?.text?.length }.getOrNull()
+        throw AssertionError("$name stopped at: ${words.joinToString(" | ")}${typed?.let { " | password letters: $it" } ?: ""} | the app is ${runCatching { app.activity.lifecycle.currentState.name }.getOrDefault("gone")} and knows: ${runCatching { app.activity.home.desk.state.value.run { "$phase, busy $busy, error $error, note $note" } }.getOrDefault("nothing")}", e)
     }
     private fun see(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag), 30_000)
-    private fun wait(tag: String) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), 30_000)
+    private fun wait(tag: String, millis: Long = 30_000) = app.waitUntilAtLeastOneExists(hasTestTag(tag) and isEnabled(), millis)
     /** Taps a thing that has come to rest, as a person does. The keyboard slides in after typing and moves the page, and a tap in that moment lands beside it. */
     private fun SemanticsNodeInteraction.tap() {
         var was: Any? = null // it is scrolled to each time, because the page scrolls back to the field while the keyboard slides
@@ -89,20 +92,23 @@ class RunTest {
         be("volunteer"); shot("14-volunteer-home"); tapText("Waiting for a volunteer"); wait("claim"); shot("15-trip"); tap("claim"); wait("typed"); shot("16-handover")
         type("typed", "0000"); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { app.onAllNodes(hasText("Tries left", substring = true)).fetchSemanticsNodes().isNotEmpty() }; shot("17-wrong-code")
         be("donor"); tapText("At the donor"); app.waitUntil(30_000) { code().length == 4 }; shot("18-code"); val code = code()
-        be("volunteer"); tapText("At the donor"); type("typed", code); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { !has("handover") }
-        be("charity"); tapText("Going to the charity"); tap("received"); waitTitle("Received"); shot("19-received")
+        be("volunteer"); tapText("At the donor"); type("typed", code); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { !has("handover") }; wait("arrivalTyped"); shot("19-arrive")
+        be("charity"); tap("inbox"); wait("note.receive"); shot("20-your-turn"); tap("note.receive"); app.waitUntil(30_000) { code().length == 4 }; shot("21-arrival-code"); val second = code()
+        be("volunteer"); tapText("Going to the charity"); type("arrivalTyped", second); tap("arrive"); app.waitUntil(30_000) { !has("arrive") }
+        be("charity"); tapText("Going to the charity"); wait("received"); tap("rec.l1.less"); tap("why.l1.damaged"); shot("22-receipt"); tap("received"); waitTitle("Received"); shot("23-received")
     }
     private fun code(): String = app.onAllNodesWithTag("code").fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")?.filter(Char::isDigit) ?: ""
 
     @Test fun arabicRunsFromTheRight() = story("arabicRunsFromTheRight") {
-        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("20-ar-start"); tap("as.donor"); wait("new"); shot("21-ar-donor-home")
-        tap("new"); type("message", "عندي ٣٠ رغيف فينو سادة، مخبوزين النهارده الساعة ستة الصبح ومتغلفين"); tap("send"); app.waitUntil(30_000) { has("answer.no") || has("next") }; shot("22-ar-question")
+        if (has("sample")) tap("sample"); wait("lang"); tap("lang"); wait("as.donor"); shot("24-ar-start"); tap("as.donor"); wait("new", 90_000); shot("25-ar-donor-home")
+        tap("new"); type("message", "عندي ٣٠ رغيف فينو سادة، مخبوزين النهارده الساعة ستة الصبح ومتغلفين"); tap("send"); app.waitUntil(30_000) { has("answer.no") || has("next") }; shot("26-ar-question")
     }
 
     /** The same run against the real API and its database, which the workflow starts beside the emulator. */
     @Test fun realServer() = story("realServer") {
         val password = args.getString("password"); assumeTrue("No server", !password.isNullOrEmpty() && BuildConfig.SERVER.isNotEmpty())
-        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); tap("signIn"); wait("tab.OFFERS") }
+        // The keyboard's own Done sends the form. On a slow emulator the keyboard is still sliding when the page looks at rest, and a tap on the button lands beside it.
+        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); wait("signIn"); app.onNodeWithTag("password").performImeAction(); wait("tab.OFFERS", 90_000) } // the first time, the phone makes its key
         fun out() { while (has("back")) { tap("back"); app.waitForIdle() }; tap("tab.MORE"); tapText("Sign out"); see("signIn") }
         see("signIn"); shot("30-real-sign-in"); signIn("donor"); wait("new"); shot("31-real-donor"); tap("new"); type("message", "31 plain sourdough loaves, baked at 6 this morning, wrapped"); tap("send"); wait("back")
         while (true) { app.waitUntil(30_000) { has("answer.no") || has("allergen.gluten_wheat") || has("confirm") }; if (has("confirm")) break; val q = title(); if (has("allergen.gluten_wheat")) { tap("allergen.gluten_wheat"); tap("next") } else tap("answer.no"); app.waitUntil(30_000) { has("confirm") || runCatching { title() != q }.getOrDefault(false) } }
@@ -113,6 +119,8 @@ class RunTest {
         signIn("volunteer"); tapText("31 pieces"); tap("claim"); wait("typed"); out()
         signIn("donor"); tapText("31 pieces"); app.waitUntil(30_000) { code().length == 4 }; val code = code(); shot("33-real-code"); out()
         signIn("volunteer"); tapText("31 pieces"); type("typed", code); tap("torn.no"); tap("spoiled.no"); tap("handover"); app.waitUntil(30_000) { !has("handover") }; out()
-        signIn("charity"); tapText("31 pieces"); tap("received"); waitTitle("Received"); shot("34-real-received"); out()
+        signIn("charity"); tapText("31 pieces"); app.waitUntil(30_000) { code().length == 4 }; val second = code(); shot("35-real-arrival-code"); out()
+        signIn("volunteer"); tapText("31 pieces"); type("arrivalTyped", second); tap("arrive"); app.waitUntil(30_000) { !has("arrive") }; out()
+        signIn("charity"); tapText("31 pieces"); tap("received"); waitTitle("Received"); shot("36-real-received"); out()
     }
 }
