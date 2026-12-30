@@ -37,6 +37,7 @@ jobs:
           - { name: "one offer and five roles, in Arabic", tests: testArabicWalk }
           - { name: a cooked meal and the largest text, tests: "testCookedMealIsMeasured testLargestText" }
           - { name: VoiceOver, tests: testAccessibilityAudit }
+          - { name: VoiceOver at the second door, tests: testAuditOfTheSecondDoor }
           - { name: dark and no signal, tests: "testDarkMode testOfflineQueue" }
     steps:
       - uses: actions/checkout@v5
