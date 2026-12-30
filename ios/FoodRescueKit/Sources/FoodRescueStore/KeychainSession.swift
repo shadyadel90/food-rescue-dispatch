@@ -5,8 +5,9 @@ import Security
 /// The session token, in the Keychain of this device only.
 public actor KeychainSession: SessionStore {
     private let query: [String: any Sendable]
-    public init(service: String = "stillwarm.session", account: String = "token") {
+    public init(service: String = "stillwarm.session", account: String = "token", isNewInstall: Bool = false) {
         query = [kSecClass as String: kSecClassGenericPassword as String, kSecAttrService as String: service, kSecAttrAccount as String: account]
+        if isNewInstall { SecItemDelete(query as CFDictionary) } // the Keychain outlives an app that was deleted
     }
     public func token() -> String? {
         var found: CFTypeRef?

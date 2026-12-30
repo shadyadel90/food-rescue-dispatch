@@ -12,3 +12,6 @@ test('a new password cannot be selected, and every screen that can show one is c
   assert.doesNotMatch(people, /textSelection/); assert.match(root, /if scenePhase != \.active/); assert.match(root, /\.coveredWhileAway\(\)/);
   assert.equal(people.match(/\.coveredWhileAway\(\)/g)?.length, people.match(/^ +SecretView\(/gm)?.length);
 });
+test('a new install does not open with the sign-in of the one before', () => {
+  assert.match(read('./Stillwarm/StillwarmApp.swift'), /KeychainSession\(isNewInstall: !UserDefaults\.standard\.bool\(forKey: "installed"\)\)/);
+});
