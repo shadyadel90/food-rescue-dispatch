@@ -1,5 +1,5 @@
 import { allowedLineIds, describeWarning, formatDistance, FOOD_KINDS, MAX_CODE_ATTEMPTS, type PhotoObservation } from '@frd/domain';
-import { reviewBox, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
+import { reviewBox, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, ordersBox, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
 import { SCENARIOS } from './engine.ts';
 import type { Ui } from './ui.ts';
 
@@ -93,9 +93,9 @@ const when = (iso: string, text: string) => `<time datetime="${esc(iso)}"><bdi d
 const packCite = (f: Fmt, id: string, version: string) => esc(f.s.pack(id, version)).replace(esc(id), `<bdi dir="ltr" class="rule-id">${esc(id)}</bdi>`).replace(esc(version), `<bdi dir="ltr" class="metric">${esc(version)}</bdi>`);
 
 function review(ui: Ui, f: Fmt): string {
-  const { s } = f, orders = ui.run.extraction?.suspectedInstructions ?? [];
+  const { s } = f;
   return `${title(s.approve)}${goods(ui, f, s.travels)}<div><dt>${s.clock}</dt><dd>${when(ui.run.now, f.time(ui.run.now))}</dd></div><div><dt>${s.dropoff}</dt><dd>${when(ui.run.plan.dropoffAt, f.at(ui.run.plan.dropoffAt, ui.run.now))}</dd></div><div><dt>${s.closes}</dt><dd>${when(ui.run.context().plan.receiverClosesAt!, f.at(ui.run.context().plan.receiverClosesAt!, ui.run.now))}</dd></div></dl>
-    ${orders.length > 0 ? `<div class="orders"><p>${icon('warn')}<strong>${s.flagged}</strong></p><q dir="auto">${esc(orders.join(' '))}</q><p class="note">${s.flaggedNote}</p></div>` : ''}
+    ${ordersBox(ui.run.extraction?.suspectedInstructions ?? [], f)}
     <p>${s.approveHint}${ui.run.needsColleague ? ` ${s.colleague}` : ''}</p>${actions(button('approve', s.approve, 'main', 'check'), button('wait', s.wait, 'quiet', 'clock'))}<p class="note">${s.waitHint}</p>`;
 }
 function charity(ui: Ui, f: Fmt): string {

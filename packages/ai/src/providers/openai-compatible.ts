@@ -29,10 +29,10 @@ export class OpenAICompatibleProvider implements Provider {
     }
     if (!res.ok) throw new ProviderError(httpFailure(res.status), `The provider answered ${res.status}`);
     const body = (await res.json()) as ChatReply;
-    const c = body.choices?.[0];
-    if (c?.message?.refusal) throw new ProviderError('refusal', 'The provider declined');
-    if (c?.finish_reason !== 'stop' || typeof c.message?.content !== 'string') throw new ProviderError('incomplete', 'The answer stopped early');
-    if (!Number.isInteger(body.usage?.prompt_tokens) || !Number.isInteger(body.usage?.completion_tokens)) throw new ProviderError('incomplete', 'The answer had no usage, so its cost is unknown');
-    return { text: c.message.content, inputTokens: body.usage!.prompt_tokens!, outputTokens: body.usage!.completion_tokens!, estimated: false };
+    const c = body.choices?.[0], { prompt_tokens: i, completion_tokens: n } = body.usage ?? {}, usage = Number.isInteger(i) && Number.isInteger(n) ? { inputTokens: i!, outputTokens: n! } : null;
+    if (c?.message?.refusal) throw new ProviderError('refusal', 'The provider declined', usage);
+    if (c?.finish_reason !== 'stop' || typeof c.message?.content !== 'string') throw new ProviderError('incomplete', 'The answer stopped early', usage);
+    if (!usage) throw new ProviderError('incomplete', 'The answer had no usage, so its cost is unknown');
+    return { text: c.message.content, ...usage, estimated: false };
   }
 }

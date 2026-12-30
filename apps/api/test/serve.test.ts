@@ -26,3 +26,8 @@ test('setup prepares the database once, and the service starts, answers and stop
   child.kill('SIGTERM'); const [code] = await once(child, 'exit'); assert.equal(code, 0, out.join(''));
   assert.deepEqual(out.join('').trim().split('\n').map((l) => (JSON.parse(l) as { msg: string }).msg), ['listening', 'request', 'stopped']);
 });
+test('the service does not open itself to a network until it is told the https address in front of it', () => {
+  const start = (more: object) => spawnSync(process.execPath, [file('serve.ts')], { env: { PATH: process.env['PATH'], FRD_DATABASE_URL: 'postgres://x@127.0.0.1:1/x', FRD_SECRET: 's'.repeat(40), PORT: '0', ...more }, encoding: 'utf8', timeout: 2500 });
+  for (const more of [{ HOST: '0.0.0.0' }, { HOST: '::' }, { HOST: '0.0.0.0', FRD_PUBLIC_URL: 'http://food.example' }, { HOST: '0.0.0.0', FRD_PUBLIC_URL: 'food.example' }, { FRD_PUBLIC_URL: 'http://food.example' }]) { const r = start(more); assert.equal(r.status, 1, JSON.stringify(more)); assert.match(r.stderr, /FRD_PUBLIC_URL/); }
+  for (const more of [{}, { HOST: '0.0.0.0', FRD_PUBLIC_URL: 'https://food.example' }, { HOST: '0.0.0.0', FRD_PUBLIC_URL: 'http://localhost:8787' }]) assert.match(start(more).stdout, /listening/, JSON.stringify(more));
+});

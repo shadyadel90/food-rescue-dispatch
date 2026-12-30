@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "FoodRescueUI", targets: ["FoodRescueUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/sqlcipher/SQLCipher.swift.git", from: "4.21.0"),
+        .package(url: "https://github.com/sqlcipher/SQLCipher.swift.git", exact: "4.22.0"),
     ],
     targets: [
         // Everything but the views: models, requests, words, queue and what the app does. The tests need no phone.
