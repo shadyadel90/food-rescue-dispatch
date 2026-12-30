@@ -62,6 +62,7 @@ public struct RootView: View {
         .onChange(of: model.lang) { _, new in Self.follow(new); drawnIn = new }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)
+        .coveredWhileAway()
         .tint(Theme.accent)
         .font(.text)
         .environment(\.layoutDirection, model.lang.isRightToLeft ? .rightToLeft : .leftToRight)
@@ -81,6 +82,15 @@ public struct RootView: View {
         }
     }
 }
+
+/// iOS takes a picture of the app when it leaves the front. A plain cover keeps codes and passwords out of it. A sheet needs a cover of its own.
+private struct Cover: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    func body(content: Content) -> some View {
+        content.overlay { if scenePhase != .active { Theme.background.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
+    }
+}
+extension View { func coveredWhileAway() -> some View { modifier(Cover()) } }
 
 /// iOS offers to save a password after a sign-in, and nothing but a plain field stops it. A test asks for the plain field, because on
 /// a slow Mac that sheet comes at any moment and covers the screen that is being looked at. An app from the store always hides what is typed.

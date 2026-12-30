@@ -151,7 +151,7 @@ private val secretKeys = KeyboardOptions(keyboardType = KeyboardType.Password, a
     Title(w("admin.title.people"), androidx.compose.ui.text.style.TextAlign.Start); Gap(24); Notice(st.error, null)
     Rows(st.people) { p -> LinkRow(p.name + if (p.you) " (${w("admin.you")})" else "", listOfNotNull(w("who.${p.role}"), st.branches.find { it.path == p.branch }?.code ?: w("admin.area"), if (p.closed) w("admin.closed") else if (p.mustChange) w("admin.waiting") else null).joinToString(f.separator), arrow = !p.you) { if (!p.you) open(Page.Person(p.id)) } }
 }
-@Composable private fun Ui.SecretCard() { val s = st.secret ?: return; Card { Column(Modifier.padding(vertical = 20.dp), Arrangement.spacedBy(8.dp)) { Small(w("admin.secret", s.login)); androidx.compose.foundation.text.selection.SelectionContainer { Txt(s.password, type = Type.Title) }; Small(w("admin.secretHint")) } }; Gap(16) }
+@Composable private fun Ui.SecretCard() { val s = st.secret ?: return; Card { Column(Modifier.padding(vertical = 20.dp), Arrangement.spacedBy(8.dp)) { Small(w("admin.secret", s.login)); Txt(s.password, type = Type.Title); Small(w("admin.secretHint")) } }; Gap(16) }
 @Composable fun Ui.Person(id: String) {
     val p = st.people.find { it.id == id } ?: return; var sure by remember { mutableStateOf(false) }
     Box { Screen(::back, w("back"), actions = { MainButton(w("admin.newPassword"), !st.busy) { go { newPassword(p) } }; QuietButton(w(if (p.closed) "admin.open" else "admin.close"), !st.busy) { if (p.closed) go { setClosed(p, false) } else sure = true } }) { Title(p.name); Gap(24); Notice(st.error, null); SecretCard(); Rows(listOf(w("admin.login") to (p.login ?: ""), w("admin.role") to w("who.${p.role}"))) { (k, v) -> Fact(k, v) } }

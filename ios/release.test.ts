@@ -6,3 +6,9 @@ test('only a Debug build may talk to this machine without https', () => {
   const app = readFileSync(new URL('./Stillwarm/StillwarmApp.swift', import.meta.url), 'utf8'), release = app.replace(/#if DEBUG\n[\s\S]*?(?:#else\n([\s\S]*?))?#endif\n/g, '$1');
   assert.match(app, /#if DEBUG[\s\S]*localhost/); assert.doesNotMatch(release, /localhost|127\.0\.0\.1/); assert.match(release, /server\.scheme == "https"/);
 });
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+test('a new password cannot be selected, and every screen that can show one is covered while the app is away', () => {
+  const people = read('./FoodRescueKit/Sources/FoodRescueUI/PeopleView.swift'), root = read('./FoodRescueKit/Sources/FoodRescueUI/RootView.swift');
+  assert.doesNotMatch(people, /textSelection/); assert.match(root, /if scenePhase != \.active/); assert.match(root, /\.coveredWhileAway\(\)/);
+  assert.equal(people.match(/\.coveredWhileAway\(\)/g)?.length, people.match(/^ +SecretView\(/gm)?.length);
+});

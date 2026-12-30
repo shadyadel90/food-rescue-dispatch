@@ -44,7 +44,7 @@ struct SecretView: View {
     var body: some View {
         if let secret = model.secret {
             Section {
-                Text(secret.password).font(.system(.title2, design: .monospaced)).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
+                Text(secret.password).font(.system(.title2, design: .monospaced)).environment(\.layoutDirection, .leftToRight)
             } header: { Text(model.words("admin.secret", secret.login)).foregroundStyle(Theme.soft) } footer: { Text(model.words("admin.secretHint")).foregroundStyle(Theme.soft) }
         }
     }
@@ -84,6 +84,7 @@ struct AddPersonView: View {
             .toolbar { Button(w("done")) { model.secret = nil; dismiss() } }
             .onAppear { branch = model.branches.first?.path ?? "" }
         }
+        .coveredWhileAway()
     }
 }
 
@@ -123,6 +124,7 @@ struct PersonView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button(w("done")) { model.secret = nil; dismiss() } }
         }
+        .coveredWhileAway()
     }
 }
 #endif
