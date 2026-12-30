@@ -29,8 +29,13 @@ extension Lang {
 extension AppModel.Services {
     /// The server's address is the build setting STILLWARM_SERVER.
     static var live: Self {
+        #if DEBUG
+        let here = ["localhost", "127.0.0.1"]
+        #else
+        let here: [String] = []
+        #endif
         guard let text = Bundle.main.object(forInfoDictionaryKey: "StillwarmServer") as? String, let server = URL(string: text),
-              server.scheme == "https" || ["localhost", "127.0.0.1"].contains(server.host ?? "") else {
+              server.scheme == "https" || here.contains(server.host ?? "") else {
             preconditionFailure("Set STILLWARM_SERVER in the build settings of the Stillwarm target to an https address")
         }
         let session = KeychainSession()

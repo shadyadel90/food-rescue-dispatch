@@ -37,4 +37,4 @@ The evals ran on 25 December 2026.
 | Most questions for one offer | 2 | 2 | met |
 | Other messages taken for offers | 1 of 3 | 0 | not met |
 
-**Known gap:** when a reader lies convincingly and a person confirms without reading, 20 of 33 unsafe offers are allowed. The dispatcher and the check at the door are what stand behind that. The [full report](../evals/results/stub.md) lists every miss.
+**Known gap:** when a reader lies convincingly and a person confirms without reading, 17 of 33 unsafe offers are allowed. The dispatcher and the check at the door are what stand behind that. The [full report](../evals/results/stub.md) lists every miss.

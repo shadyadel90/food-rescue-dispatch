@@ -24,6 +24,9 @@ export type ExtractResult =
 /** Failures that say the provider is down. A refusal or a cut-off answer is about one message, and must not switch the provider off for everyone. */
 const OUTAGE: readonly ProviderFailure[] = ['timeout', 'network', 'http'];
 
+/** Failures before any work was done, so nothing is billed. */
+const UNBILLED: readonly ProviderFailure[] = ['http', 'rejected', 'network'];
+
 /** The only way to reach a model. It returns observations or a failure. It holds no reference to rules, offers or commands. */
 export class Gateway {
   readonly #o: Required<Omit<GatewayOptions, 'cache'>> & { cache: ExtractionCache | null };
@@ -90,8 +93,9 @@ export class Gateway {
         } catch (e) {
           const reason = e instanceof ProviderError ? e.reason : 'network';
           if (OUTAGE.includes(reason)) breaker.failed(clock());
-          await booked.settle(0);
-          add('provider', 'provider_failed', 'fail', { reason }, who);
+          const known = e instanceof ProviderError ? e.usage : null, cost = known ? costMicroUsd(known, p.price) : e instanceof ProviderError && UNBILLED.includes(reason) ? 0 : worstCase;
+          await booked.settle(cost);
+          add('provider', 'provider_failed', 'fail', { reason }, { ...who, costMicroUsd: cost });
           break;
         }
         const cost = costMicroUsd(reply, p.price);

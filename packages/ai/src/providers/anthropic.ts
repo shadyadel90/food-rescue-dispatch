@@ -28,11 +28,12 @@ export class AnthropicProvider implements Provider {
       if (e instanceof Anthropic.APIError) throw new ProviderError(httpFailure(e.status), `The provider answered ${e.status}`);
       throw e;
     }
-    if (m.stop_reason === 'refusal') throw new ProviderError('refusal', 'The provider declined');
-    if (m.stop_reason !== 'end_turn') throw new ProviderError('incomplete', `The answer stopped early: ${m.stop_reason}`);
-    const text = m.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
     const u = m.usage;
     // Cached input is counted at the full input price, so the meter can only overstate it.
-    return { text, inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens, estimated: false };
+    const usage = { inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens };
+    if (m.stop_reason === 'refusal') throw new ProviderError('refusal', 'The provider declined', usage);
+    if (m.stop_reason !== 'end_turn') throw new ProviderError('incomplete', `The answer stopped early: ${m.stop_reason}`, usage);
+    const text = m.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+    return { text, ...usage, estimated: false };
   }
 }

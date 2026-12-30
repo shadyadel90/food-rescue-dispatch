@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { validate, type QuotaLimits } from '@frd/ai';
 import { canSee, JUDGES, describeResult, describeWarning, packForCountry, type Lang, type Offer, type Role } from '@frd/domain';
-import { missingMigrations, withScope, type DbScope } from '@frd/db';
+import { missingMigrations, withScope, outOfTime, type DbScope } from '@frd/db';
 import { BusyError, HandoverCodes, PasswordHasher, TokenSigner, traceId, type Log, type PushOptions } from '@frd/platform';
 import { NOBODY, OfferService, PgQuotaStore, SignedOutError, type Extractor, type Person, type Place, type Pools } from './service.ts';
 import { AdminService, adminRefusal } from './admin.ts';
@@ -13,9 +13,9 @@ import { InboxService, parseRead } from './inbox.ts';
 import { parseDevice, parseEndpoint, PushService } from './push.ts';
 import { OverviewService } from './overview.ts';
 import { JoinService, parseAnswers, parseDecision, parseJoin, parseOpen } from './join.ts';
-import { bool, obj, isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession } from './validate.ts';
+import { bool, obj, isCommand, isPath, takeSeen, isUuid, parseBranch, parseBranchChange, parseBranchSession, parseOwnPassword, parsePerson, parsePersonChange, parsePlace, parsePlaceChange, parseServed, parseCommand, parseOffer, parseSession, isCursor } from './validate.ts';
 
-export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** Web push. Without it there is no button, no route and no call out. */ push?: PushOptions; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
+export interface AppOptions { pools: Pools; secret: string; /** Shared by every request. */ gateway: Extractor; simulatedCosts?: () => boolean; limits?: QuotaLimits; /** The most offers in one spreadsheet. */ exportRows?: number; now?: () => number; /** Quiet unless the caller passes one. */ log?: Log; /** People reach this over https, so browsers are told to stay on it. */ https?: boolean; /** Web push. Without it there is no button, no route and no call out. */ push?: PushOptions; /** The built web app, by path. */ web?: ReadonlyMap<string, WebFile> }
 export interface WebFile { type: string; body: Buffer }
 /** An answer that is not JSON. */
 class Raw { readonly type: string; readonly body: Buffer | string; readonly headers: Record<string, string>; constructor(type: string, body: Buffer | string, headers: Record<string, string> = {}) { this.type = type; this.body = body; this.headers = headers; } }
@@ -71,7 +71,7 @@ export function createApp(o: AppOptions): App {
   }
 
   async function route(req: IncomingMessage, seen: Seen): Promise<[number, unknown]> {
-    const { pathname, searchParams: q } = new URL(req.url ?? '/', 'http://localhost'), parts = pathname.split('/').filter(Boolean), at = `${req.method} /${parts.map((p, i) => ((parts[1] === 'offers' && i === 2) || (parts[1] === 'admin' && i === 3) ? ':id' : p)).join('/')}`;
+    const { pathname, searchParams: q } = address(req.url ?? '/'), parts = pathname.split('/').filter(Boolean), at = `${req.method} /${parts.map((p, i) => ((parts[1] === 'offers' && i === 2) || (parts[1] === 'admin' && i === 3) ? ':id' : p)).join('/')}`;
     if (at === 'GET /healthz') { seen.route = at; return [200, { ok: true }]; }
     if (at === 'GET /readyz') { seen.route = at; return ready(); }
     const file = req.method === 'GET' ? o.web?.get(pathname) : undefined;
@@ -111,16 +111,17 @@ export function createApp(o: AppOptions): App {
       case 'GET /v1/me/training': case 'POST /v1/me/training': if (who.role !== 'volunteer') throw new HttpError(403, 'role_not_permitted'); return training(at, who, body);
       case 'GET /v1/offers': {
         const before = q.get('before');
-        if (before !== null && !/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z_[0-9a-f-]{36}$/.test(before)) throw new HttpError(400, 'not_valid');
+        if (before !== null && !isCursor(before)) throw new HttpError(400, 'not_valid');
         const r = await offers.list(who, q.get('state') !== 'closed', before);
         if (who.practice && q.get('state') !== 'closed' && r.offers.length === 0) { await quietly(practice.fill(who)); noted(); timer.hear(now() + SOONEST); }
         return [200, { offers: r.offers.map((x) => view(who.role, x)), next: r.next, now: new Date(now()).toISOString() }];
       }
       case 'GET /v1/totals': case 'GET /v1/offers.csv': {
         if (who.role !== 'dispatcher' && who.role !== 'admin') throw new HttpError(403, 'role_not_permitted');
-        const days = daysOf(q);
+        const days = daysOf(q), max = o.exportRows ?? 20_000;
         if (at === 'GET /v1/totals') return [200, { days, totals: await offers.totals(who, days) }];
-        const { timeZone, offers: xs } = await offers.export(who, days);
+        const { timeZone, offers: xs } = await offers.export(who, days, max);
+        if (xs.length > max) throw new HttpError(409, 'too_many_rows'); // a file with days missing would look complete
         return [200, new Raw('text/csv; charset=utf-8', exportCsv(xs, timeZone), { 'content-disposition': `attachment; filename="offers-${days}-days.csv"` })];
       }
       case 'GET /v1/inbox': return [200, await inbox.list(who)];
@@ -292,12 +293,14 @@ export function createApp(o: AppOptions): App {
   const server = createServer((req, res) => {
     const started = performance.now(), trace = traceId(req.headers.traceparent, () => randomBytes(16).toString('hex')), seen: Seen = { route: 'unmatched', who: null, offer: null };
     res.setHeader('x-trace-id', trace);
+    if (o.https) res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
     // The route is logged as a pattern and the offer by its id. A raw address could hold anything a caller typed.
     res.on('finish', () => log('request', { trace_id: trace, method: req.method, route: seen.route, status: res.statusCode, ms: Math.round(performance.now() - started), tenant_id: seen.who?.scope.tenantId, user_id: seen.who?.scope.userId, role: seen.who?.role, offer_id: seen.offer }));
     route(req, seen).then(([status, body]) => send(res, status, body), (error: unknown) => {
       if (error instanceof HttpError) return send(res, error.status, { error: error.message });
       if (error instanceof SignedOutError) return send(res, 401, { error: 'sign_in_needed' });
       if (error instanceof BusyError) return send(res, 503, { error: 'busy' });
+      if (outOfTime(error)) { log('database too slow', { trace_id: trace, route: seen.route, error }); return send(res, 503, { error: 'busy' }); }
       log('request failed', { trace_id: trace, route: seen.route, error });
       return send(res, 500, { error: 'internal', trace_id: trace });
     });
@@ -314,7 +317,7 @@ const ASKED = ['charity_declined', 'answer_overdue', 'destination_set'];
 function ownPart<T extends Pick<Offer, 'declined' | 'events' | 'status'>>(o: T): Omit<T, 'declined'> { const { declined: _, ...rest } = o; return { ...rest, events: o.events.filter((e) => !ASKED.includes(e.type) || e.to === 'DECLINED') }; }
 /** The hash of a code is never sent out, not even to the volunteer. */
 /** With a language, the rule results and warnings also come as sentences, so the iPhone app explains a rule in the same words. */
-function view(role: Role, o: Offer, lang: Lang | null = null, place?: Place) { const { handover, arrivalCode: second, codeTries: _, ...all } = o, rest = role === 'charity' ? ownPart(all) : all; return { ...rest, ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at }, ...(second ? { arrivalCode: { attempts: second.attempts, locked: second.locked } } : {}) }; }
+function view(role: Role, o: Offer, lang: Lang | null = null, place?: Place) { const { handover, arrivalCode: second, codeTries: _, orders, ...all } = o, rest = role === 'charity' ? ownPart(all) : all; return { ...rest, ...(orders && role === 'dispatcher' ? { orders } : {}), ...(place ? { place } : {}), ...(lang ? { says: { results: (o.ruleReport?.results ?? []).map((r) => describeResult(r, lang)), warnings: o.warnings.map((w) => describeWarning(w, lang)) } } : {}), handover: handover && { attempts: handover.attempts, locked: handover.locked, counts: handover.counts, at: handover.at }, ...(second ? { arrivalCode: { attempts: second.attempts, locked: second.locked } } : {}) }; }
 function send(res: ServerResponse, status: number, body: unknown): void {
   if (body instanceof Raw) { res.writeHead(status, { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-type': body.type, ...body.headers }).end(body.body); return; }
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(body)); }
@@ -323,5 +326,6 @@ async function raw(req: IncomingMessage): Promise<string> {
   for await (const p of req as AsyncIterable<Buffer>) { size += p.length; if (size > 100_000) throw new HttpError(413, 'too_large'); parts.push(p); }
   return Buffer.concat(parts).toString('utf8');
 }
+function address(s: string): URL { try { return new URL(s, 'http://localhost'); } catch { throw new HttpError(400, 'not_valid'); } }
 function parsed(s: string): unknown { try { return JSON.parse(s); } catch { throw new HttpError(400, 'not_json'); } }
 const json = async (req: IncomingMessage): Promise<unknown> => parsed(await raw(req));

@@ -30,6 +30,17 @@
 
 - النسخة الكاملة تبقى أونلاين، أول ما الحسابين يتعملوا.
 
+## الأمان
+
+راجعنا الكود على قوايم OWASP، وكل تصليح معاه اختبار:
+
+- عدد محاولات الدخول بيتحسب مرة واحدة مهما اتكتب الاسم: [54](https://github.com/shadyadel90/food-rescue-dispatch/pull/54).
+- عشر محاولات بس لكلمة المرور القديمة: [57](https://github.com/shadyadel90/food-rescue-dispatch/pull/57).
+- العرض اللي السيرفر رفضه بيرجع لصاحبه ومابيضيعش: [60](https://github.com/shadyadel90/food-rescue-dispatch/pull/60).
+- تحذيرات السلامة بتفضل حتى لو القراية جت متأخرة: [56](https://github.com/shadyadel90/food-rescue-dispatch/pull/56).
+- المنسق بيشوف أي كلام في الرسالة شكله أوامر، والدليل لازم يكون كلام كامل: [61](https://github.com/shadyadel90/food-rescue-dispatch/pull/61).
+- السيرفر مابيفتحش على الشبكة من غير https، والمدخلات الغريبة بتترفض، وانتظار قاعدة البيانات ليه آخر، وملف العروض مابيتقصش من غير ما يقول، وأغلب أدوات البناء نسختها متثبتة: [67](https://github.com/shadyadel90/food-rescue-dispatch/pull/67).
+
 ## مستنيينك في
 
 - حساب على Render وحساب على Neon، عشان نرفع النسخة. الاتنين ليهم خطة مجانية. [الخطوات واحدة واحدة](handoffs/runbook.md#put-it-online) (بالإنجليزي).

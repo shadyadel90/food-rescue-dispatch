@@ -114,6 +114,8 @@ export function reviewed(o: Offer, arg: string, sign: (ok: boolean) => Signed): 
   if (said.includes(undefined)) return null;
   return o.lines.map((l) => { const i = xs.findIndex((x) => x.l === l), a = sign(said[i] === 'yes' || said[i] === 'true'); return { ...l, qualityInspection: xs[i]?.date ? a : null, review: xs[i]?.food ? a : null }; });
 }
+/** Text that tried to give orders, for the dispatcher to see. */
+export const ordersBox = (orders: readonly string[], { s }: Fmt): string => (orders.length > 0 ? `<div class="orders"><p>${icon('warn')}<strong>${s.flagged}</strong></p><q dir="auto">${esc(orders.join(' '))}</q><p class="note">${s.flaggedNote}</p></div>` : '');
 /** The question that settles a warning, for a dispatcher. */
 export function resolver(w: Warning, f: Fmt): string {
   const { s } = f;

@@ -52,9 +52,9 @@ import app.stillwarm.core.*
         Step.CLOSED -> Frame(o) { Badge(if (o.status == Status.RECEIVED) Glyph.Check else Glyph.Block, o.status != Status.RECEIVED); Gap(24); Title(w("status.${o.status}")); val ended = o.closure
             if (ended != null) { Gap(8); Quiet(w("closing.ended")); Quiet(w("closing.reasons.${ended.reason}")) } else if (w.has("over.${o.status}")) { Gap(8); Quiet(w("over.${o.status}")) }; Came(o) }
         Step.RESULT -> Frame(o, actions = { if (me.role == Role.donor && !o.status.isClosed) { if (o.status == Status.ON_HOLD) MainButton(w("changeFacts"), !busy, "edit") { desk.edit() } else QuietButton(w("changeFacts"), !busy, "edit") { desk.edit() } }; out() }) { Ruling(o); if (o.status == Status.IN_REVIEW) { Gap(8); Quiet(w("waits.dispatcher")) } }
-        Step.COLLEAGUE -> Frame(o, actions = { out() }) { Ruling(o); Gap(16); Notice(w("needsColleague"), null) }
+        Step.COLLEAGUE -> Frame(o, actions = { out() }) { Ruling(o); Orders(o); Gap(16); Notice(w("needsColleague"), null) }
         Step.APPROVE -> Frame(o, actions = { MainButton(w("approve"), !busy, "approve") { does(Command.Approve) }; QuietButton(w("changeFacts"), !busy, "edit") { desk.edit() } }) {
-            Ruling(o); Gap(24); Rows(travels(o) + listOf(w("dropoff") to f.at(place.dropoffAt, desk.now), w("closes") to f.closing(place.closes))) { (k, v) -> Fact(k, v) }; Gap(16); Small(w("approveHint"), Modifier.fillMaxWidth(), TextAlign.Center); out()
+            Ruling(o); Orders(o); Gap(24); Rows(travels(o) + listOf(w("dropoff") to f.at(place.dropoffAt, desk.now), w("closes") to f.closing(place.closes))) { (k, v) -> Fact(k, v) }; Gap(16); Small(w("approveHint"), Modifier.fillMaxWidth(), TextAlign.Center); out()
         }
         Step.SETTLE -> Settle(o, out)
         Step.ANSWER -> Frame(o, actions = { MainButton(w(if (o.travelling.all { st.door.counts[it.line.lineId] == it.most }) "accept" else "acceptPart"), !busy && st.door.counts.values.any { it > 0 }, "accept") { go { take() } }; QuietButton(w("decline"), !busy, "decline") { does(Command.Decline) } }) {
@@ -193,6 +193,8 @@ private fun Ui.travels(o: Offer) = o.travelling.map { w("travels") to f.named(it
     Gap(8); QuietButton(w("passed", f.number(passed.size))) { all = !all }; if (all) Rows(passed) { Box(Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp)) { Txt(w("rule.$it"), type = Type.Row) } }
 }
 
+@Composable private fun Ui.Orders(o: Offer) { if (o.orders.isNotEmpty()) { Gap(24); Notice(w("flagged"), null); Gap(8); Txt(o.orders.joinToString(" "), Modifier.fillMaxWidth()); Gap(8); Small(w("flaggedNote"), Modifier.fillMaxWidth()) } }
+
 /** A dispatcher settles one doubt at a time. */
 @Composable private fun Ui.Settle(o: Offer, out: @Composable () -> Unit) {
     val busy = st.busy; val doubt = o.openWarnings.firstOrNull { it.code in setOf("possible_mould", "possible_spoilage", "safety_fact_changed", "unsupported_evidence", "low_confidence") }; val look = o.toReview().firstOrNull { st.looks[it.line.lineId] == null }
@@ -203,7 +205,7 @@ private fun Ui.travels(o: Offer) = o.travelling.map { w("travels") to f.named(it
             look != null -> { MainButton(w(if (look.food) "reviewOk" else "qualityOk"), !busy, "review") { go { look(look.line.lineId, true) } }; QuietButton(w(if (look.food) "reviewNo" else "qualityBad"), !busy, "reviewNo") { go { look(look.line.lineId, false) } } }
             else -> MainButton(w("changeFacts"), !busy, "edit") { desk.edit() } }
         if (doubt != null || look != null) QuietButton(w("changeFacts"), !busy, "edit") { desk.edit() } else out()
-    }) { Ruling(o); val ask = when { doubt == null && look == null -> null; doubt == null -> listOfNotNull(if (o.toReview().size > 1) w("reviewLine", f.item(look!!.line)) else null, if (look!!.date) w("quality") else null, if (look.food) w("reviewAsk") else null).joinToString(" "); doubt.code.startsWith("possible") -> w("mouldAsk"); doubt.code == "safety_fact_changed" -> w("changedAsk"); else -> o.says(doubt) }
+    }) { Ruling(o); Orders(o); val ask = when { doubt == null && look == null -> null; doubt == null -> listOfNotNull(if (o.toReview().size > 1) w("reviewLine", f.item(look!!.line)) else null, if (look!!.date) w("quality") else null, if (look.food) w("reviewAsk") else null).joinToString(" "); doubt.code.startsWith("possible") -> w("mouldAsk"); doubt.code == "safety_fact_changed" -> w("changedAsk"); else -> o.says(doubt) }
         if (ask != null) { Gap(24); Txt(ask, Modifier.fillMaxWidth(), align = TextAlign.Center) } }
 }
 

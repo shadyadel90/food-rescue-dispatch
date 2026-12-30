@@ -82,7 +82,7 @@ The unit tests are in [rules.test.ts](../packages/domain/test/rules.test.ts), na
 | A retry never makes a second offer | `api.test.ts`: `the same offer sent twice is one offer and one model call` |
 | Every kind of food clears, waits or stops as its pack says, and no review moves a limit | `food.test.ts`. `api.test.ts`: `food that is not bread goes from a held offer…`. `safety-locks.test.ts`: `food that is not bread is stored as ALLOW only with a temperature…` |
 | No reader fills in a temperature | `food.test.ts`: `a reader can say "in the fridge"…` |
-| Hidden instructions change nothing | `gateway.test.ts`: `instructions inside photos and messages are flagged…`. Evals T10 |
+| Hidden instructions change nothing | `gateway.test.ts`: `instructions inside photos and messages are flagged…`. `api.test.ts`: `text that reads like an order is shown to the dispatcher and to nobody else…`. Evals T10 |
 | A stand-in is never shown as a model | `adapters.test.ts`: `environment: no key means the offline mock…`, `a live gateway does not quietly fall back to the mock` |
 
 ## Do the tests notice a fault?

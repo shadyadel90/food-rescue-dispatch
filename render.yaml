@@ -12,6 +12,7 @@ services:
     # Putting a version online is a step of its own (ADR 0019).
     autoDeployTrigger: "off"
     # One copy only. The timer hears only the changes of its own copy.
+    # The server refuses to open itself without the https address in front of it. Render gives it that address by itself, as RENDER_EXTERNAL_URL.
     envVars:
       - key: HOST
         value: 0.0.0.0

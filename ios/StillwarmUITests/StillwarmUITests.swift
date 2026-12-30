@@ -486,10 +486,19 @@ final class StillwarmUITests: XCTestCase {
     private func launch(_ c: City, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-lang", c.lang, "-noPasswordSheet", "YES"] + extra
+        waiting(true)
         app.launch()
+        waiting(false)
         return app
     }
+    /// While a test waits for the app to answer there is a file. When that file grows old, the workflow writes down what the app is busy with.
+    private func waiting(_ now: Bool) {
+        guard let file = ProcessInfo.processInfo.environment["STILLWARM_WAITING"] else { return }
+        if now { FileManager.default.createFile(atPath: file, contents: nil) } else { try? FileManager.default.removeItem(atPath: file) }
+    }
     private func signOutIfNeeded(_ app: XCUIApplication, _ c: City) {
+        waiting(true)
+        defer { waiting(false) }
         let branch = app.textFields["branch"]
         if branch.waitForExistence(timeout: 8) { return }
         let settings = app.tabBars.buttons[c.settings]
@@ -504,8 +513,14 @@ final class StillwarmUITests: XCTestCase {
         // Return goes to the next field, and from the last one it signs in. With the keyboard open the next field can be under the button.
         type(app, branch, c.branch + "\n")
         type(app, login, "\(role)-\(c.cc)\n")
-        type(app, secret, password + "\n")
-        closePasswordSheet(app)
+        // The words are read back first, because a slow Mac loses letters. It loses keys too, so a form that is still there is sent again, twice at most.
+        for turn in 1...3 {
+            if secret.value as? String != password { type(app, secret, password) }
+            if hasFocus(secret) { secret.typeText("\n") } else { tap(app, "signIn") }
+            closePasswordSheet(app)
+            if app.tabBars.firstMatch.waitForExistence(timeout: 90) || !secret.exists { break }
+            print("Noted: the form was still there after try \(turn). The texts are \(app.staticTexts.allElementsBoundByIndex.prefix(12).map { $0.label })")
+        }
         loaded(app, "\(role)-\(c.cc) did not get to the list")
     }
     /// iOS offers to save a password after each sign-in, in a sheet that belongs to the system and covers the app. On a slow Mac it can
@@ -549,6 +564,8 @@ final class StillwarmUITests: XCTestCase {
     }
     /// The bar at the bottom shows once signed in, and the spinner goes once the lists have come.
     private func loaded(_ app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        waiting(true)
+        defer { waiting(false) }
         if !app.tabBars.firstMatch.waitForExistence(timeout: 40) { shot("failed-loaded") }
         XCTAssertTrue(app.tabBars.firstMatch.exists, "\(message): no bar at the bottom", file: file, line: line)
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)
@@ -608,7 +625,7 @@ final class StillwarmUITests: XCTestCase {
     }
     private func wait(for e: XCUIElement, _ format: String, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: e)
-        if XCTWaiter().wait(for: [done], timeout: 60) != .completed { XCTFail(message, file: file, line: line) }
+        if XCTWaiter().wait(for: [done], timeout: 180) != .completed { XCTFail(message, file: file, line: line) }
     }
     private func settle() { Thread.sleep(forTimeInterval: 1.5) }
     private func shot(_ name: String) {

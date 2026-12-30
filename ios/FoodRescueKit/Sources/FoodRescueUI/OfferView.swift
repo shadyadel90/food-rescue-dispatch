@@ -211,10 +211,12 @@ struct OfferView: View {
         case .offerToState: Middle(sign: .symbol("clock", isProblem: false), title: waitText(offer, "waits.donor", w), text: w("stateHint"))
         case .settle:
             RulingView(model: model, offer: offer)
+            orders(offer, w)
             Text(w("whatNext")).font(.part).accessibilityAddTraits(.isHeader)
             settle(offer, w)
         case .approve, .colleague:
             RulingView(model: model, offer: offer)
+            orders(offer, w)
             Facts(rows: travels(offer, w, f) + [(w("dropoff"), f.at(place.dropoffAt, now: model.now)), (w("closes"), f.clock(place.closes))])
             if offer.step(for: me) == .colleague { Warning(text: w("needsColleague"), symbol: "person.2") } else { Text(w("approveHint")).font(.note).foregroundStyle(Theme.soft) }
         case .answer:
@@ -319,6 +321,13 @@ struct OfferView: View {
             }
     }
 
+    @ViewBuilder private func orders(_ offer: Offer, _ w: Words) -> some View {
+        if let orders = offer.orders, !orders.isEmpty {
+            Warning(text: w("flagged"))
+            Text(orders.joined(separator: " "))
+            Text(w("flaggedNote")).font(.note).foregroundStyle(Theme.soft)
+        }
+    }
     @ViewBuilder private func settle(_ offer: Offer, _ w: Words) -> some View {
         ForEach(offer.openWarnings) { warning in
             switch warning.code {

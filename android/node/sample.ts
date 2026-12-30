@@ -56,7 +56,7 @@ export class SampleServer {
     if (!r.ok) return this.#run(id, { type: 'extractionFailed', reason: r.reason }, { kind: 'system', name: 'intake' }).offer;
     const draft = reconcile(r.extraction, [], { capturedAt, timeZone: p.timeZone, countryCode: this.#key });
     const lost = r.unsupported.map((u) => ({ code: 'unsupported_evidence' as const, lineId: u.line === null ? null : `l${u.line + 1}`, params: { field: u.field } }));
-    return this.#run(id, { type: 'recordExtraction', lines: draft.lines, warnings: [...draft.warnings, ...lost], questions: nextQuestions(draft).length, pickupWindowEnd: draft.pickupWindowEnd }, r.provider).offer;
+    return this.#run(id, { type: 'recordExtraction', lines: draft.lines, warnings: [...draft.warnings, ...lost], questions: nextQuestions(draft).length, pickupWindowEnd: draft.pickupWindowEnd, orders: r.extraction.suspectedInstructions }, r.provider).offer;
   }
 
   /** A few offers, each moved by the real workflow, so that every role finds something to do. */

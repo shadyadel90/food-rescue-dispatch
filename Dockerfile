@@ -1,12 +1,12 @@
 # Node runs the API's TypeScript as it is. Only the web page needs a build.
-FROM node:22-alpine AS web
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS web
 WORKDIR /srv
 COPY package.json package-lock.json ./
 COPY packages packages
 COPY apps apps
 RUN npm ci --ignore-scripts && npm rebuild esbuild && node apps/web/build.ts
 
-FROM node:22-alpine
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 ENV NODE_ENV=production
 WORKDIR /srv
 COPY package.json package-lock.json ./

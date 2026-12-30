@@ -99,6 +99,8 @@ const OWN = obj({ old: text(200), fresh: text(200) });
 export const parseOwnPassword = (b: unknown): { old: string; fresh: string } | null => (validate(b, OWN).length === 0 && (b as { fresh: string }).fresh.length >= 12 ? (b as { old: string; fresh: string }) : null);
 const SESSION = obj({ tenantId: text(40), regionId: text(40), countryCode: text(2), login: text(80), password: text(200) });
 export const isUuid = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
+/** Where the next page of a list starts: a time that exists, written as the list writes it, and an offer. */
+export const isCursor = (s: string) => { const [at = '', id = '', more] = s.split('_'), t = Date.parse(at); return more === undefined && isUuid(id) && !Number.isNaN(t) && new Date(t).toISOString() === at; };
 const BRANCH = obj({ branch: text(40), login: text(80), password: text(200) });
 export const parseBranchSession = (b: unknown) => (validate(b, BRANCH).length === 0 ? (b as { branch: string; login: string; password: string }) : null);
 /** Postgres reads an id in capitals as the same id, so it becomes one spelling here. Otherwise each spelling would get its own count of sign-in tries. */

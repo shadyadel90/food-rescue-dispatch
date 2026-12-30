@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { fits, type Booking, type ExtractResult, type ExtractionInput, type QuotaStore, type QuotaUsage, type Scope } from '@frd/ai';
-import { addDays, applyCommand, canSee, CLOSED, COUNTRY_PROFILES, createOffer, dueNext, haversineMeters, localParts, nextQuestions, packForCountry, planRun, rankDestinations, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Destination, type FoodKind, type Misfit, type Offer, type PhotoObservation, type PlaceType, type Role, type Status } from '@frd/domain';
+import { addDays, applyCommand, canSee, CLOSED, COUNTRY_PROFILES, createOffer, dueNext, haversineMeters, lateWarnings, localParts, nextQuestions, packForCountry, planRun, rankDestinations, reconcile, zonedToUtc, type Actor, type Command, type CommandContext, type CommandError, type Destination, type FoodKind, type Misfit, type Offer, type PhotoObservation, type PlaceType, type Role, type Status } from '@frd/domain';
 import { withScope, type Client, type DbScope } from '@frd/db';
 import type { HandoverCodes } from '@frd/platform';
 
@@ -69,11 +69,11 @@ export class OfferService {
       return (await c.query<{ day: string; status: Status; n: number }>(`SELECT to_char(created_at AT TIME ZONE $1, 'YYYY-MM-DD') AS day, status, count(*)::int AS n FROM offers WHERE created_at >= $2 AND counted GROUP BY 1, 2 ORDER BY 1, 2`, [zone, from])).rows;
     });
   }
-  /** Every line of every offer in those days, for a spreadsheet. Codes and numbers only, no names. */
-  async export(who: Person, days: number): Promise<{ timeZone: string; offers: Offer[] }> {
+  /** Every line of every offer in those days, for a spreadsheet. One offer over the limit means that there are more. Codes and numbers only, no names. */
+  async export(who: Person, days: number, max = 20_000): Promise<{ timeZone: string; offers: Offer[] }> {
     return withScope(this.#p.app, who.scope, async (c) => {
       const zone = (await this.#site(c, who.scope.userId)).time_zone, from = zonedToUtc(addDays(localParts(this.#iso(), zone).date, 1 - days), 0, 0, zone);
-      return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND counted ORDER BY created_at, id LIMIT 20000`, [from])).rows.map((r) => r.state) };
+      return { timeZone: zone, offers: (await c.query<{ state: Offer }>(`SELECT state FROM offers WHERE created_at >= $1 AND counted ORDER BY created_at, id LIMIT $2`, [from, max + 1])).rows.map((r) => r.state) };
     });
   }
   /** Names for the dockets. An admin can see offers of several branches. */
@@ -126,8 +126,12 @@ export class OfferService {
 
     const draft = reconcile(r.extraction, input.photos, { capturedAt, timeZone: o.timeZone, countryCode: s.countryCode });
     const warnings = [...draft.warnings, ...r.unsupported.map((u) => ({ code: 'unsupported_evidence' as const, lineId: u.line === null ? null : `l${u.line + 1}`, params: { field: u.field } }))];
-    const done = await this.#run(s, id, { type: 'recordExtraction', lines: draft.lines, warnings, questions: nextQuestions(draft).length, pickupWindowEnd: draft.pickupWindowEnd }, r.provider);
-    return { offer: done!.offer, trace: r.trace };
+    const done = await this.#run(s, id, { type: 'recordExtraction', lines: draft.lines, warnings, questions: nextQuestions(draft).length, pickupWindowEnd: draft.pickupWindowEnd, orders: r.extraction.suspectedInstructions }, r.provider);
+    if (done!.ok || !done!.offer.confirmedBy) return { offer: done!.offer, trace: r.trace };
+    // Somebody stated the facts first. The reading is no longer a draft, but what it saw still counts.
+    let offer = done!.offer;
+    for (const w of lateWarnings(offer, { lines: draft.lines, warnings })) offer = (await this.#run(s, id, w, { kind: 'system', name: 'intake' }))!.offer;
+    return { offer, trace: r.trace };
   }
 
   command(who: Person, id: string, cmd: Command, seen?: number): Promise<Outcome | null> {
