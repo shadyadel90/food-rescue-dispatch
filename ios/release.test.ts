@@ -15,3 +15,8 @@ test('a new password cannot be selected, and every screen that can show one is c
 test('a new install does not open with the sign-in of the one before', () => {
   assert.match(read('./Stillwarm/StillwarmApp.swift'), /KeychainSession\(isNewInstall: !UserDefaults\.standard\.bool\(forKey: "installed"\)\)/);
 });
+test('the privacy manifest declares UserDefaults, what is collected, and no tracking', () => {
+  const m = read('./Stillwarm/PrivacyInfo.xcprivacy');
+  for (const x of ['NSPrivacyAccessedAPICategoryUserDefaults', 'CA92.1', 'NSPrivacyCollectedDataTypeName', 'NSPrivacyCollectedDataTypeUserID', 'NSPrivacyCollectedDataTypeOtherUserContent']) assert.ok(m.includes(`<string>${x}</string>`), x);
+  assert.match(m, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+});
