@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false) // a code or a password must not stay in the list of recent apps
+        window.decorView.filterTouchesWhenObscured = true // before Android 12 another app could lie over a button
         val still = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
             val st by home.desk.state.collectAsStateWithLifecycle()
