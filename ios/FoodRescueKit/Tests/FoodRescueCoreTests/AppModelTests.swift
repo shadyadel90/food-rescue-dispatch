@@ -16,6 +16,9 @@ private actor SentOffers: OfferTransport {
 private final class Clock: @unchecked Sendable { // only the test moves it, between awaits
     var now = Date(timeIntervalSince1970: 1_798_034_400)
 }
+private final class Seen: @unchecked Sendable { // written once, before the test reads it
+    var onMain: Bool?
+}
 
 @MainActor
 @Suite struct AppModelTests {
@@ -38,6 +41,16 @@ private final class Clock: @unchecked Sendable { // only the test moves it, betw
         await app.signIn(branch: "london", login: "x", password: "y")
         #expect(app.error == app.words("signInErrors.sign_in_failed"))
         #expect(app.phase == .signedOut)
+    }
+
+    /// Opening the store reads the keychain and makes the key of the database. The app may not stand still for that.
+    @Test func theStoreIsOpenedAwayFromTheThreadThatDraws() async throws {
+        let (web, _) = try await ready(.donor), session = MemorySessionStore("t"), seen = Seen()
+        let app = AppModel(services: .init(client: .fake(web, session), session: session, transport: SentOffers(), outbox: { _ in seen.onMain = Thread.isMainThread; return MemoryOutboxStore() }), lang: .en)
+        await app.start()
+        #expect(seen.onMain == false)
+        #expect(app.phase == .ready)
+        #expect(app.canWriteOffline)
     }
 
     @Test func aFirstPasswordHasToBeChangedBeforeAnythingElse() async throws {
