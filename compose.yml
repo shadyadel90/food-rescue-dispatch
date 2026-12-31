@@ -19,6 +19,13 @@ services:
       FRD_LOGIN_PASSWORD: ${FRD_LOGIN_PASSWORD:?run npm run up}
       FRD_DEMO_PASSWORD: ${FRD_DEMO_PASSWORD:-}
       FRD_SECRET: ${FRD_SECRET}
+      FRD_FIRST_ORG: ${FRD_FIRST_ORG:-}
+      FRD_FIRST_AREA: ${FRD_FIRST_AREA:-}
+      FRD_FIRST_COUNTRY: ${FRD_FIRST_COUNTRY:-}
+      FRD_FIRST_TIME_ZONE: ${FRD_FIRST_TIME_ZONE:-}
+      FRD_FIRST_ADMIN_LOGIN: ${FRD_FIRST_ADMIN_LOGIN:-}
+      FRD_FIRST_ADMIN_PASSWORD: ${FRD_FIRST_ADMIN_PASSWORD:-}
+      FRD_PRACTICE: ${FRD_PRACTICE:-}
     depends_on: { db: { condition: service_healthy } }
   api:
     image: food-rescue-dispatch
@@ -28,6 +35,17 @@ services:
       HOST: 0.0.0.0
       FRD_PUBLIC_URL: ${FRD_PUBLIC_URL:-http://localhost} # the port below is open to this machine only
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      FRD_ANTHROPIC_MODEL: ${FRD_ANTHROPIC_MODEL:-}
+      FRD_ANTHROPIC_INPUT_MICRO_USD_PER_MTOK: ${FRD_ANTHROPIC_INPUT_MICRO_USD_PER_MTOK:-}
+      FRD_ANTHROPIC_OUTPUT_MICRO_USD_PER_MTOK: ${FRD_ANTHROPIC_OUTPUT_MICRO_USD_PER_MTOK:-}
+      FRD_OPENAI_COMPAT_API_KEY: ${FRD_OPENAI_COMPAT_API_KEY:-}
+      FRD_OPENAI_COMPAT_BASE_URL: ${FRD_OPENAI_COMPAT_BASE_URL:-}
+      FRD_OPENAI_COMPAT_MODEL: ${FRD_OPENAI_COMPAT_MODEL:-}
+      FRD_OPENAI_COMPAT_INPUT_MICRO_USD_PER_MTOK: ${FRD_OPENAI_COMPAT_INPUT_MICRO_USD_PER_MTOK:-}
+      FRD_OPENAI_COMPAT_OUTPUT_MICRO_USD_PER_MTOK: ${FRD_OPENAI_COMPAT_OUTPUT_MICRO_USD_PER_MTOK:-}
+      FRD_READER_TIMEOUT_SECONDS: ${FRD_READER_TIMEOUT_SECONDS:-}
+      FRD_PUSH_KEY: ${FRD_PUSH_KEY:-}
+      FRD_PUSH_CONTACT: ${FRD_PUSH_CONTACT:-}
       FRD_MAX_CALLS_PER_DAY: ${FRD_MAX_CALLS_PER_DAY:-}
       FRD_MAX_MICRO_USD_PER_DAY: ${FRD_MAX_MICRO_USD_PER_DAY:-}
     ports: ["127.0.0.1:${PORT:-8787}:8787"]
@@ -35,4 +53,10 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on: { setup: { condition: service_completed_successfully } }
-volumes: { data: {} }
+  ollama: # a model on this computer. Never started unless somebody asks for it: docker compose --profile local-model up -d ollama
+    image: ollama/ollama
+    profiles: [local-model]
+    volumes: [models:/root/.ollama]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes: { data: {}, models: {} }

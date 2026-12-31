@@ -144,6 +144,17 @@ test('two volunteers take the same run at the same moment: one gets it, the othe
   const id = await claimed('GB'), r = await Promise.all(['volunteer', 'volunteer2'].map((v) => cmd('GB', v, id, { type: 'claim' })));
   assert.deepEqual(r.map((x) => x.status).sort(), [200, 409]); assert.equal(r.find((x) => x.status === 409)!.body.error, 'already_claimed');
 });
+test('a phone number in a message reaches no reader and no table, and an old reading goes with the timer while its offer still opens', async () => {
+  const seen: string[] = [], mock = new MockProvider(); gateway = reader([{ id: 'watched', model: 'x', mode: 'mock', price: mock.price, complete: (r) => { const { signal: _, ...rest } = r; seen.push(JSON.stringify(rest)); return mock.complete(r); } }]);
+  try {
+    const r = await offer('EG', `${T1}. كلمني ٠١٠ ٠٥٥٥ ٠١٢٣`), id = r.body.offer.id; assert.equal(r.status, 201); assert.equal(r.body.offer.draftLines[0].quantity, 40); assert.equal(seen.length, 1); assert.match(seen[0]!, /\[phone\]/);
+    const row = async () => (await db.owner.query('SELECT * FROM extractions WHERE offer_id = $1', [id])).rows, stored = JSON.stringify([await row(), (await db.owner.query('SELECT state FROM offers WHERE id = $1', [id])).rows, (await db.owner.query('SELECT detail FROM offer_events WHERE offer_id = $1', [id])).rows, r.body]);
+    for (const x of [seen[0]!, stored]) assert.doesNotMatch(x, /٠٥٥٥|0555/);
+    await app.sweep(); assert.equal((await row()).length, 1);
+    await db.owner.query("UPDATE extractions SET created_at = now() - interval '31 days', delete_after = now() - interval '1 day' WHERE offer_id = $1", [id]);
+    await app.sweep(); assert.equal((await row()).length, 0); assert.equal((await call('GET', `/v1/offers/${id}`, await as('EG', 'donor'))).status, 200);
+  } finally { gateway = reader(); }
+});
 test('the timer frees a run that nobody picked up, then expires the offer, and leaves the rest alone', async () => {
   const id = await claimed('GB'), other = (await offer('EG', T1)).body.offer.id; await cmd('GB', 'volunteer', id, { type: 'claim' });
   try {

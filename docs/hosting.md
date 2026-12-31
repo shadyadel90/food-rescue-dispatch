@@ -12,4 +12,4 @@ Start with Cloudflare Pages: it uploads only the built page, so the code stays w
 
 `vercel.json` holds the security headers. `npm run demo:build` copies them to `dist/_headers` for Cloudflare Pages. GitHub Pages cannot set headers. A browser test opens the page with these headers.
 
-**The web app is not covered.** It needs a server and Postgres. Take the image from the [latest release](https://github.com/shadyadel90/food-rescue-dispatch/releases) to any host that runs containers, after the list in the [runbook](handoffs/runbook.md#before-a-real-pilot).
+**The web app is not covered.** It needs a server and Postgres. Take the image from the [latest release](https://github.com/shadyadel90/food-rescue-dispatch/releases) to any host that runs containers, or follow [Put it online](handoffs/runbook.md#put-it-online) for Render and Neon. Before real food, see the list [before a real pilot](handoffs/runbook.md#before-a-real-pilot).

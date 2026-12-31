@@ -78,6 +78,8 @@ val LocalPalette = staticCompositionLocalOf { Light }
 val LocalFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 /** The person asked the phone to remove animations. */
 val LocalStill = staticCompositionLocalOf { false }
+/** One line above every page, for an area where people practise. */
+val LocalBanner = staticCompositionLocalOf<String?> { null }
 val c: Palette @Composable @ReadOnlyComposable get() = LocalPalette.current
 
 private val Corner = RoundedCornerShape(7.dp)
@@ -179,6 +181,8 @@ enum class Type(val size: Int, val line: Double, val weight: Int) { Title(28, 1.
 /** The frame of every page: an arrow back, the content, and the actions under the thumb. */
 @Composable fun Screen(onBack: (() -> Unit)?, back: String, middle: Boolean = false, progress: Float? = null, bar: (@Composable () -> Unit)? = null, actions: @Composable ColumnScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize().background(c.ground).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        val banner = LocalBanner.current
+        if (banner != null) Box(Modifier.fillMaxWidth().background(c.warnFill).padding(horizontal = Margin, vertical = 8.dp).testTag("practice"), Alignment.Center) { Txt(banner, type = Type.Small, color = c.warn, align = TextAlign.Center) }
         if (onBack != null || progress != null) Box(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp), Alignment.CenterStart) {
             if (onBack != null) Box(Modifier.size(48.dp).press(onClick = onBack).semantics { contentDescription = back }.testTag("back"), Alignment.Center) { Icon(Glyph.Back) }
             if (progress != null) Box(Modifier.align(Alignment.Center)) { Progress(progress) }

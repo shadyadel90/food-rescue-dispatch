@@ -10,6 +10,7 @@ For whoever picks this up next. How it is built is in the [README](README.md) be
 
 ## What is left
 
+- Asking to join, the cards and the quiz are on the web only. An applicant who signs in here is told so.
 - Photos, voice and push notifications. The iPhone app has none of them either.
 - Try it on a real phone, and with TalkBack.
 - A release build. It needs a signing key and a Play Store account, which are the owner's.

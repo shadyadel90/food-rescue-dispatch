@@ -44,9 +44,9 @@ class SampleWeb(private val app: Application) {
     fun of(country: String) = Server { method, path, token, body ->
         val id = next.incrementAndGet().toString(); val answer = CompletableDeferred<Answer>().also { waiting[id] = it }
         withContext(Dispatchers.Main) {
-            val view = web; withTimeoutOrNull(10_000) { ready.await() } ?: throw IOException("The sample did not start")
+            val view = web; withTimeoutOrNull(30_000) { ready.await() } ?: throw IOException("The sample did not start")
             view.evaluateJavascript("sample(${listOf(id, country, method, path, token, body).joinToString(",") { if (it == null) "null" else JSONObject.quote(it) }})", null)
         }
-        withTimeoutOrNull(15_000) { answer.await() } ?: run { waiting.remove(id); throw IOException("The sample did not answer") }
+        withTimeoutOrNull(30_000) { answer.await() } ?: run { waiting.remove(id); throw IOException("The sample did not answer") }
     }
 }

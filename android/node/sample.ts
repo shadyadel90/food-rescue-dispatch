@@ -13,15 +13,18 @@ import { PLACES } from '../../apps/demo/src/engine.ts';
 type Key = 'EG' | 'GB';
 interface Person { id: string; name: string; role: Role }
 interface Answer { status: number; body: unknown }
-const CODES = new Map<string, string>(), TENANT = 'sample';
+const CODES = new Map<string, string>(), ARRIVALS = new Map<string, string>(), TENANT = 'sample';
 const PEOPLE: Person[] = [
   { id: 'donor', name: 'Sample donor', role: 'donor' }, { id: 'dispatcher', name: 'Sample dispatcher', role: 'dispatcher' }, { id: 'dispatcher2', name: 'Second dispatcher', role: 'dispatcher' },
   { id: 'charity', name: 'Sample charity', role: 'charity' }, { id: 'volunteer', name: 'Sample volunteer', role: 'volunteer' },
 ];
+const fourDigits = () => String(1000 + Math.floor(Math.random() * 9000));
+/** Who hears of a state, and in which words. The server writes such notes in the database. */
+const NOTES: Partial<Record<Offer['status'], [Role, string]>> = { ON_HOLD: ['dispatcher', 'look'], IN_REVIEW: ['dispatcher', 'approve'], OFFERED: ['charity', 'answer'], PICKED_UP: ['charity', 'receive'], ACCEPTED: ['volunteer', 'run'], CLAIMED: ['donor', 'handover'] };
 const said = (key: Key, en: string, ar: string) => (key === 'EG' ? ar : en);
 
 export class SampleServer {
-  readonly #key: Key; readonly #began: number; readonly #real: () => number; readonly #start: number; readonly #offers: Offer[] = []; #n = 0; #shift = 0;
+  readonly #key: Key; readonly #began: number; readonly #real: () => number; readonly #start: number; readonly #offers: Offer[] = []; readonly #read = new Set<string>(); #n = 0; #shift = 0;
   readonly #gateway = new Gateway({ providers: [new MockProvider()], cache: null, clock: () => this.#now(), quota: new MemoryQuotaStore({ maxCallsPerDay: 1000, maxMicroUsdPerDay: 1_000_000_000 }) });
   /** The sample day starts at 14:00 on the clock of the city, because at night every offer would be too late for the charity. */
   constructor(key: Key, real: () => number = Date.now) {
@@ -34,12 +37,14 @@ export class SampleServer {
 
   #context(o: Offer, seen?: number): CommandContext {
     const p = PLACES[this.#key], now = this.#iso(), plan = planRun(now, p.donor, p.receiver), pickupAt = o.status === 'CLAIMED' ? now : plan.pickupAt;
-    return { now, plan: { pickupAt, dropoffAt: new Date(Date.parse(pickupAt) + Date.parse(plan.dropoffAt) - Date.parse(plan.pickupAt)).toISOString(), receiverClosesAt: zonedToUtc(localParts(now, p.timeZone).date, p.receiver.closesHour, p.receiver.closesMinute, p.timeZone) }, receiver: { id: 'receiver', nonprofit: true }, verifyCode: (code) => code === CODES.get(o.id), ...(seen === undefined ? {} : { seen }) };
+    return { now, plan: { pickupAt, dropoffAt: new Date(Date.parse(pickupAt) + Date.parse(plan.dropoffAt) - Date.parse(plan.pickupAt)).toISOString(), receiverClosesAt: zonedToUtc(localParts(now, p.timeZone).date, p.receiver.closesHour, p.receiver.closesMinute, p.timeZone) }, receiver: { id: 'receiver', nonprofit: true }, verifyCode: (code) => code === CODES.get(o.id), verifyArrival: (code) => code === ARRIVALS.get(o.id), ...(seen === undefined ? {} : { seen }) };
   }
   #run(id: string, cmd: Command, actor: Actor, seen?: number) {
     const i = this.#offers.findIndex((o) => o.id === id), before = this.#offers[i]!;
-    if (cmd.type === 'claim' || cmd.type === 'reissueCode') CODES.set(id, String(1000 + Math.floor(Math.random() * 9000)));
-    const r = applyCommand(before, cmd, actor, this.#context(before, seen));
+    if (cmd.type === 'claim' || cmd.type === 'reissueCode') CODES.set(id, fourDigits());
+    // As on the server, the second code is never the first one.
+    if (cmd.type === 'handover' || cmd.type === 'reissueArrivalCode') { let c = fourDigits(); while (c === CODES.get(id)) c = fourDigits(); ARRIVALS.set(id, c); }
+    const r = applyCommand(before, cmd.type === 'handover' ? { ...cmd, arrivalHash: 'sample' } : cmd, actor, this.#context(before, seen));
     this.#offers[i] = r.offer; return r;
   }
   async #submit(clientKey: string, message: string): Promise<Offer | null> {
@@ -78,6 +83,11 @@ export class SampleServer {
     this.#shift = 0; return this;
   }
 
+  /** One note for each offer that waits for this person now. It goes away when the offer moves on. */
+  #inbox(me: Person) {
+    const notes = this.#offers.filter((o) => NOTES[o.status]?.[0] === me.role && canSee(o, me.role, me.id)).map((o) => { const e = o.events.at(-1)!, id = `${o.id.slice('sample-'.length)}${String(e.seq).padStart(3, '0')}`; return { id, kind: NOTES[o.status]![1], offer: o.id, request: null, at: e.at, read: this.#read.has(`${me.id}:${id}`) }; }).sort((a, b) => (a.at < b.at ? 1 : -1));
+    return { unread: notes.filter((n) => !n.read).length, notes };
+  }
   /** One request, with the paths and the answers of the API. */
   async handle(method: string, url: string, token: string | null, body: unknown): Promise<Answer> {
     const [path = '', search = ''] = url.replace(/^\//, '').split('?'), q = new Map(search.split('&').map((x) => x.split('=').map(decodeURIComponent) as [string, string]));
@@ -89,13 +99,16 @@ export class SampleServer {
     if (path === 'v1/offers' && method === 'GET') return ok({ offers: mine.filter((o) => CLOSED.includes(o.status) === (q.get('state') === 'closed')).map((o) => ({ ...o, events: [] })), next: null, now: this.#iso() });
     if (path === 'v1/offers') { if (me.role !== 'donor') return no(403, 'role_not_permitted'); const input = parseOffer(body); if (!input) return no(400, 'not_valid'); const offer = await this.#submit(input.clientKey, input.message); return ok({ created: true, offer: offer && send(offer) }, 201); }
     if (path === 'v1/totals') { const day = localParts(this.#iso(), this.#place.timeZone).date, by = new Map<string, number>(); for (const o of this.#offers) by.set(o.status, (by.get(o.status) ?? 0) + 1); return ok({ totals: [...by].map(([status, n]) => ({ day, status, n })) }); }
+    if (path === 'v1/inbox' && method === 'GET') return ok(this.#inbox(me));
+    if (path === 'v1/inbox/read') { const ids = (body as { ids?: unknown } | null)?.ids; if (!Array.isArray(ids) || ids.length === 0) return no(400, 'not_valid'); for (const id of ids) this.#read.add(`${me.id}:${String(id)}`); return ok(this.#inbox(me)); }
     const [, , id, what] = path.split('/'), offer = mine.find((o) => o.id === id); if (!offer) return no(404, 'not_found');
     if (what === undefined) return ok({ offer: send(offer) });
     if (what === 'handover-code') return me.role === 'donor' && offer.status === 'CLAIMED' && !offer.handover?.locked ? ok({ code: CODES.get(offer.id) }) : no(404, 'not_found');
+    if (what === 'arrival-code') return me.role === 'charity' && offer.status === 'PICKED_UP' && !offer.arrival && !offer.arrivalCode?.locked ? ok({ code: ARRIVALS.get(offer.id) }) : no(404, 'not_found');
     const { seen, rest } = takeSeen(body), cmd = parseCommand(rest, { userId: me.id, role: me.role, at: this.#iso() }); if (!cmd) return no(400, 'not_valid');
     if (seen === undefined && JUDGES.includes(cmd.type)) return no(400, 'not_valid');
     const r = this.#run(offer.id, cmd, { kind: 'human', userId: me.id, role: me.role }, seen);
-    return r.ok ? ok({ offer: send(r.offer) }) : no(409, r.error.code, { offer: send(r.offer) });
+    return r.ok ? ok({ offer: send(r.offer) }) : no(409, r.error.code, { detail: r.error.detail ?? {}, offer: send(r.offer) });
   }
 }
 

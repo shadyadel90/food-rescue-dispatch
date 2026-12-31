@@ -16,6 +16,9 @@ private actor SentOffers: OfferTransport {
 private final class Clock: @unchecked Sendable { // only the test moves it, between awaits
     var now = Date(timeIntervalSince1970: 1_798_034_400)
 }
+private final class Seen: @unchecked Sendable { // written once, before the test reads it
+    var onMain: Bool?
+}
 
 @MainActor
 @Suite struct AppModelTests {
@@ -38,6 +41,16 @@ private final class Clock: @unchecked Sendable { // only the test moves it, betw
         await app.signIn(branch: "london", login: "x", password: "y")
         #expect(app.error == app.words("signInErrors.sign_in_failed"))
         #expect(app.phase == .signedOut)
+    }
+
+    /// Opening the store reads the keychain and makes the key of the database. The app may not stand still for that.
+    @Test func theStoreIsOpenedAwayFromTheThreadThatDraws() async throws {
+        let (web, _) = try await ready(.donor), session = MemorySessionStore("t"), seen = Seen()
+        let app = AppModel(services: .init(client: .fake(web, session), session: session, transport: SentOffers(), outbox: { _ in seen.onMain = Thread.isMainThread; return MemoryOutboxStore() }), lang: .en)
+        await app.start()
+        #expect(seen.onMain == false)
+        #expect(app.phase == .ready)
+        #expect(app.canWriteOffline)
     }
 
     @Test func aFirstPasswordHasToBeChangedBeforeAnythingElse() async throws {
@@ -178,5 +191,56 @@ private final class Clock: @unchecked Sendable { // only the test moves it, betw
         await app.setClosed(true, Account(id: "p1", name: "x", login: "x", role: .admin, branch: "gb.london", closed: false, mustChange: false, you: false))
         #expect(app.error == app.words("admin.errors.last_admin"))
         #expect(app.secret == nil)
+    }
+
+    @Test func openingAnOfferReadsItsNote() async throws {
+        func inbox(_ read: Bool) -> String { #"{"unread":\#(read ? 0 : 1),"notes":[{"id":"7","kind":"answer","offer":"o1","request":null,"at":"2026-12-23T13:00:00.000Z","read":\#(read)}]}"# }
+        let (web, _) = try await ready(.charity), app = model(web)
+        await web.answer("GET /v1/inbox", 200, json: inbox(false))
+        await web.answer("POST /v1/inbox/read", 200, json: inbox(true))
+        await app.start()
+        #expect(app.inbox.unread == 1)
+        await app.read("another")
+        #expect(app.inbox.unread == 1)
+        await app.read("o1")
+        #expect(app.inbox.unread == 0)
+        let sent = await web.asked.last?.body
+        #expect(sent.map { String(decoding: $0, as: UTF8.self) } == #"{"ids":["7"]}"#)
+    }
+
+    @Test func theListsLoadAlthoughTheNotesDoNot() async throws {
+        let (web, one) = try await ready(.charity), app = model(web)
+        await web.answer("GET /v1/inbox", 503, json: "{}")
+        await app.start()
+        #expect(app.isLoaded)
+        #expect(app.openOffers.count == one.open.count)
+        #expect(app.inbox == .empty)
+    }
+
+    @Test func aRoleThatTheAppDoesNotKnowIsSentToTheWeb() async {
+        let web = FakeWeb(), session = MemorySessionStore("t"), app = model(web, session)
+        await web.answer("GET /v1/me", 200, json: #"{"id":"a","name":"Sample","role":"applicant","country":"GB","mustChange":false,"now":"2026-12-23T12:00:00.000Z"}"#)
+        await app.start()
+        #expect(app.phase == .signedOut)
+        #expect(app.note == app.words("onTheWeb"))
+        #expect(await session.token() == nil)
+    }
+
+    @Test func aTimeThatIsTooLateSaysWhichFoodWasStopped() async throws {
+        let (web, one) = try await ready(.charity), app = model(web)
+        await app.start()
+        let offer = try #require(one.open.first { $0.status == .pickedUp })
+        await web.answer("POST /v1/offers/\(offer.id)/commands", 409, json: #"{"error":"rules_not_allow","detail":{"lines":["l1"],"results":[{"ruleId":"R2","lineId":"l1","outcome":"BLOCK","reason":"out_too_long","params":{"minutes":130}}]}}"#)
+        _ = await app.run(.receive(true), on: offer.id, seen: offer.factsVersion)
+        #expect(app.stopped.map(\.lineId) == ["l1"])
+        #expect(app.error != nil)
+    }
+
+    @Test func aRowNamesTheOtherPlaceAndNeverOnesOwn() async throws {
+        let (web, one) = try await ready(.charity), app = model(web)
+        await app.start()
+        let coming = try #require(one.open.first { $0.status == .pickedUp }), waiting = try #require(one.open.first { $0.status == .claimed })
+        #expect(app.whereNow(coming) == nil)
+        #expect(app.whereNow(waiting) == app.donor(waiting))
     }
 }

@@ -28,6 +28,8 @@ public final class AppModel {
     public private(set) var closedOffers: [Offer] = []
     public private(set) var totals: [DayTotal] = []
     public private(set) var queue: [OutboxItem] = []
+    /// What waits for the person.
+    public private(set) var inbox = Inbox.empty
     public private(set) var isLoaded = false
     public private(set) var loadFailed = false
     public private(set) var trace: String?
@@ -36,6 +38,8 @@ public final class AppModel {
     public private(set) var canWriteOffline = false
     /// The last step was refused because someone changed the facts in the meantime.
     public private(set) var factsMoved = false
+    /// What the arrival check stopped in the last step.
+    public private(set) var stopped: [Offer.Report.Result] = []
     public private(set) var seenAt: Date?
     public var note: String?
     public var error: String?
@@ -63,8 +67,21 @@ public final class AppModel {
     public var hasOlder: Bool { next != nil }
     public var mine: [Offer] { me.map { me in openOffers.filter { $0.isMine(role: me.role, userId: me.id) } } ?? [] }
     public var others: [Offer] { me.map { me in openOffers.filter { !$0.isMine(role: me.role, userId: me.id) } } ?? [] }
-    public func donor(_ offer: Offer) -> String { me?.parties[offer.donorId] ?? me?.place.donor ?? "" }
-    public func receiver(_ offer: Offer) -> String { offer.receiverId.flatMap { me?.parties[$0] } ?? me?.place.receiver ?? "" }
+    public func donor(_ offer: Offer) -> String { me?.parties[offer.donorId] ?? offer.place?.donor ?? me?.place.donor ?? "" }
+    /// Empty while no place is chosen. The place of the person is never shown in its stead where there are several.
+    public func receiver(_ offer: Offer) -> String {
+        if let name = offer.receiverId.flatMap({ me?.parties[$0] }) ?? offer.place?.receiver { return name }
+        guard let place = me?.place, place.several == nil else { return "" }
+        return place.receiver
+    }
+    /// The name of the place that a row is about, unless it is the person's own.
+    public func whereNow(_ offer: Offer) -> String? {
+        let atSource = offer.status.isDraft || [.onHold, .blocked, .inReview, .claimed].contains(offer.status)
+        let name = atSource ? donor(offer) : receiver(offer)
+        let own: Role = atSource ? .donor : .charity
+        if me?.role == own || name.isEmpty { return nil }
+        return name
+    }
 
     // MARK: Signing in
 
@@ -80,21 +97,25 @@ public final class AppModel {
             self.me = me
             if let server = Formats.date(me.now) { skew = server.timeIntervalSince(services.now()) }
             if me.mustChange { phase = .choosePassword; return }
-            prepareOutbox(for: me, token: token)
+            // The keychain and the encrypted database are opened away from the thread that draws. Making the key of the database is slow on purpose, and on a busy phone the app stood still for it.
+            let open = services.outbox, owner = me.id
+            let store = await Task.detached(priority: .userInitiated) { open(owner) }.value
+            guard mine == turn else { return }
+            prepareOutbox(store, token: token)
             phase = .ready
             await sync()
             await refresh()
         } catch {
             guard mine == turn, let error = error as? APIError else { return }
             if error.endsSession { await leave(note: words("ended")); return }
+            if error.code == "web" { await leave(note: words("onTheWeb")); return }
             loadFailed = true
             isOffline = error.isOffline
             trace = error.trace
             phase = .ready
         }
     }
-    private func prepareOutbox(for me: Me, token: String) {
-        let store = services.outbox(me.id)
+    private func prepareOutbox(_ store: (any OutboxStore)?, token: String) {
         self.store = store
         canWriteOffline = store != nil
         // There is no refresh on the server: a session lasts eight hours. The queue only ever uses the token of the person who wrote it.
@@ -119,6 +140,7 @@ public final class AppModel {
         await services.client.signOut()
         me = nil; openOffers = []; closedOffers = []; totals = []; queue = []; next = nil; store = nil; engine = nil
         people = []; branches = []; secret = nil; factsMoved = false; canWriteOffline = false; skew = 0
+        inbox = .empty; stopped = []
         isLoaded = false; loadFailed = false; isOffline = false; seenAt = nil; trace = nil; error = nil
         self.note = note
         phase = .signedOut
@@ -149,9 +171,12 @@ public final class AppModel {
         do {
             async let first = services.client.offers()
             async let done = services.client.offers(closed: true)
+            async let waiting = try? await services.client.inbox() // without the notes the lists still show
             let (a, b) = try await (first, done)
             let days = me.role == .dispatcher || me.role == .admin ? try await services.client.totals() : []
+            let notes = await waiting
             guard mine == turn else { return }
+            if let notes { inbox = notes }
             totals = days
             openOffers = a.offers
             closedOffers = b.offers
@@ -192,6 +217,15 @@ public final class AppModel {
         }
     }
     public func handoverCode(_ id: String) async -> String? { try? await services.client.handoverCode(id) }
+    public func arrivalCode(_ id: String) async -> String? { try? await services.client.arrivalCode(id) }
+    /// Opening what a note is about reads it. Without an id, every note is read. A lost answer only leaves them unread.
+    public func read(_ about: String? = nil) async {
+        let ids = inbox.notes.filter { !$0.read && (about == nil || $0.offer == about) }.map(\.id)
+        guard !ids.isEmpty else { return }
+        let mine = turn
+        guard let left = try? await services.client.readNotes(ids), mine == turn else { return }
+        inbox = left
+    }
 
     /// Runs one step. A refusal can still change the offer, such as a counted wrong code, so the server's copy is returned then too.
     /// `seen` is the version of the facts that the person was looking at.
@@ -202,6 +236,7 @@ public final class AppModel {
         error = nil
         note = nil
         factsMoved = false
+        stopped = []
         let mine = turn
         do {
             let offer = try await services.client.run(command, on: id, seen: seen, lang)
@@ -211,6 +246,7 @@ public final class AppModel {
         } catch {
             guard mine == turn else { return nil }
             factsMoved = (error as? APIError)?.code == "facts_changed"
+            stopped = (error as? APIError)?.stopped ?? []
             await say(error)
             return (error as? APIError)?.offer
         }

@@ -1,0 +1,23 @@
+# The server for Render's free plan. Nothing here is a secret, and nothing was put online with it yet.
+# The steps are in docs/handoffs/runbook.md, "Put it online". The database is at Neon, and the set-up runs on the owner's computer:
+# the login that owns the database never comes here.
+services:
+  - type: web
+    name: stillwarm
+    runtime: docker
+    plan: free
+    region: frankfurt
+    # /healthz asks the database nothing. /readyz would keep it awake and use up its free hours.
+    healthCheckPath: /healthz
+    # Putting a version online is a step of its own (ADR 0019).
+    autoDeployTrigger: "off"
+    # One copy only. The timer hears only the changes of its own copy.
+    # The server refuses to open itself without the https address in front of it. Render gives it that address by itself, as RENDER_EXTERNAL_URL.
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      # Render asks for these two when the service is made, and keeps them.
+      - key: FRD_DATABASE_URL
+        sync: false
+      - key: FRD_SECRET
+        sync: false

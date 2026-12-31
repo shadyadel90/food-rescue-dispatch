@@ -10,7 +10,7 @@ A dispatcher may state the facts when the reader fails, or record a quality chec
 
 Whoever stated the facts, or settled a warning about them, cannot approve them. The workflow refuses it and so does a trigger in Postgres.
 
-The API moves what is due every half minute. An offer expires when its pickup window ends, or after a day if it has none. A run goes back to the list after 90 minutes. The timer has its own login, which sees where an offer is and when it is due, and nothing else about it.
+The API moves what is due at its minute, and sleeps in between since 29 December 2026 ([ADR 0027](0027-one-small-place-to-run-it.md)). An offer expires when its pickup window ends, or after a day if it has none. A run goes back to the list after 90 minutes. The timer has its own login, which sees where an offer is and when it is due, and nothing else about it.
 
 **Added 25 December 2026.** After a pickup the charity has 120 minutes to sign. Then the timer marks the offer once, and it waits for the dispatcher too. The charity can still sign. A dispatcher can end it with one of three reasons: no answer, not delivered, other. It ends as cancelled with an empty receipt, never as received. The 120 minutes are about paperwork and say nothing about how long food stays safe.
 

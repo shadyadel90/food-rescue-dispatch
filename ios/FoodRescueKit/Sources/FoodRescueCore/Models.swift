@@ -127,7 +127,35 @@ public struct Offer: Codable, Sendable, Equatable, Identifiable {
         public let attempts: Int
         public let locked: Bool
         public let counts: [String: Int]?
+        public let at: String?
     }
+    /// The code of the second door. The server never sends the code itself here.
+    public struct SecondCode: Codable, Sendable, Equatable {
+        public let attempts: Int
+        public let locked: Bool
+    }
+    public struct Arrival: Codable, Sendable, Equatable {
+        public struct Check: Codable, Sendable, Equatable {
+            public let lines: [Report.Line]
+            /// Only what stops an item.
+            public let results: [Report.Result]
+        }
+        public let at: String
+        /// "code", "stated" or "signed".
+        public let how: String
+        public let report: Check
+    }
+    public struct Receipt: Codable, Sendable, Equatable {
+        public struct Line: Codable, Sendable, Equatable {
+            public let received: Int
+            public let refused: Int
+            public let reason: String?
+        }
+        public let at: String
+        public let result: String
+        public let lines: [String: Line]?
+    }
+    public struct Closure: Codable, Sendable, Equatable { public let reason: String }
     public struct Event: Codable, Sendable, Equatable {
         public struct Actor: Codable, Sendable, Equatable {
             public let kind: String
@@ -167,6 +195,16 @@ public struct Offer: Codable, Sendable, Equatable, Identifiable {
     public let handover: Handover?
     public let events: [Event]
     public let says: Says?
+    /// The second code, which the destination shows and the volunteer types. A run from before it has none.
+    public let arrivalCode: SecondCode?
+    public let arrival: Arrival?
+    public let receipt: Receipt?
+    public let receiptOverdue: Bool?
+    public let closure: Closure?
+    /// Until when the destination may answer, while another one is left to ask.
+    public let answerBy: String?
+    /// In practice nobody stands at the door, so the server says what the made-up partner says.
+    public let told: String?
 
     /// What a person confirmed, or the reader's draft until somebody has.
     public var shown: [LineFacts] { confirmedBy == nil ? draftLines : lines }
@@ -186,6 +224,13 @@ public struct Offer: Codable, Sendable, Equatable, Identifiable {
             return allowed.contains(line.lineId) ? Travelling(line: line, most: line.quantity ?? 0) : nil
         }
     }
+    /// What was counted at the first door, without the items that nobody took.
+    public var carried: [Travelling] {
+        lines.compactMap { line in
+            guard let count = handover?.counts?[line.lineId], count > 0 else { return nil }
+            return Travelling(line: line, most: count)
+        }
+    }
     public func says(_ warning: Warning) -> String? {
         guard let i = warnings.firstIndex(of: warning), let texts = says?.warnings, texts.indices.contains(i) else { return nil }
         return texts[i]
@@ -194,6 +239,7 @@ public struct Offer: Codable, Sendable, Equatable, Identifiable {
 
 public struct Me: Codable, Sendable, Equatable {
     public struct Place: Codable, Sendable, Equatable {
+        public struct Several: Codable, Sendable, Equatable { public let type: String }
         public let timeZone: String
         public let donor: String
         public let receiver: String
@@ -201,7 +247,10 @@ public struct Me: Codable, Sendable, Equatable {
         public let pickupAt: String
         public let dropoffAt: String
         public let meters: Double
+        /// Only there where food can go to more than one place.
+        public let several: Several?
     }
+    public struct Practice: Codable, Sendable, Equatable { public let partners: [String] }
     public let id: String
     public let name: String
     public let role: Role
@@ -212,6 +261,24 @@ public struct Me: Codable, Sendable, Equatable {
     public let place: Place
     public let parties: [String: String]
     public let reader: String
+    /// An admin has not said yet where this person belongs.
+    public let noPlace: Bool?
+    /// This is a practice area.
+    public let practice: Practice?
+}
+
+/// What waits for the person. A note says what to do, and nothing about the food, a place or a person.
+public struct Inbox: Codable, Sendable, Equatable {
+    public struct Note: Codable, Sendable, Equatable, Identifiable {
+        public let id: String
+        public let kind: String
+        public let offer: String?
+        public let at: String
+        public let read: Bool
+    }
+    public let unread: Int
+    public let notes: [Note]
+    public static let empty = Inbox(unread: 0, notes: [])
 }
 
 public struct DayTotal: Codable, Sendable, Equatable {

@@ -47,9 +47,10 @@ import app.stillwarm.core.*
     fun does(c: Command) = go { run(c) }
     when (o.step(me)) {
         Step.STATE_FACTS -> Frame(o, actions = { MainButton(w("changeFacts"), !busy) { desk.edit() }; out() }) { Badge(Glyph.Hold, false); Gap(24); Title(w("byHand")) }
-        Step.WAIT -> Frame(o, actions = { out() }) { Crate(); Gap(24); Title(w("status.${o.status}")); Gap(8); Quiet(w(o.waitsFor())) }
+        Step.WAIT -> Frame(o, actions = { out() }) { Crate(); Gap(24); Title(w("status.${o.status}")); Gap(8); Quiet(if (me.role == Role.volunteer && o.status == Status.PICKED_UP && o.arrival == null && o.arrivalCode?.locked == true) w("arrival.lockedVolunteer") else waitText(o)); Came(o) }
         Step.OFFER_TO_STATE -> Frame(o, actions = { MainButton(w("state"), !busy, "state") { desk.edit() }; out() }) { Crate(); Gap(24); Title(w("waits.donor")); Gap(8); Quiet(w("stateHint")) }
-        Step.CLOSED -> Frame(o) { Badge(if (o.status == Status.RECEIVED) Glyph.Check else Glyph.Block, o.status != Status.RECEIVED); Gap(24); Title(w("status.${o.status}")); if (w.has("over.${o.status}")) { Gap(8); Quiet(w("over.${o.status}")) } }
+        Step.CLOSED -> Frame(o) { Badge(if (o.status == Status.RECEIVED) Glyph.Check else Glyph.Block, o.status != Status.RECEIVED); Gap(24); Title(w("status.${o.status}")); val ended = o.closure
+            if (ended != null) { Gap(8); Quiet(w("closing.ended")); Quiet(w("closing.reasons.${ended.reason}")) } else if (w.has("over.${o.status}")) { Gap(8); Quiet(w("over.${o.status}")) }; Came(o) }
         Step.RESULT -> Frame(o, actions = { if (me.role == Role.donor && !o.status.isClosed) { if (o.status == Status.ON_HOLD) MainButton(w("changeFacts"), !busy, "edit") { desk.edit() } else QuietButton(w("changeFacts"), !busy, "edit") { desk.edit() } }; out() }) { Ruling(o); if (o.status == Status.IN_REVIEW) { Gap(8); Quiet(w("waits.dispatcher")) } }
         Step.COLLEAGUE -> Frame(o, actions = { out() }) { Ruling(o); Orders(o); Gap(16); Notice(w("needsColleague"), null) }
         Step.APPROVE -> Frame(o, actions = { MainButton(w("approve"), !busy, "approve") { does(Command.Approve) }; QuietButton(w("changeFacts"), !busy, "edit") { desk.edit() } }) {
@@ -57,13 +58,32 @@ import app.stillwarm.core.*
         }
         Step.SETTLE -> Settle(o, out)
         Step.ANSWER -> Frame(o, actions = { MainButton(w(if (o.travelling.all { st.door.counts[it.line.lineId] == it.most }) "accept" else "acceptPart"), !busy && st.door.counts.values.any { it > 0 }, "accept") { go { take() } }; QuietButton(w("decline"), !busy, "decline") { does(Command.Decline) } }) {
-            Title(w("accepting")); Gap(8); Quiet(w("dropoff") + " " + f.at(place.dropoffAt, desk.now)); Gap(40); Counts(o) { f.item(it) }; Gap(24); Rows(o.travelling) { Fact(if (o.travelling.size > 1) f.item(it.line) else w("docket.allergens"), f.allergens(it.line)) }
+            Title(w("accepting")); Gap(8); Quiet(w("dropoff") + " " + f.at(place.dropoffAt, desk.now)); val until = o.answerBy; if (until != null) { Gap(8); Quiet(w("places.answerBy", f.at(until, desk.now))) }; Gap(40); Counts(o) { f.item(it) }; Gap(24); Rows(o.travelling) { Fact(if (o.travelling.size > 1) f.item(it.line) else w("docket.allergens"), f.allergens(it.line)) }
         }
         Step.TAKE -> Frame(o, actions = { MainButton(w("claim"), !busy, "claim") { does(Command.Claim) } }) { Title(travels(o).joinToString("\n") { it.second }); Gap(8); Quiet(f.distance(place.meters)); Gap(32); Trip(o) }
         Step.SHOW_CODE -> Frame(o) { Title(w("codeWord")); Gap(8); Quiet(w("codeTell")); Gap(32); Code(st.code ?: "") }
         Step.RUN_DESK -> Frame(o, actions = { MainButton(w("reissue"), !busy, "reissue") { does(Command.ReissueCode) }; QuietButton(w("release"), !busy) { does(Command.ReleaseClaim) } }) { val locked = o.handover?.locked == true; Badge(if (locked) Glyph.Hold else Glyph.Check, locked); Gap(24); Title(w("status.${o.status}")); Gap(8); Quiet(w(if (locked) "locked" else "settled")) }
         Step.HANDOVER -> HandOver(o)
-        Step.RECEIVE -> Frame(o, actions = { MainButton(w("received"), !busy, "received") { does(Command.Receive(true)) }; QuietButton(w("refuse"), !busy) { does(Command.Receive(false)) } }) { Crate(); Gap(24); Title(w("receiptAsk")); Gap(24); Rows(o.travelling) { Fact(w("carried"), f.named(it.line, o.handover?.counts?.get(it.line.lineId))) } }
+        Step.ARRIVE -> Arrive(o)
+        Step.SHOW_ARRIVAL -> if (st.sign.alone) Sign(o) else Frame(o, actions = { QuietButton(w("arrival.alone"), !busy, "alone") { desk.alone(true) } }) {
+            Title(w("arrival.codeTitle")); Gap(8); if (o.arrivalCode?.locked == true) Quiet(w("locked")) else { Quiet(w("arrival.codeTell")); Gap(32); Code(st.code ?: "") }
+        }
+        Step.ARRIVAL_DESK -> Frame(o, actions = { QuietButton(w("arrival.newCode"), !busy, "reissueArrival") { does(Command.ReissueArrivalCode) } }) { val locked = o.arrivalCode?.locked == true
+            if (locked) Badge(Glyph.Hold, true) else Crate(); Gap(24); Title(w("status.${o.status}")); Gap(8); Quiet(if (locked) w("arrival.lockedDesk") else waitText(o))
+        }
+        Step.END_RUN -> EndRun(o)
+        Step.RECEIVE -> Sign(o)
+    }
+}
+/** What the offer waits for, with the name of the place in it where there is one. */
+private fun Ui.waitText(o: Offer): String {
+    val from = st.donor(o); val to = st.receiver(o)
+    return when (val key = o.waitsFor()) {
+        "waits.donor" -> if (from.isEmpty()) w(key) else w("named.donor", from)
+        "waits.charity" -> if (to.isEmpty()) w(key) else w("named.charity", to)
+        "travelling" -> if (to.isEmpty()) w(key) else w("named.travelling", to)
+        "arrived" -> if (to.isEmpty()) w(key) else w("named.arrived", to)
+        else -> w(key)
     }
 }
 private fun Ui.travels(o: Offer) = o.travelling.map { w("travels") to f.named(it.line, it.most) }
@@ -81,11 +101,81 @@ private fun Ui.travels(o: Offer) = o.travelling.map { w("travels") to f.named(it
     fun put(n: Int) = desk.door { it.copy(counts = it.counts + (id to n.coerceIn(0, x.most))) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) { Quiet(label(x.line)); Gap(8); Stepper(now?.let(f::number) ?: "", { put((now ?: x.most) + it) }, w("less"), w("oneMore"), { t -> put(Formats.wholeNumber(t) ?: 0) }, "count.$id", label(x.line)) } } }
 
+/** Four digits that somebody at the door reads out. */
+@Composable private fun Ui.CodeField(code: String, wrong: Boolean, label: String, tag: String) { val focus = LocalFocusManager.current
+    BasicTextField(code, { t -> val typed = Formats.western(t).filter { x -> x in '0'..'9' }.take(4); desk.door { it.copy(code = typed) }; if (typed.length == 4) focus.clearFocus() /* the keyboard goes, and the questions under it can be seen */ }, Modifier.semantics { contentDescription = label }.testTag(tag), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), cursorBrush = SolidColor(c.accent), decorationBox = { Code(code, wrong) })
+}
+/** The volunteer types the code of the destination. That moment is the arrival. */
+@Composable private fun Ui.Arrive(o: Offer) {
+    val code = st.door.code; val tries = o.arrivalCode?.attempts ?: 0; val label = w("named.code", st.receiver(o)); val told = o.told
+    Frame(o, actions = { MainButton(w("arrival.arrive"), !st.busy && code.length == 4, "arrive") { go { arrive() } } }) {
+        Title(w("arrival.atDoor")); Gap(8); Quiet(w("named.arriveHint", st.receiver(o))); if (told != null) { Gap(16); Notice(null, w("practice.told.destination", told)) }
+        Gap(8); if (tries > 0) Txt(w("wrong", f.number(5 - tries)), Modifier.fillMaxWidth(), color = c.warn, align = TextAlign.Center); Gap(24); CodeField(code, tries > 0 && code.isEmpty(), label, "arrivalTyped")
+    }
+}
+/** The destination signs: a count for each item, and a reason for the rest. Food that came too late has no count, so there is nothing to press past. */
+@Composable private fun Ui.Sign(o: Offer) {
+    val s = st.sign; val busy = st.busy; val came = o.arrival; val results = o.late(s); val late = results.mapNotNull { it.lineId }.toSet(); val fine = o.carried.filter { it.line.lineId !in late }
+    Frame(o, actions = {
+        if (s.refusing) MainButton(w("arrival.keep"), !busy, "keep") { desk.sign { it.copy(refusing = false) } }
+        else if (fine.isEmpty()) MainButton(w("arrival.lateAll"), !busy, "lateAll") { go { receive(false) } }
+        else { MainButton(w("received"), !busy, "received") { go { receive(true) } }; QuietButton(w("refuse"), !busy, "refuse") { desk.sign { it.copy(refusing = true) } } }
+        if (came == null && o.arrivalCode != null && !s.refusing) QuietButton(w("arrival.back"), !busy, "aloneStop") { desk.alone(false) }
+    }) {
+        if (s.refusing) { Title(w("arrival.refuseAll")); Gap(24); Rows(REFUSE_REASONS) { k -> LinkRow(w("arrival.reasons.$k"), tag = "refuse.$k", arrow = false) { go { receive(false, k) } } } }
+        else {
+            Title(w("receiptAsk")); Gap(24)
+            if (came != null) Quiet(w("arrival.at.code", f.at(came.at, desk.now)))
+            else {
+                Txt(w("arrival.when"), Modifier.fillMaxWidth(), align = TextAlign.Center); Gap(12)
+                Stepper(s.arrivedAt?.let { f.at(it, desk.now) } ?: "", { by -> desk.sign { it.copy(arrivedAt = o.stepArrival(it.arrivedAt, by, desk.now), late = emptyList()) } }, w("less"), w("oneMore"), label = w("arrival.when"), tag = "arrived", number = false); Gap(8)
+                Small(w("arrival.whenHint"), Modifier.fillMaxWidth(), TextAlign.Center)
+            }
+            Late(o, results)
+            for (x in fine) {
+                val id = x.line.lineId; val n = s.counts[id] ?: x.most
+                fun put(to: Int) = desk.sign { it.copy(counts = it.counts + (id to to.coerceIn(0, x.most))) }
+                Gap(40); Quiet(w("arrival.take", f.item(x.line))); Gap(8); Stepper(f.number(n), { by -> put(n + by) }, w("less"), w("oneMore"), { t -> put(Formats.wholeNumber(t) ?: 0) }, "rec.$id", f.item(x.line)); Gap(8); Quiet(f.amount(x.line, x.most))
+                if (n < x.most) { Gap(24); Txt(w("arrival.why"), Modifier.fillMaxWidth(), align = TextAlign.Center); Gap(12); Rows(REFUSE_REASONS) { k -> ChoiceRow(w("arrival.reasons.$k"), s.why[id] == k, "why.$id.$k") { desk.sign { it.copy(why = it.why + (id to k)) } } } }
+            }
+        }
+    }
+}
+/** What the arrival check stopped. */
+@Composable private fun Ui.Late(o: Offer, results: List<Offer.Report.Result>) {
+    if (results.isEmpty()) return
+    Gap(24); Rows(results) { r -> Column(Modifier.fillMaxWidth().semantics(true) {}.padding(vertical = 16.dp)) { Txt(o.lines.find { it.lineId == r.lineId }?.let(f::item) ?: "", type = Type.Row); Small(w("arrival.reasons.rules") + f.separator + w("ruleName", r.ruleId, w("rule.${r.ruleId}"))) } }
+    Gap(12); Notice(w("arrival.late"), null)
+}
+/** When the food came, and what became of each item. Nothing for a run from before the arrival check. */
+@Composable private fun Ui.Came(o: Offer) {
+    val a = o.arrival ?: return; val at = f.at(a.at, desk.now); val got = o.receipt?.lines
+    Gap(8); Quiet(when (a.how) { "code" -> w("arrival.at.code", at); "stated" -> w("named.stated", st.receiver(o), at); else -> w("named.signed", st.receiver(o), at) })
+    if (got == null) { if (a.report.results.isEmpty()) Quiet(w("arrival.inTime")) else Late(o, a.report.results); return }
+    Gap(24); Rows(o.carried.filter { it.line.lineId in got }) { x ->
+        val l = got.getValue(x.line.lineId); val why = l.reason?.let { f.separator + f.low(w("arrival.reasons.$it")) } ?: ""
+        val parts = listOfNotNull(if (l.received > 0) w("arrival.received") + ": " + f.amount(x.line, l.received) else null, if (l.refused > 0) w("arrival.refused") + ": " + f.amount(x.line, l.refused) + why else null)
+        Fact(f.item(x.line), parts.joinToString("\n"), l.refused > 0)
+    }
+}
+/** Nobody signed in time. A dispatcher may end the run, and it never counts as received. */
+@Composable private fun Ui.EndRun(o: Offer) {
+    var asking by remember(o.id) { mutableStateOf(false) }; val busy = st.busy
+    Frame(o, actions = {
+        if (asking) MainButton(w("closing.keep"), !busy, "keep") { asking = false }
+        else { QuietButton(w("closing.end"), !busy, "endRun") { asking = true }; if (o.arrival == null) QuietButton(w("arrival.newCode"), !busy, "reissueArrival") { go { run(Command.ReissueArrivalCode) } } }
+    }) {
+        Badge(Glyph.Hold, true); Gap(24)
+        if (asking) { Title(w("closing.end")); Gap(8); Quiet(w("closing.sure")); Gap(24); Rows(CLOSE_REASONS) { k -> LinkRow(w("closing.reasons.$k"), tag = "end.$k", arrow = false) { if (!busy) go { run(Command.CloseUnconfirmed(k)) } } } }
+        else { Title(w("status.${o.status}")); Gap(8); Quiet(w("closing.overdue")); Came(o) }
+    }
+}
+
 @Composable private fun Ui.HandOver(o: Offer) {
-    val d = st.door; val tries = o.handover?.attempts ?: 0; val wrong = tries > 0 && d.code.isEmpty(); val focus = LocalFocusManager.current
+    val d = st.door; val tries = o.handover?.attempts ?: 0; val wrong = tries > 0 && d.code.isEmpty(); val told = o.told; val from = st.donor(o); val label = if (from.isEmpty()) w("code") else w("named.code", from)
     Frame(o, actions = { MainButton(w("handover"), !st.busy && d.code.length == 4, "handover") { go { handOver() } }; QuietButton(w("release"), !st.busy) { go { run(Command.ReleaseClaim) } } }) {
-        Title(w("code")); Gap(8); if (tries > 0) Txt(w("wrong", f.number(5 - tries)), Modifier.fillMaxWidth(), color = c.warn, align = TextAlign.Center); Gap(24)
-        BasicTextField(d.code, { t -> val typed = Formats.western(t).filter { x -> x in '0'..'9' }.take(4); desk.door { it.copy(code = typed) }; if (typed.length == 4) focus.clearFocus() /* the keyboard goes, and the questions under it can be seen */ }, Modifier.semantics { contentDescription = w("code") }.testTag("typed"), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), cursorBrush = SolidColor(c.accent), decorationBox = { Code(d.code, wrong) })
+        Title(label); Gap(8); if (told != null) { Notice(null, w("practice.told.source", told)); Gap(8) }; if (tries > 0) Txt(w("wrong", f.number(5 - tries)), Modifier.fillMaxWidth(), color = c.warn, align = TextAlign.Center); Gap(24)
+        CodeField(d.code, wrong, label, "typed")
         Gap(40); Counts(o) { w("count", f.item(it)) }; Gap(40)
         Txt(w("torn"), Modifier.fillMaxWidth(), align = TextAlign.Center); Gap(12); TwoWays(w("yes"), w("no"), d.torn, "torn") { x -> desk.door { it.copy(torn = x) } }; Gap(24)
         Txt(w("doorSpoil"), Modifier.fillMaxWidth(), align = TextAlign.Center); Gap(12); TwoWays(w("yes"), w("no"), d.spoiled, "spoiled") { x -> desk.door { it.copy(spoiled = x) } }
@@ -123,7 +213,7 @@ private fun Ui.travels(o: Offer) = o.travelling.map { w("travels") to f.named(it
 @Composable private fun Ui.Docket(o: Offer) {
     val inked = o.confirmedBy != null; var history by remember { mutableStateOf(false) }
     Small(w("docket.title"), Modifier.fillMaxWidth()); Gap(8)
-    val rows = listOf(w("docket.from") to st.donor(o), w("docket.to") to st.receiver(o)) + o.shown.flatMap { l -> listOfNotNull(
+    val rows = listOf(w("docket.from") to st.donor(o), w("docket.to") to st.receiver(o).ifEmpty { w("places.notYet") }) + o.shown.flatMap { l -> listOfNotNull(
         w("docket.items") to f.named(l), (w("docket.baked") to f.dayTime(l.bakedAt, desk.now)).takeIf { l.bakedAt != null }, l.keptAs?.let { k -> w("docket.kept") to w("keptAs.$k") + (l.tempC?.let { f.separator + f.degrees(it) } ?: "") }, w("docket.date") to f.printed(l), w("docket.allergens") to f.allergens(l),
         o.charity?.quantities?.get(l.lineId)?.takeIf { inked }?.let { n -> w(if (o.handover?.counts == null) "docket.accepted" else "docket.carried") to f.amount(l, o.handover?.counts?.get(l.lineId) ?: n) }) }
     Rows(rows) { (k, v) -> Fact(k, v, !inked && v == w("notKnown")) }

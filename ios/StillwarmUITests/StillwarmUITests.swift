@@ -69,10 +69,7 @@ final class StillwarmUITests: XCTestCase {
 
         app = switchTo(c, "donor")
         open(app, id)
-        let shown = el(app, "handoverCode")
-        reveal(app, shown)
-        wait(for: shown, "label MATCHES '^[0-9] [0-9] [0-9] [0-9]$'", "The donor never saw a four digit code")
-        let code = shown.label.replacingOccurrences(of: " ", with: "")
+        let code = shownCode(app, "handoverCode", "The donor never saw a four digit code")
         shot("\(p)-08-donor-code")
 
         app = switchTo(c, "volunteer2")
@@ -86,8 +83,30 @@ final class StillwarmUITests: XCTestCase {
         tap(app, "handover")
         waitStatus(app, id, "PICKED_UP")
 
+        // The second door: the destination finds the food under "Your turn" and reads out its own code.
+        app = switchTo(c, "charity")
+        tap(app, "inbox")
+        XCTAssertTrue(el(app, "note.receive").waitForExistence(timeout: 30), "The charity has no note about the food that is coming")
+        shot("\(p)-09b-charity-your-turn")
+        tap(app, "note.receive")
+        waitStatus(app, id, "PICKED_UP")
+        let second = shownCode(app, "arrivalCode", "The charity never saw a four digit code")
+        shot("\(p)-09c-charity-arrival-code")
+
+        app = switchTo(c, "volunteer2")
+        open(app, id)
+        let door = el(app, "arrivalTyped")
+        reveal(app, door)
+        type(app, door, second)
+        shot("\(p)-09d-volunteer-arrive")
+        tap(app, "arrive")
+        wait(for: el(app, "arrive"), "exists == false", "The arrival code was not taken")
+
+        // One piece less than what came, with a reason.
         app = switchTo(c, "charity")
         open(app, id)
+        takeOneLess(app, c, "take.l1")
+        tap(app, "choice.damaged")
         shot("\(p)-10-charity-receive")
         tap(app, "received")
         waitStatus(app, id, "RECEIVED")
@@ -110,6 +129,22 @@ final class StillwarmUITests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: c.rtl ? 0.2 : 0.8, dy: 0.5)))
         XCTAssertTrue(el(app, "offer.\(id)").waitForExistence(timeout: 5), "Swiping in from the \(c.rtl ? "right" : "left") edge did not go back")
         shot("\(p)-13-admin-after-back-swipe")
+    }
+
+    private func shownCode(_ app: XCUIApplication, _ id: String, _ message: String) -> String {
+        let shown = el(app, id)
+        reveal(app, shown)
+        wait(for: shown, "label MATCHES '^[0-9] [0-9] [0-9] [0-9]$'", message)
+        return shown.label.replacingOccurrences(of: " ", with: "")
+    }
+    /// A counter is one thing for VoiceOver, and for a test too, so its "less" is found by where it is drawn: before the number, 98 points from the middle.
+    private func takeOneLess(_ app: XCUIApplication, _ c: City, _ id: String) {
+        let counter = el(app, id)
+        reveal(app, counter)
+        let before = counter.value as? String ?? "", frame = counter.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX + (c.rtl ? 98 : -98), dy: frame.minY + 26)).tap()
+        XCTAssertTrue(el(app, "why.l1").waitForExistence(timeout: 10), "Taking less did not ask for a reason")
+        XCTAssertNotEqual(counter.value as? String ?? "", before, "The count did not change")
     }
 
     /// Writes an offer on the "Give food" screen and sends it.
@@ -250,6 +285,30 @@ final class StillwarmUITests: XCTestCase {
             audit(app, "\(c.lang) offer")
             app.swipeUp()
             audit(app, "\(c.lang) offer, moved up")
+        }
+    }
+
+    /// The pages that came with the second door, for the destination: its notes, its code, and signing without the volunteer.
+    func testAuditOfTheSecondDoor() throws {
+        continueAfterFailure = true
+        for c in [Self.english, Self.arabic] {
+            let offers = ask("GET", "v1/offers?state=open", token: serverToken(c, "charity"))["offers"] as? [[String: Any]] ?? []
+            let id = try XCTUnwrap(offers.first { $0["status"] as? String == "PICKED_UP" }?["id"] as? String, "The sample data has no food on its way")
+            let app = launch(c)
+            signOutIfNeeded(app, c)
+            signIn(app, c, "charity")
+            tap(app, "inbox")
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            XCTAssertTrue(back.waitForExistence(timeout: 10), "The notes did not open")
+            audit(app, "\(c.lang) your turn")
+            back.tap()
+            open(app, id)
+            _ = shownCode(app, "arrivalCode", "The charity never saw a four digit code")
+            audit(app, "\(c.lang) arrival code")
+            tap(app, "alone")
+            reveal(app, el(app, "arrived"))
+            shot("\(c.lang)-60-charity-signs-alone")
+            audit(app, "\(c.lang) signing alone")
         }
     }
 
@@ -427,10 +486,19 @@ final class StillwarmUITests: XCTestCase {
     private func launch(_ c: City, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-lang", c.lang, "-noPasswordSheet", "YES"] + extra
+        waiting(true)
         app.launch()
+        waiting(false)
         return app
     }
+    /// While a test waits for the app to answer there is a file. When that file grows old, the workflow writes down what the app is busy with.
+    private func waiting(_ now: Bool) {
+        guard let file = ProcessInfo.processInfo.environment["STILLWARM_WAITING"] else { return }
+        if now { FileManager.default.createFile(atPath: file, contents: nil) } else { try? FileManager.default.removeItem(atPath: file) }
+    }
     private func signOutIfNeeded(_ app: XCUIApplication, _ c: City) {
+        waiting(true)
+        defer { waiting(false) }
         let branch = app.textFields["branch"]
         if branch.waitForExistence(timeout: 8) { return }
         let settings = app.tabBars.buttons[c.settings]
@@ -496,6 +564,8 @@ final class StillwarmUITests: XCTestCase {
     }
     /// The bar at the bottom shows once signed in, and the spinner goes once the lists have come.
     private func loaded(_ app: XCUIApplication, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        waiting(true)
+        defer { waiting(false) }
         if !app.tabBars.firstMatch.waitForExistence(timeout: 40) { shot("failed-loaded") }
         XCTAssertTrue(app.tabBars.firstMatch.exists, "\(message): no bar at the bottom", file: file, line: line)
         wait(for: app.activityIndicators.firstMatch, "exists == false", "\(message): still loading", file: file, line: line)

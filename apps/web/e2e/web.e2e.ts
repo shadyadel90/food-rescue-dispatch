@@ -1,12 +1,14 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { createECDH } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
+import { runInNewContext } from 'node:vm';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { Gateway, MemoryQuotaStore, MockProvider } from '@frd/ai';
 import { freshDb, type Db } from '../../../packages/db/test/helpers.ts';
-import { createApp, sampleOffers, seedDemo, type App } from '../../api/src/index.ts';
+import { createApp, makePractice, sampleOffers, seedDemo, type App } from '../../api/src/index.ts';
 import { files } from '../build.ts';
 
 /** People in a browser, on the real API and a real Postgres. Only the reader is the offline one. */
@@ -70,9 +72,12 @@ for (const [branch, cc, phone, message, dir] of [['london', 'gb', false, '30 pla
     await donor.p.reload(); await donor.p.waitForSelector('.phone output:not(:empty)'); const code = western((await donor.p.textContent('.phone output'))!); assert.match(code, /^\d{4}$/);
     await volunteer.p.fill('#code', code === '1111' ? '2222' : '1111'); await act(volunteer.p, 'handover'); await volunteer.p.waitForSelector('.error');
     await volunteer.p.check('input[name="door.torn"][value="false"]'); await volunteer.p.check('input[name="door.spoil"][value="false"]'); await volunteer.p.fill('#code', code === '1111' ? '2222' : '1111'); await act(volunteer.p, 'handover'); await volunteer.p.waitForSelector('#left'); assert.equal(await volunteer.p.evaluate(() => document.activeElement?.id), 'code');
-    await volunteer.p.fill('#code', code); await act(volunteer.p, 'handover'); await heading(volunteer.p, /Going to the charity|في الطريق/); assert.equal(await status(id), 'PICKED_UP');
-    await charity.p.reload(); await charity.p.waitForSelector('[data-act="receive"]'); await act(charity.p, 'receive', 'received'); await heading(charity.p, /Received|تم الاستلام/); assert.equal(await status(id), 'RECEIVED');
-    assert.equal(await charity.p.locator('.signs .ink').count(), 6); assert.match(western((await charity.p.textContent('#docket'))!), /25/);
+    await volunteer.p.fill('#code', code); await act(volunteer.p, 'handover'); await heading(volunteer.p, /at the door|تصل إلى الباب/); assert.equal(await status(id), 'PICKED_UP'); await fits(volunteer.p, 'the arrival');
+    await charity.p.reload(); await charity.p.waitForSelector('.phone output:not(:empty)'); assert.equal(await charity.p.locator('[data-act="receive"]').count(), 0, 'the code comes first'); await fits(charity.p, 'the arrival code'); const second = western((await charity.p.textContent('.phone output'))!); assert.match(second, /^\d{4}$/);
+    assert.doesNotMatch(western((await volunteer.p.textContent('main'))!), new RegExp(second), 'the volunteer has to be told'); await volunteer.p.fill('#arrival-code', second === '1111' ? '2222' : '1111'); await act(volunteer.p, 'arrive'); await volunteer.p.waitForSelector('#left'); assert.equal(await volunteer.p.evaluate(() => document.activeElement?.id), 'arrival-code');
+    await volunteer.p.fill('#arrival-code', cc === 'eg' ? second.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!) : second); await volunteer.p.press('#arrival-code', 'Enter'); await volunteer.p.waitForSelector('text=/came in time|الوقت المناسب/');
+    await charity.p.reload(); await charity.p.waitForSelector('[data-act="receive"]'); await fits(charity.p, 'the receipt'); await act(charity.p, 'receive', 'received'); await heading(charity.p, /Received|تم الاستلام/); assert.equal(await status(id), 'RECEIVED');
+    assert.equal(await charity.p.locator('.signs .ink').count(), 7); assert.match(western((await charity.p.textContent('#docket'))!), /25/);
     for (const s of [donor, dispatcher, charity, volunteer]) assert.deepEqual(s.faults, []);
   });
 
@@ -180,7 +185,7 @@ test('a wrong code leaves the counts that the volunteer typed', async () => {
   await p.fill('[id^="got-"]', '3'); await p.check('input[name="door.torn"][value="false"]'); await act(p, 'lang', 'ar'); await p.waitForSelector('html[lang="ar"]'); assert.equal(western(await p.inputValue('[id^="got-"]')), '3', 'the other language keeps it'); await act(p, 'lang', 'en');
   await p.check('input[name="door.spoil"][value="false"]'); const donor = await signIn('london', 'donor-gb'); await go(donor.p, id); await donor.p.waitForSelector('.phone output:not(:empty)'); const code = (await donor.p.textContent('.phone output'))!;
   await p.fill('#code', code === '1111' ? '2222' : '1111'); await act(p, 'handover'); await p.waitForSelector('#left'); assert.equal(await p.inputValue('[id^="got-"]'), '3'); assert.equal(await p.inputValue('#code'), '');
-  await p.fill('#code', code); await act(p, 'handover'); await heading(p, /Going to the charity/); assert.deepEqual(Object.values((await db.owner.query("SELECT state -> 'handover' -> 'counts' AS c FROM offers WHERE id = $1", [id])).rows[0].c), [3]);
+  await p.fill('#code', code); await act(p, 'handover'); await heading(p, /at the door/); assert.deepEqual(Object.values((await db.owner.query("SELECT state -> 'handover' -> 'counts' AS c FROM offers WHERE id = $1", [id])).rows[0].c), [3]);
 });
 test('two signs of a returning connection send each waiting offer once and lose none', async () => {
   const { p } = await signIn('london', 'donor-gb'), ctx = p.context(), sent: string[] = [], waiting = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('frd.outbox')).flatMap(([, v]) => JSON.parse(v) as { message: string }[]).map((x) => x.message.slice(0, 2)));
@@ -252,6 +257,36 @@ test('an admin adds a destination, gives a person to it, and closes it again', a
   await p.click('.tabs a[href="#changes"]'); await p.waitForSelector('text=open to closed'); assert.deepEqual(s.faults, []);
   const ar = await signIn('alexandria', 'admin-eg', { lang: 'ar', phone: true }); await ar.p.click('.tabs a[href="#places"]'); await ar.p.waitForSelector('.manage .slip'); await fits(ar.p, 'places on a phone'); await ar.p.click('.slip:has-text("قافلة السكّة")'); await ar.p.waitForSelector('#place'); await fits(ar.p, 'one place on a phone'); await scan(ar.p, 'one place, in Arabic'); assert.deepEqual(ar.faults, []);
 });
+test('late food has no box to sign for it, the bread beside it is received, and a stated time is checked first', async () => {
+  const call = async (path: string, token: string | null, body?: object) => (await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })).json() as Promise<any>;
+  const by = Object.fromEntries(await Promise.all(['donor', 'dispatcher', 'charity', 'volunteer'].map(async (r) => [r, (await call('/v1/sessions', null, { branch: 'london', login: `${r}-gb`, password: 'demo-password' })).token as string])));
+  const run = async (): Promise<string> => {
+    const { offer } = await call('/v1/offers', by['donor']!, { clientKey: crypto.randomUUID(), message: '20 plain loaves, baked at 6am today, wrapped', photos: [] }), id = offer.id as string, noon = new Date(now()).toISOString();
+    const step = async (r: string, c: object) => { const { v } = (await db.owner.query<{ v: number }>('SELECT facts_version::int AS v FROM offers WHERE id = $1', [id])).rows[0]!, a = await call(`/v1/offers/${id}/commands`, by[r]!, { ...c, seen: v }); assert.ok(a.offer && !a.error, JSON.stringify(a)); };
+    const bread = { ...offer.draftLines[0], allergens: ['gluten_wheat'], packaged: true, packagingDamaged: false, leftUnattended: false, servedBefore: false, homeMade: false, spoilage: [], needsChilling: false };
+    await step('donor', { type: 'confirmFacts', lines: [bread, { ...bread, lineId: 'l2', itemCode: 'cooked_meal', quantity: 10, allergens: [], keptAs: 'chilled', tempC: 4, tempAt: noon, minutesOut: 0, printedDate: { kind: 'use_by', date: '2026-12-25' } }] });
+    await step('dispatcher', { type: 'approve' }); await step('charity', { type: 'charityRespond', answer: 'accept_all' }); await step('volunteer', { type: 'claim' });
+    await step('volunteer', { type: 'handover', code: (await call(`/v1/offers/${id}/handover-code`, by['donor']!)).code, counts: { l1: 20, l2: 10 }, spoilage: [], packagingDamaged: false }); return id;
+  };
+  const late = await run(), told = await run(), whole = await run(), picked = now();
+  /** What the clock in London shows, which is UTC in December. */
+  const clock = (minutes: number) => new Date(picked + minutes * 60_000).toISOString().slice(0, 16);
+  try {
+    ahead += 245 * 60_000; const second = (await call(`/v1/offers/${late}/arrival-code`, by['charity']!)).code, v = await signIn('london', 'volunteer-gb', { phone: true, lang: 'en' });
+    await go(v.p, late); await scan(v.p, 'the arrival'); await v.p.fill('#arrival-code', second); await act(v.p, 'arrive'); await v.p.waitForSelector('text=came too late'); await scan(v.p, 'a late arrival');
+    for (const [id, lang, phone] of [[late, 'en', false], [told, 'ar', true]] as const) {
+      const { p, faults } = await signIn('london', 'charity-gb', { lang, phone }); await go(p, id);
+      if (id === told) {
+        await scan(p, 'the arrival code'); await act(p, 'alone'); await p.waitForSelector('#arrived'); await fits(p, 'signing alone'); await scan(p, 'signing alone'); await act(p, 'receive', 'received'); await p.waitForSelector('text=اذكر أولًا متى وصل الطعام');
+        await p.fill('#arrived', clock(242)); await act(p, 'receive', 'received'); await p.waitForSelector('text=وصل هذا الطعام متأخرًا'); assert.equal(await status(id), 'PICKED_UP', 'nothing is saved');
+      }
+      assert.equal(await p.locator('#rec-l2').count(), 0, 'late food has no box'); assert.equal(await p.locator('#rec-l1').count(), 1); assert.equal(await p.isVisible('#why-l1'), false); await fits(p, 'the receipt'); await scan(p, 'the receipt with late food');
+      await p.fill('#rec-l1', '18'); assert.equal(await p.isVisible('#why-l1'), true); await act(p, 'receive', 'received'); await p.waitForSelector('.error'); assert.equal(await p.inputValue('#rec-l1'), lang === 'ar' ? '١٨' : '18', 'what was typed stays'); await p.selectOption('#why-l1', 'missing'); await act(p, 'receive', 'received');
+      await heading(p, /Received|تم الاستلام/); assert.equal(await status(id), 'RECEIVED'); assert.match((await p.textContent('#work'))!, lang === 'ar' ? /تأخر، حسب القواعد/ : /too late, by the rules/); await fits(p, 'a receipt with lines'); await scan(p, 'a receipt with lines'); assert.doesNotMatch((await p.textContent('.log'))!, /arrival_|arrived_/); assert.deepEqual(faults, []); await p.context().close();
+    }
+    const { p, faults } = await signIn('london', 'charity-gb', { lang: 'en' }); await go(p, whole); await act(p, 'alone'); await p.fill('#arrived', clock(15)); await act(p, 'refuse'); await scan(p, 'the reasons for refusing'); await act(p, 'receive', 'rejected:quality'); await heading(p, /Refused/); assert.equal(await status(whole), 'REJECTED'); assert.match((await p.textContent('#work'))!, /stated that the food arrived/); assert.deepEqual([...faults, ...v.faults], []);
+  } finally { ahead = 0; }
+});
 // Last, because the timer also moves the sample offers whose time is over.
 test('a run that nobody signs for is ended by a dispatcher, with a reason', async () => {
   const call = async (path: string, token: string | null, body?: object) => (await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })).json() as Promise<any>;
@@ -307,4 +342,92 @@ test('a kitchen asks to join, and an admin puts it on the map, refuses another a
 test('a volunteer from before is shown the training and is not held up', async () => {
   const { p, faults } = await signIn('berlin', 'volunteer2-de', { lang: 'en' }); await p.waitForSelector('.lists .slip'); await act(p, 'join-cards'); await p.waitForSelector('.cards'); await act(p, 'join-quiz'); for (const [k, v] of Object.entries(RIGHT)) await p.check(`#q-${k}-${v}`); await p.click('#quiz [type="submit"]'); await p.waitForSelector('text=All five are right.');
   await act(p, 'join-close'); await p.waitForSelector('.lists .slip'); assert.equal(await p.locator('[data-act="join-cards"]').count(), 0); assert.deepEqual(faults, []);
+});
+test('a dispatcher sees who has the food now, opens an offer from there, and the page keeps itself current', async () => {
+  const s = await signIn('london', 'dispatcher-gb'), { p } = s; await p.click('.pages a[href="#operations"]'); await p.waitForSelector('.board tbody tr'); await fits(p, 'right now'); await scan(p, 'right now');
+  const row = p.locator('.board tbody tr', { hasText: 'Demo volunteer' }).first(); assert.match((await row.textContent())!, /Mare Lane Bakehouse.*Volunteer.*Canalside Pantry/s); assert.doesNotMatch((await p.textContent('main'))!, /فرن|Lindenkrume|Copper Kettle/);
+  await p.setViewportSize(PHONE); await fits(p, 'right now on a phone'); await p.setViewportSize(DESK);
+  const id = (await row.locator('a').getAttribute('href'))!.slice(1); await row.locator('a').click(); await p.waitForSelector('#picked #work-h'); assert.equal(await p.evaluate(() => location.hash.slice(1)), id); await p.goBack(); await p.waitForSelector('.board tbody tr');
+  await p.evaluate(() => { document.querySelector('.board')!.setAttribute('data-old', ''); }); await db.owner.query("UPDATE people SET display_name = 'Another name' WHERE login LIKE 'volunteer%-gb'");
+  await p.waitForSelector('.board tbody tr:has-text("Another name")', { timeout: 15_000 }); assert.equal(await p.locator('[data-old]').count(), 0); assert.deepEqual(s.faults, []);
+  await db.owner.query("UPDATE people SET display_name = CASE login WHEN 'volunteer-gb' THEN 'Demo volunteer' ELSE 'Demo volunteer 2' END WHERE login LIKE 'volunteer%-gb'");
+});
+test('the overview adds up over two countries in Arabic on a phone, asks for other days, and is there only for who may see it', async () => {
+  const s = await signIn('alexandria', 'admin-eg', { lang: 'ar', phone: true }), { p } = s; await p.click('.tabs a[href="#overview"]'); await p.waitForSelector('.board .sum'); await fits(p, 'the overview'); await scan(p, 'the overview');
+  const first = p.locator('.board .log-table').first().locator('tbody tr'), offers = async () => (await first.locator('td:nth-of-type(1)').allTextContents()).map((x) => Number(western(x))); assert.equal(await first.count(), 3); const [a, b, all] = await offers(); assert.equal(a! + b!, all); assert.match((await first.nth(1).textContent())!, /المملكة المتحدة/);
+  assert.doesNotMatch((await p.textContent('main'))!, /Demo /); await p.selectOption('#ov-days', '7'); await p.waitForFunction(() => document.activeElement?.id === 'ov-days' && !!document.querySelector('.board .sum')); assert.equal(await p.inputValue('#ov-days'), '7');
+  await db.owner.query('DELETE FROM overseers'); await p.selectOption('#ov-days', '30'); await p.waitForSelector('.board .error'); assert.equal(await p.locator('.board table').count(), 0, 'the right was taken while the page was open'); assert.deepEqual(s.faults, []);
+  await db.owner.query("INSERT INTO overseers (person_id) SELECT id FROM people WHERE login = 'admin-eg'");
+  for (const [branch, login] of [['alexandria', 'dispatcher-eg'], ['alexandria', 'volunteer-eg'], ['leeds', 'admin-gb2']] as const) { const o = (await signIn(branch, login)).p; await o.goto(`${base}/#overview`); await o.reload(); await o.waitForSelector('.app'); assert.equal(await o.locator('.board, a[href="#overview"]').count(), 0, login); }
+});
+for (const [lang, phone] of [['en', false], ['ar', true]] as const)
+  test(`a dispatcher sees that it is their turn, opens the offer from the note, and the count goes down, in ${lang}`, async () => {
+    const donor = await signIn('london', 'donor-gb', { lang }), id = await newOffer(donor.p, '30 plain loaves, baked at 6 this morning, wrapped'); await answer(donor.p); await act(donor.p, 'confirm'); await heading(donor.p, /Ready to go|العرض جاهز/);
+    const s = await signIn('london', 'dispatcher2-gb', { lang, phone }), { p } = s, count = async () => Number(western((await p.locator('#top .turn .late').textContent({ timeout: 500 }).catch(() => '0'))!).replace(/\D/g, '')); await p.waitForSelector('#top .turn .late'); const before = await count(); assert.ok(before > 0);
+    await fits(p, 'the count'); await p.click('#top .turn'); await p.waitForSelector('.inbox .slip'); await fits(p, 'the notes'); await scan(p, 'the notes'); assert.doesNotMatch((await p.textContent('.inbox'))!, /Demo|loaves|رغيف/);
+    await p.click(`.inbox .slip[href="#${id}"]`); await p.waitForSelector('#picked [data-act="approve"]'); await p.waitForFunction((n) => { const x = document.querySelector('#top .turn .late')?.textContent ?? '0'; return Number(x.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '')) === n - 1; }, before);
+    await p.evaluate(() => { location.hash = '#inbox'; }); await p.waitForSelector('.inbox'); if (before > 1) { await act(p, 'notes-read'); await p.waitForSelector('#top .turn .late', { state: 'detached' }); } assert.equal(await p.locator('.inbox .state').count(), 0);
+    await act(donor.p, 'ask'); await act(donor.p, 'withdraw'); await p.waitForSelector(`.inbox .slip[href="#${id}"]`, { state: 'detached', timeout: 15_000 }); assert.deepEqual(s.faults, []);
+  });
+
+test('practice says that it is practice, before anybody joins and on every page, in both languages', async () => {
+  await makePractice(db.owner, 'GB');
+  const { p, faults } = await open({ phone: true, lang: 'en' }), line = async () => (await p.isHidden('#practice') ? null : p.textContent('#practice'));
+  assert.equal(await line(), null); await act(p, 'join'); await p.waitForSelector('#join'); await p.selectOption('#j-area', 'london'); assert.equal(await line(), null);
+  await p.selectOption('#j-area', 'practice'); assert.match((await line())!, /practice area/); await p.check('#j-wants-source'); assert.match((await line())!, /practice area/);
+  const login = `v-${Date.now()}`; await p.fill('#j-place', 'Invented Oven'); await p.fill('#j-where', 'By the canal'); await p.fill('#j-name', 'Invented Visitor'); await p.fill('#j-login', login); await p.fill('#j-password', 'bread before seven'); await p.click('#join [type="submit"]');
+  await p.waitForSelector('#message'); assert.match((await line())!, /^Practice\. No real food/); await fits(p, 'practice'); await scan(p, 'practice');
+  await p.evaluate(() => { location.hash = '#inbox'; }); await p.waitForFunction(() => document.querySelector('.app h1')?.textContent === 'Your turn'); assert.match((await line())!, /^Practice/);
+  await act(p, 'lang', 'ar'); assert.match((await line())!, /^تدريب/); await fits(p, 'practice in Arabic'); await act(p, 'out'); assert.equal(await line(), null); assert.deepEqual(faults, []); await p.context().close();
+  const real = await signIn('london', 'donor-gb'); assert.equal(await real.p.isHidden('#practice'), true); await real.p.context().close();
+});
+test('an admin with the overview gives it to somebody and takes it back, and another admin has no button for it', async () => {
+  const id = (await db.owner.query<{ id: string }>("SELECT id FROM people WHERE login = 'dispatcher2-eg'")).rows[0]!.id, has = async () => (await db.owner.query('SELECT 1 FROM overseers WHERE person_id = $1', [id])).rowCount;
+  const { p, faults } = await signIn('alexandria', 'admin-eg', { lang: 'en' }); await p.evaluate((x) => { location.hash = `#people/${x}`; }, id);
+  await act(p, 'overview-give'); await p.waitForSelector('[data-act="overview-take"]'); assert.equal(await has(), 1); await act(p, 'overview-take'); await p.waitForSelector('[data-act="overview-give"]'); assert.equal(await has(), 0); assert.deepEqual(faults, []); await p.context().close();
+  const other = await signIn('smouha', 'admin-eg2', { lang: 'en' }), near = (await db.owner.query<{ id: string }>("SELECT id FROM people WHERE login = 'dispatcher-eg2'")).rows[0]!.id; await other.p.evaluate((x) => { location.hash = `#people/${x}`; }, near); await other.p.waitForSelector('[data-act="admin-password"]'); assert.equal(await other.p.locator('[data-act="overview-give"]').count(), 0); await other.p.context().close();
+});
+
+test('a push is asked for by a tap, ended by a tap or by signing out, and not offered where it cannot work', async () => {
+  const server = createApp({ pools: db, secret, now, gateway: new Gateway({ providers: [new MockProvider()], cache: null, clock: now, quota: new MemoryQuotaStore({ maxCallsPerDay: 0, maxMicroUsdPerDay: 0 }) }), web: await files(), push: { key: Buffer.alloc(32, 7).toString('base64url'), contact: 'https://stillwarm.example', reach: async () => { throw new Error('nothing is sent here'); } } });
+  await new Promise<void>((ok) => { server.listen(0, '127.0.0.1', ok); }); const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`, p256dh = createECDH('prime256v1').generateKeys('base64url');
+  const devices = async () => (await db.owner.query('SELECT 1 FROM push_devices')).rowCount;
+  /** The browser's own part is made up, because a real one would ask its maker for an address over the network. */
+  const seat = async (o: { lang?: 'ar' | 'en'; phone?: boolean; without?: boolean; userAgent?: string; answer?: string } = {}) => {
+    const ctx = await browser.newContext({ viewport: o.phone ? PHONE : DESK, reducedMotion: 'reduce', ...(o.userAgent ? { userAgent: o.userAgent } : {}) }), p = await ctx.newPage(), faults: string[] = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => faults.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/status of 4/.test(m.text())) faults.push(m.text()); });
+    await p.addInitScript(`(() => { if (!localStorage.getItem('frd.lang')) localStorage.setItem('frd.lang', '${o.lang ?? 'en'}');
+      if (${!!o.without}) { delete window.PushManager; return; }
+      let has = localStorage.getItem('made.up') === '1', right = localStorage.getItem('made.right') ?? 'default'; window.asked = 0;
+      const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/e2e', toJSON: () => ({ keys: { p256dh: '${p256dh}', auth: '${Buffer.alloc(16, 1).toString('base64url')}' } }), unsubscribe: async () => { has = false; localStorage.removeItem('made.up'); return true; } };
+      window.PushManager ??= class {}; window.Notification = class { static get permission() { return right; } static async requestPermission() { window.asked++; right = '${o.answer ?? 'granted'}'; localStorage.setItem('made.right', right); return right; } };
+      const pm = { getSubscription: async () => (has ? sub : null), subscribe: async (x) => { if (!x.userVisibleOnly || x.applicationServerKey.length !== 87) throw new Error('not asked right'); has = true; localStorage.setItem('made.up', '1'); return sub; } };
+      Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', { get: () => pm }); })()`);
+    const enter = async (login: string) => { await p.goto(`${at}/#inbox`); await p.waitForSelector('#sign'); await p.fill('#branch', 'alexandria'); await p.fill('#login', login); await p.fill('#password', 'demo-password'); await p.click('#sign button'); await p.waitForSelector('.inbox .push'); };
+    return { p, faults, enter, text: async () => (await p.textContent('.push'))! };
+  };
+  try {
+    const a = await seat(); await a.enter('dispatcher-eg'); assert.equal(await a.p.evaluate('window.asked'), 0, 'nobody is asked before a tap'); assert.equal(await devices(), 0); await scan(a.p, 'push, off');
+    await act(a.p, 'push-on'); await a.p.waitForSelector('[data-act="push-off"]'); assert.equal(await devices(), 1); assert.equal(await a.p.evaluate('window.asked'), 1);
+    assert.deepEqual(await a.p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => [new URL(r.scope).pathname, new URL((r.active ?? r.waiting ?? r.installing)!.scriptURL).pathname])), [['/', '/sw.js']]);
+    await act(a.p, 'push-off'); await a.p.waitForSelector('[data-act="push-on"]'); assert.equal(await devices(), 0); assert.match(await a.text(), /not told any more/);
+    await act(a.p, 'push-on'); await a.p.waitForSelector('[data-act="push-off"]'); await act(a.p, 'out'); await a.p.waitForSelector('#sign'); for (let i = 0; i < 40 && (await devices()) !== 0; i++) await a.p.waitForTimeout(50); assert.equal(await devices(), 0, 'signing out ends it'); assert.equal(await a.p.evaluate("localStorage.getItem('made.up')"), null);
+    // The tab was closed without signing out. The next person here does not get the notes of the one before.
+    await a.enter('dispatcher-eg'); await act(a.p, 'push-on'); await a.p.waitForSelector('[data-act="push-off"]'); await a.p.evaluate(() => { sessionStorage.clear(); }); await a.p.goto(`${at}/?again`); await a.enter('volunteer-eg'); await a.p.waitForSelector('[data-act="push-on"]'); assert.equal(await a.p.evaluate("localStorage.getItem('made.up')"), null); assert.deepEqual(a.faults, []);
+    const no = await seat({ answer: 'denied' }); await no.enter('charity-eg'); await act(no.p, 'push-on'); await no.p.waitForFunction(() => /blocked in this browser/.test(document.querySelector('.push')?.textContent ?? '')); assert.equal(await no.p.locator('.push button').count(), 0);
+    const old = await seat({ without: true }); await old.enter('charity-eg'); assert.match(await old.text(), /cannot show notes/); assert.equal(await old.p.locator('.push button').count(), 0);
+    const phone = await seat({ without: true, phone: true, lang: 'ar', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' }); await phone.enter('charity-eg'); assert.match(await phone.text(), /الشاشة الرئيسية/); await fits(phone.p, 'push in Arabic'); await scan(phone.p, 'push in Arabic');
+    const off = await signIn('alexandria', 'charity-eg'); await off.p.evaluate(() => { location.hash = '#inbox'; }); await off.p.waitForSelector('.inbox'); assert.equal(await off.p.locator('.push').count(), 0, 'no keys, no button');
+    const page = await fetch(`${at}/sw.js`); assert.match(page.headers.get('content-type')!, /javascript/); assert.match(page.headers.get('content-security-policy')!, /worker-src 'self'; manifest-src 'self'/); assert.equal(((await (await fetch(`${at}/app.webmanifest`)).json()) as { display: string }).display, 'standalone');
+  } finally { server.closeAllConnections(); server.close(); await db.owner.query('DELETE FROM push_devices'); }
+});
+test('the worker makes the words from the kind, opens the inbox, and does nothing else', async () => {
+  const heard = new Map<string, (e: object) => void>(), shown: [string, NotificationOptions][] = [], opened: string[] = []; let pages: object[] = [], work: Promise<unknown> = Promise.resolve();
+  const waitUntil = (p: Promise<unknown>) => { work = p; };
+  runInNewContext((await files()).get('/sw.js')!.body.toString(), { self: { addEventListener: (t: string, f: (e: object) => void) => heard.set(t, f), registration: { showNotification: async (...x: [string, NotificationOptions]) => { shown.push(x); } }, clients: { matchAll: async () => pages, openWindow: async (u: string) => { opened.push(u); } } } });
+  assert.deepEqual([...heard.keys()].sort(), ['notificationclick', 'push'], 'no fetch, no cache');
+  const push = async (json: () => unknown) => { heard.get('push')!({ data: { json }, waitUntil }); await work; return shown.at(-1)!; };
+  assert.equal((await push(() => ({ kind: 'approve', lang: 'en' })))[0], 'An offer is ready to approve'); const ar = await push(() => ({ kind: 'run', lang: 'ar' })); assert.equal(ar[0], 'رحلة متاحة'); assert.equal(ar[1].dir, 'rtl');
+  for (const bad of [() => ({ kind: 'constructor' }), () => ({ kind: '<b>', title: 'x' }), () => null, () => { throw new Error('not json'); }]) assert.equal((await push(bad))[0], 'Your turn');
+  const tap = async () => { let closed = false; heard.get('notificationclick')!({ notification: { close: () => { closed = true; } }, waitUntil }); await work; assert.ok(closed); };
+  await tap(); assert.deepEqual(opened, ['/#inbox']); const told: string[] = []; pages = [{ focus: async () => { told.push('focus'); }, postMessage: (x: string) => told.push(x) }]; await tap(); assert.deepEqual(told, ['focus', 'inbox']); assert.equal(opened.length, 1);
 });

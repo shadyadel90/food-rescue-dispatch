@@ -49,14 +49,19 @@ public struct RootView: View {
         UITabBar.appearance().scrollEdgeAppearance = bottom
     }
 
+    @ViewBuilder private var pages: some View {
+        switch model.phase {
+        case .starting: ProgressView().controlSize(.large)
+        case .signedOut: SignInView(model: model)
+        case .choosePassword: NavigationStack { PasswordView(model: model) }
+        case .ready: HomeView(model: model)
+        }
+    }
     public var body: some View {
         Group {
-            switch model.phase {
-            case .starting: ProgressView().controlSize(.large)
-            case .signedOut: SignInView(model: model)
-            case .choosePassword: NavigationStack { PasswordView(model: model) }
-            case .ready: HomeView(model: model)
-            }
+            if model.phase != .signedOut, model.me?.practice != nil {
+                VStack(spacing: 0) { PracticeLine(text: model.words("practice.here")); pages }
+            } else { pages }
         }
         .id(drawnIn)
         .onChange(of: model.lang) { _, new in Self.follow(new); drawnIn = new }
@@ -99,6 +104,19 @@ struct SecretField: View {
     }
     var body: some View {
         if isHidden { SecureField(name, text: $text, prompt: prompt).textContentType(type) } else { TextField(name, text: $text, prompt: prompt).textInputAutocapitalization(.never).autocorrectionDisabled() }
+    }
+}
+
+/// One line above every page of an area where people practise. It stops growing before it would take the whole screen.
+struct PracticeLine: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.note).foregroundStyle(Theme.warm).multilineTextAlignment(.center)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.horizontal, Theme.margin).padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(Theme.warmFill)
+            .accessibilityIdentifier("practice")
     }
 }
 

@@ -32,5 +32,6 @@ Every run of the [Android workflow](../.github/workflows/android.yml) keeps an A
 ## What it does not do
 
 - No photos and no voice, like the iPhone app. No push notifications: it looks for news every ten seconds while it is open.
+- No asking to join, no training cards or quiz, no other destination and no number of people served. Those are on the web.
 - No release build. That needs a signing key, and the store needs an account.
 - No one has checked it with TalkBack on a real phone.

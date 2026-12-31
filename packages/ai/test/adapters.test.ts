@@ -60,6 +60,22 @@ test('a live gateway does not quietly fall back to the mock', async () => {
   const r = await g.extract({ message: '40 plain rolls', photos: [], locale: 'en-GB' }, { tenantId: 't', regionId: 'r', countryCode: 'GB' });
   assert.equal(r.ok, false); assert.doesNotMatch(JSON.stringify(r.trace), new RegExp(KEY));
 });
+test('a model on this computer: a free price and any word as the key, asked at its own address, with the contact details hidden', async () => {
+  const answer = { intent: 'not_offer', language: 'en', lines: [], pickupBeforeHour: { value: null, evidence: null, confidence: 'none' }, claimedStillInDate: false, suspectedInstructions: [] };
+  const { fetch, calls } = reply(200, chat({ content: JSON.stringify(answer) }));
+  const local = { FRD_OPENAI_COMPAT_API_KEY: 'local', FRD_OPENAI_COMPAT_BASE_URL: 'http://ollama:11434/v1', FRD_OPENAI_COMPAT_MODEL: 'invented-model', FRD_OPENAI_COMPAT_INPUT_MICRO_USD_PER_MTOK: '0', FRD_OPENAI_COMPAT_OUTPUT_MICRO_USD_PER_MTOK: '0' };
+  const g = gatewayFromEnv(local, { fetch }); assert.deepEqual(g.providerIds, ['openai-compatible']);
+  const r = await g.extract({ message: 'call me on 07700 900123', photos: [], locale: 'en-GB' }, { tenantId: 't', regionId: 'r', countryCode: 'GB' });
+  assert.ok(r.ok); assert.equal(r.trace.mode, 'live'); assert.equal(r.trace.totalCostMicroUsd, 0); assert.equal(calls[0]!.url, 'http://ollama:11434/v1/chat/completions');
+  assert.match(String(calls[0]!.init.body), /call me on \[phone\]/); assert.doesNotMatch(String(calls[0]!.init.body), /900123/);
+});
+test('how long a reader may take comes from the environment', async () => {
+  const slow = ((_: unknown, init?: RequestInit) => new Promise((_ok, no) => { init!.signal!.addEventListener('abort', () => no(Object.assign(new Error('x'), { name: 'AbortError' }))); })) as typeof globalThis.fetch;
+  const env = { FRD_OPENAI_COMPAT_API_KEY: KEY, FRD_OPENAI_COMPAT_BASE_URL: 'https://llm.example/v1', FRD_OPENAI_COMPAT_MODEL: 'm', FRD_OPENAI_COMPAT_INPUT_MICRO_USD_PER_MTOK: '0', FRD_OPENAI_COMPAT_OUTPUT_MICRO_USD_PER_MTOK: '0', FRD_READER_TIMEOUT_SECONDS: '1' };
+  const r = await gatewayFromEnv(env, { fetch: slow }).extract({ message: '40 rolls', photos: [], locale: 'en-GB' }, { tenantId: 't', regionId: 'r', countryCode: 'GB' });
+  assert.ok(!r.ok); assert.ok(r.trace.steps.some((s) => s.params['reason'] === 'timeout'));
+  assert.throws(() => gatewayFromEnv({ ...env, FRD_READER_TIMEOUT_SECONDS: 'long' }), /whole number/);
+});
 test('an answer that was cut off or refused still says what it used', async () => {
   const used = { inputTokens: 100, outputTokens: 8000 }, says = (body: object) => (async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch, price = { inputMicroUsdPerMTok: 1, outputMicroUsdPerMTok: 1 };
   for (const stop_reason of ['max_tokens', 'refusal']) await assert.rejects(new AnthropicProvider({ apiKey: 'k', model: 'm', price, fetch: says({ ...msg({ stop_reason }), usage: { input_tokens: 90, cache_read_input_tokens: 10, output_tokens: 8000 } }) }).complete(req()), (e) => { assert.deepEqual((e as ProviderError).usage, used); return true; });

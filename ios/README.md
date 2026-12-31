@@ -40,7 +40,7 @@ Sign in with branch `london`, login `donor-gb` and the password that `npm run ap
 
 ## What it does not do
 
-Photos and voice, push notifications, sending in the background, lists that survive a restart without a connection, and iPad layouts. An admin adds people, makes passwords and closes accounts here. Roles, branches and the list of changes are in the web app.
+Asking to join, the training cards, the quiz, picking another destination and the number of people served: those are on the web, and an applicant who signs in here is told so. Photos and voice, push notifications, sending in the background, lists that survive a restart without a connection, and iPad layouts. An admin adds people, makes passwords and closes accounts here. Roles, branches and the list of changes are in the web app.
 
 ## Look at these first on a phone
 

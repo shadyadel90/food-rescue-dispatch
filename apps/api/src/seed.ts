@@ -19,11 +19,13 @@ const MORE = {
   ],
 } as const;
 export interface DemoPlace { tenantId: string; regionId: string; countryCode: string }
-export type DemoIds = Record<'EG' | 'GB' | 'DE' | 'US' | 'EG2', DemoPlace>;
+export type DemoIds = Record<'EG' | 'GB' | 'DE' | 'US' | 'EG2' | 'GB2', DemoPlace>;
+/** The Egyptian organisation also works in a second country, so that the overview has something to add up. */
+const LEEDS = { ...PLACES.GB, region: 'Leeds', path: 'gb.leeds.headrow', donor: ['Copper Kettle Bakery', 53.7997, -1.5441], receiver: ['Riverbank Table', 53.7925, -1.5327] } as const;
 
 export async function seedDemo(owner: Pool, password: string): Promise<DemoIds> {
   const hash = await new PasswordHasher().hash(password), out: Partial<DemoIds> = {};
-  const add = async (key: keyof DemoIds, p: (typeof PLACES)[keyof typeof PLACES], ids: DemoPlace, path: string) => {
+  const add = async (key: keyof DemoIds, p: (typeof PLACES)[keyof typeof PLACES] | typeof LEEDS, ids: DemoPlace, path: string) => {
     const v = [ids.tenantId, ids.regionId, p.country];
     await owner.query('INSERT INTO org_nodes VALUES ($1,$2,$3,$4,$5,$6)', [...v, path, path, path.endsWith('smouha') ? 'smouha' : p.region.toLowerCase()]);
     await owner.query('UPDATE org_nodes SET open_to_join = true WHERE path = $1 AND tenant_id = $2', [path, ids.tenantId]); // so that somebody can try the form
@@ -39,12 +41,16 @@ export async function seedDemo(owner: Pool, password: string): Promise<DemoIds> 
     }
     out[key] = ids;
   };
-  for (const [key, p] of Object.entries(PLACES) as [Exclude<keyof DemoIds, 'EG2'>, (typeof PLACES)[keyof typeof PLACES]][]) {
+  for (const [key, p] of Object.entries(PLACES) as [Exclude<keyof DemoIds, 'EG2' | 'GB2'>, (typeof PLACES)[keyof typeof PLACES]][]) {
     const ids = { tenantId: randomUUID(), regionId: randomUUID(), countryCode: p.country };
     await owner.query('INSERT INTO tenants VALUES ($1,$2)', [ids.tenantId, `Demo ${p.region}`]);
     await owner.query('INSERT INTO regions VALUES ($1,$2,$3,$4,$5,$6,$7)', [ids.regionId, ids.tenantId, p.country, p.region, p.zone, p.locale, p.residency]);
     await add(key, p, ids, p.path);
     if (key === 'EG') await add('EG2', p, ids, 'eg.alexandria.smouha'); // a second branch of the same region
   }
+  const leeds = { tenantId: out.EG!.tenantId, regionId: randomUUID(), countryCode: 'GB' };
+  await owner.query('INSERT INTO regions VALUES ($1,$2,$3,$4,$5,$6,$7)', [leeds.regionId, leeds.tenantId, 'GB', LEEDS.region, LEEDS.zone, LEEDS.locale, LEEDS.residency]);
+  await add('GB2', LEEDS, leeds, LEEDS.path);
+  await owner.query("INSERT INTO overseers (person_id) SELECT id FROM people WHERE login = 'admin-eg' AND tenant_id = $1", [leeds.tenantId]);
   return out as DemoIds;
 }

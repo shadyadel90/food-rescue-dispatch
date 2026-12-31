@@ -34,6 +34,7 @@ export class PgQuotaStore implements QuotaStore {
   }
 }
 
+const arrivalKey = (id: string) => `arrival:${id}`;
 export const NOBODY = '00000000-0000-0000-0000-000000000000';
 export interface AuditEntry { seq: number; at: string; action: string; actorKind: string; actorRole: string | null; actorId: string | null; delta: Record<string, unknown>; hash: string }
 interface Party { id: string; name: string; kind: 'donor' | 'receiver'; type: PlaceType | null; lat: number; lng: number; nonprofit: boolean | null; accepts: FoodKind[]; opens: string | null; closes: string | null; closed: boolean; path: string }
@@ -45,8 +46,8 @@ const OWN: Partial<Record<Role, string>> = { donor: 'AND source_id = (SELECT own
 export type Outcome = { ok: true; offer: Offer } | { ok: false; offer: Offer; error: CommandError };
 
 export class OfferService {
-  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore; readonly #stuck = new Map<string, number>(); readonly #reading = new Set<string>();
-  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore }) { this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
+  readonly #p: Pools; readonly #codes: HandoverCodes; readonly #now: () => number; readonly #gateway: Extractor; readonly #quotaFor: (s: DbScope) => QuotaStore; readonly #stuck = new Map<string, number>(); readonly #reading = new Set<string>(); readonly #saved: (at: number) => void;
+  constructor(o: { pools: Pools; codes: HandoverCodes; now: () => number; gateway: Extractor; quotaFor: (s: DbScope) => QuotaStore; /** Hears when a saved offer is due, once it is saved. */ saved?: (at: number) => void }) { this.#saved = o.saved ?? (() => {}); this.#p = o.pools; this.#codes = o.codes; this.#now = o.now; this.#gateway = o.gateway; this.#quotaFor = o.quotaFor; }
 
   async get(who: Person, id: string): Promise<Offer | null> { return withScope(this.#p.app, who.scope, async (c) => (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1', [id])).rows[0]?.state ?? null); }
 
@@ -109,6 +110,7 @@ export class OfferService {
       return { created: false, offer: (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE client_key = $1', [input.clientKey])).rows[0]?.state ?? null };
     });
     if (typeof first === 'string') return first;
+    if (first.created) this.#tell(first.offer);
     // An offer that is still empty lost its reader half way, for example to a restart. The same message sent again is read again.
     if (!first.offer || (!first.created && (first.offer.status !== 'CAPTURED' || this.#reading.has(first.offer.id)))) return { ...first, trace: null };
     this.#reading.add(first.offer.id);
@@ -133,10 +135,10 @@ export class OfferService {
   }
 
   command(who: Person, id: string, cmd: Command, seen?: number): Promise<Outcome | null> {
-    const c = cmd.type === 'claim' || cmd.type === 'reissueCode' ? { ...cmd, codeHash: this.#codes.issue(id).hash } : cmd;
+    const c = cmd.type === 'claim' || cmd.type === 'reissueCode' ? { ...cmd, codeHash: this.#codes.issue(id).hash } : cmd.type === 'handover' ? { ...cmd, arrivalHash: this.#secondCode(id, cmd.code) } : cmd.type === 'reissueArrivalCode' ? { ...cmd, codeHash: this.#secondCode(id) } : cmd;
     return this.#run(who.scope, id, c, { kind: 'human', userId: who.scope.userId, role: who.role }, who, seen);
   }
-  /** Expires offers that are over and frees runs that nobody picked up. Safe to run in several processes: the row lock and the workflow decide again. */
+  /** Expires offers that are over, frees runs that nobody picked up, and deletes readings and notes after 30 days. Safe to run in several processes: the row lock and the workflow decide again. */
   async sweep(onError: (offerId: string, error: unknown) => void = () => {}, limit = 100): Promise<number> {
     const due = (await this.#p.timer.query<{ id: string; tenant_id: string; region_id: string; country_code: string; org_path: string }>('SELECT id, tenant_id, region_id, country_code, org_path::text FROM offers WHERE due_at <= $1 AND id <> ALL($3::uuid[]) ORDER BY due_at LIMIT $2', [this.#iso(), limit, [...this.#stuck].filter(([, until]) => until > this.#now()).map(([id]) => id)])).rows;
     let moved = 0;
@@ -149,7 +151,15 @@ export class OfferService {
         else await withScope(this.#p.app, s, (c) => c.query('UPDATE offers SET due_at = $2 WHERE id = $1 AND due_at <= $3', [d.id, next?.at ?? null, this.#iso()]));
       } catch (e) { this.#stuck.set(d.id, this.#now() + 3_600_000); onError(d.id, e); }
     }
+    await this.#p.timer.query('SELECT delete_old_readings(), delete_old_notes()'); // last, so that the food never waits for it
     return moved;
+  }
+
+  /** When the next offer is due. One that could not be moved counts again when its hour is over. */
+  async nextDue(): Promise<number | null> {
+    const stuck = [...this.#stuck].filter(([, until]) => until > this.#now()), at = (await this.#p.timer.query<{ at: Date | null }>('SELECT min(due_at) AS at FROM offers WHERE due_at IS NOT NULL AND id <> ALL($1::uuid[])', [stuck.map(([id]) => id)])).rows[0]!.at;
+    const all = [...(at ? [at.getTime()] : []), ...stuck.map(([, until]) => until)];
+    return all.length > 0 ? Math.min(...all) : null;
   }
 
   /** An attempt that was refused leaves the offer as it is, so it needs its own entry. Codes only, never what was sent. */
@@ -157,11 +167,15 @@ export class OfferService {
   audit(who: Person, id: string): Promise<AuditEntry[]> {
     return withScope(this.#p.app, who.scope, async (c) => (await c.query<AuditEntry>('SELECT seq::int, at, action, actor_kind AS "actorKind", actor_role AS "actorRole", actor_id AS "actorId", delta, hash FROM audit_log WHERE offer_id = $1 ORDER BY seq', [id])).rows);
   }
+  /** The arrival code has a key of its own, and is never the four digits that the volunteer has just typed at the first door. */
+  #secondCode(id: string, first?: string): string { for (;;) { const c = this.#codes.issue(arrivalKey(id)); if (c.code !== first) return c.hash; } } // one try in ten thousand is made again
+  /** For the destination only, until the volunteer has typed it. */
+  revealArrivalCode(o: Offer): string | null { return o.status === 'PICKED_UP' && o.arrivalCode && !o.arrival ? this.#codes.reveal(arrivalKey(o.id), o.arrivalCode.hash) : null; }
   revealCode(o: Offer): string | null { return o.status === 'CLAIMED' && o.handover ? this.#codes.reveal(o.id, o.handover.codeHash) : null; }
 
   /** One lock, one decision, one save. The rule result is stored by its own database role before the offer may move. */
   async #run(s: DbScope, id: string, cmd: Command, actor: Actor, who?: Person, seen?: number): Promise<Outcome | null> {
-    return withScope(this.#p.app, s, async (c) => {
+    const done = await withScope(this.#p.app, s, async (c) => {
       if (who) await this.#stillIn(c, who);
       const row = (await c.query<{ state: Offer }>('SELECT state FROM offers WHERE id = $1 FOR NO KEY UPDATE', [id])).rows[0];
       if (!row) return null;
@@ -169,15 +183,18 @@ export class OfferService {
       if (o === before) return r;
       if (o.factsVersion !== before.factsVersion) await withScope(this.#p.rules, s, (x) => x.query('INSERT INTO rule_results (offer_id, tenant_id, region_id, country_code, facts_version, facts, decision, report, pack_id, pack_version, destination_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', [id, ...scopeValues(s), o.factsVersion, JSON.stringify(o.lines), o.ruleReport!.decision, o.ruleReport, o.ruleReport!.packId, o.ruleReport!.packVersion, o.receiverId]));
       if (o.approval && o.approval.factsVersion === o.factsVersion && before.approval === null) await c.query('INSERT INTO approvals (offer_id, tenant_id, region_id, country_code, facts_version, dispatcher_id, destination_id) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, ...scopeValues(s), o.factsVersion, o.approval.dispatcherId, o.receiverId]);
-      // A charity that says no hands the offer on, and row security lets nobody write a row that is no longer theirs. So the service itself saves this one row, after the workflow has decided it. The event below names the person.
-      const handsOn = who?.role === 'charity' && o.receiverId !== before.receiverId, as = (userId: string) => c.query("SELECT set_config('app.user_id', $1, true)", [userId]);
-      if (handsOn) await as(NOBODY);
-      await c.query('UPDATE offers SET status = $2, facts_version = $3, state = $4, due_at = $5 WHERE id = $1', [id, o.status, o.factsVersion, o, dueNext(o)?.at ?? null]);
-      if (handsOn) await as(s.userId);
+      if (o.arrival && !before.arrival) await withScope(this.#p.rules, s, (x) => x.query('INSERT INTO arrival_results (offer_id, tenant_id, region_id, country_code, picked_up_at, arrived_at, report) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, ...scopeValues(s), o.handover!.at, o.arrival!.at, o.arrival!.report]));
+      // The history first, while the offer still belongs to whoever acts. Postgres looks at both when the transaction ends.
       for (const e of o.events.slice(before.events.length)) await c.query('INSERT INTO offer_events (offer_id, seq, tenant_id, region_id, country_code, at, type, from_status, to_status, actor_kind, actor, attribution, detail) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', [id, e.seq, ...scopeValues(s), e.at, e.type, e.from, e.to, e.actor.kind, e.actor, e.attribution, e.detail]);
+      // A charity that says no hands the offer on, and row security lets nobody write a row that is no longer theirs. So the service itself saves this one row, after the workflow has decided it. The event above names the person.
+      if (who?.role === 'charity' && o.receiverId !== before.receiverId) await c.query("SELECT set_config('app.user_id', $1, true)", [NOBODY]);
+      await c.query('UPDATE offers SET status = $2, facts_version = $3, state = $4, due_at = $5 WHERE id = $1', [id, o.status, o.factsVersion, o, dueNext(o)?.at ?? null]);
       return r;
     });
+    if (done) this.#tell(done.offer);
+    return done;
   }
+  #tell(o: Offer | null): void { const next = o && dueNext(o); if (next) this.#saved(Date.parse(next.at)); }
   /** The first check was before the request had fully arrived. This one is in the transaction that writes. */
   async #stillIn(c: Client, who: Person): Promise<void> {
     if (who.session !== undefined && (await c.query('SELECT 1 FROM people WHERE id = $1 AND closed_at IS NULL AND anonymized_at IS NULL AND session_no::text = $2', [who.scope.userId, who.session])).rowCount === 0) throw new SignedOutError();
@@ -187,7 +204,7 @@ export class OfferService {
     // A rule result is stored in a transaction of its own. If the save after it broke, its version is taken although the offer never reached it.
     const savedVersion = (await c.query<{ v: number }>('SELECT coalesce(max(facts_version), 0)::int AS v FROM rule_results WHERE offer_id = $1', [o.id])).rows[0]!.v;
     const plan = planRun(now, site.donor!, site.receiver ?? site.donor!); // only used while there is no destination
-    return { now, savedVersion, destinations, plan: { pickupAt: plan.pickupAt, dropoffAt: plan.dropoffAt, receiverClosesAt: null }, receiver: null, verifyCode: (code, hash) => this.#codes.verify(o.id, code, hash) };
+    return { now, savedVersion, destinations, plan: { pickupAt: plan.pickupAt, dropoffAt: plan.dropoffAt, receiverClosesAt: null }, receiver: null, verifyCode: (code, hash) => this.#codes.verify(o.id, code, hash), verifyArrival: (code, hash) => this.#codes.verify(arrivalKey(o.id), code, hash) };
   }
   /** The trip to every destination of the area. After approval the plan stays what the dispatcher saw. A pickup already under way is measured from now. */
   #trips(site: Site, o: Offer): Destination[] {

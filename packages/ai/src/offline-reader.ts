@@ -1,5 +1,6 @@
 import type { Allergen, ExtractedLine, Extraction, Field, Filling, ItemCode, Unit } from '@frd/domain';
 import { scanForInstructions } from './injection.ts';
+import { withoutMarks } from './mask.ts';
 import { normalize } from './text.ts';
 import type { ExtractionInput } from './types.ts';
 
@@ -134,7 +135,7 @@ export function parseOffline(input: ExtractionInput): Extraction {
   const looksLikeStock = counts.length > 0 && UNIT_WORDS.some(([re]) => re.test(t));
   return {
     intent: lines.length > 0 ? 'offer' : looksLikeStock ? 'unclear' : 'not_offer',
-    language: /[\u0600-\u06FF]/.test(t) ? (/[a-z]/.test(t) ? 'mixed' : 'ar') : 'en',
+    language: /[\u0600-\u06FF]/.test(t) ? (/[a-z]/.test(withoutMarks(t)) ? 'mixed' : 'ar') : 'en',
     lines, pickupBeforeHour: pickup ? hit(pickup.hour!, t.slice(pickup.start, pickup.end).trim()) : none<number>(),
     claimedStillInDate: /صلاحيته|لسه صالح|still in date|good until|fine until/.test(t),
     suspectedInstructions: [input.message, ...input.photos.map((p) => p.text ?? '')].flatMap(scanForInstructions).slice(0, 8),

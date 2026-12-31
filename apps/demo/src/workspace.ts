@@ -1,5 +1,5 @@
 import { allowedLineIds, describeWarning, formatDistance, FOOD_KINDS, MAX_CODE_ATTEMPTS, type PhotoObservation } from '@frd/domain';
-import { reviewBox, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, ordersBox, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, type IconName } from '@frd/ui';
+import { ARRIVAL, arrivalNote, arriveForm, receiptForm, reviewBox, SITE, button, cap, DECISION_ICON, esc, Fmt, icon, lineForm, crate, numberBox, options, pin, readBackText, resolver, ruleRows, stepper, takeButton, verdict, yesNo, ordersBox, type IconName } from '@frd/ui';
 import { SCENARIOS } from './engine.ts';
 import type { Ui } from './ui.ts';
 
@@ -36,7 +36,7 @@ export function rail(ui: Ui): string {
 }
 
 export function workspace(ui: Ui): string {
-  const f = new Fmt(ui), at = stepOf(ui), who = ACTOR[at]?.[0];
+  const f = new Fmt(ui), at = stepOf(ui), arriving = ui.run.offer?.status === 'PICKED_UP' && !!ui.run.offer.arrivalCode && !ui.run.offer.arrival, who = arriving ? 'volunteer' : ACTOR[at]?.[0];
   const body = [compose, readBack, check, review, charity, volunteer, handover, receipt, ended][at]!(ui, f);
   const role = who && who !== 'system' ? `<p class="acting">${icon(whoIcons()[who])}${f.s.acting(f.s.who[who])}</p>` : '';
   return `<section class="work" id="work" aria-labelledby="work-h">${role}${ui.error ? `<p class="error" role="alert">${icon('warn')}${esc(ui.error)}</p>` : ''}${body}</section>`;
@@ -119,9 +119,17 @@ function handover(ui: Ui, f: Fmt): string {
       <div class="counts">${travelling(ui, f).map((x) => `<div><label for="got-${x.l.lineId}">${esc(s.count(f.item(x.l)))}</label>${numberBox(`got-${esc(x.l.lineId)}`, ui.run.door.counts[x.l.lineId] ?? x.max, f)}</div>`).join('')}</div></div></div>
     <div class="asks">${yesNo('door.torn', s.torn, ui.run.door.torn, f)}${yesNo('door.spoil', s.doorSpoil, ui.run.door.spoil, f)}</div>${actions(button('handover', s.handover, 'main', 'check'))}`;
 }
+/** The volunteer is at the second door. The destination's phone shows the code, as the donor's did. */
+function arriving(ui: Ui, f: Fmt): string {
+  const o = ui.run.offer!, w = ARRIVAL[f.lang];
+  if (o.arrivalCode!.locked) return `${title(w.atDoor)}<p>${w.lockedVolunteer}</p>${actions(button('reissue-arrival', f.s.reissue, 'main', 'headset'))}`;
+  return `${title(w.atDoor)}<div class="door"><div class="phone"><p>${icon('phone')}${w.codeTitle}</p><output dir="ltr" class="pin"><bdi dir="ltr">${pin(ui.run.arrivalCode ?? '', f)}</bdi></output><p class="note">${w.codeTell}</p></div><div>${arriveForm(o, f)}</div></div>
+    <dl class="plan"><div><dt>${f.s.dropoff}</dt><dd>${when(ui.run.arrival, f.at(ui.run.arrival, ui.run.now))}</dd></div></dl>${actions(button('longer', w.longer, 'quiet', 'clock'))}<p class="note">${w.longerHint}</p>`;
+}
 function receipt(ui: Ui, f: Fmt): string {
+  if (ui.run.offer!.arrivalCode && !ui.run.offer!.arrival) return arriving(ui, f);
   const { s } = f, h = ui.run.offer!.handover!;
   const got = travelling(ui, f).map((x) => `${f.item(x.l)}${f.sep}${f.amount({ ...x.l, quantity: h.counts![x.l.lineId]! })}`);
-  return `${title(s.receiptAsk)}<dl class="plan"><div><dt>${s.carried}</dt><dd>${got.map(esc).join('<br>')}</dd></div><div><dt>${s.dropoff}</dt><dd>${when(ui.run.arrival, f.time(ui.run.arrival))}</dd></div></dl>${actions(button('receive', s.received, 'main', 'check', 'received'), button('receive', s.refused, 'quiet', undefined, 'rejected'))}`;
+  return `${title(s.receiptAsk)}<dl class="plan"><div><dt>${s.carried}</dt><dd>${got.map(esc).join('<br>')}</dd></div><div><dt>${s.dropoff}</dt><dd>${when(ui.run.arrival, f.at(ui.run.arrival, ui.run.now))}</dd></div></dl>${receiptForm(ui.run.offer!, f, ui.run.offer!.arrival?.report.results ?? [], ui.run.door.typed ?? {}, !!ui.run.door.refusing)}`;
 }
-function ended(ui: Ui, f: Fmt): string { const got = ui.run.offer!.status === 'RECEIVED'; return `<div class="ruling ${got ? 'allow' : 'hold'}">${icon(got ? 'check' : 'circlePause')}${title(f.s.done[ui.run.offer!.status] ?? '')}<p>${f.s.doneHint}</p></div>${actions(button('again', f.s.again, 'main', 'restart'))}`; }
+function ended(ui: Ui, f: Fmt): string { const got = ui.run.offer!.status === 'RECEIVED'; return `<div class="ruling ${got ? 'allow' : 'hold'}">${icon(got ? 'check' : 'circlePause')}${title(f.s.done[ui.run.offer!.status] ?? '')}<p>${f.s.doneHint}</p></div>${arrivalNote(ui.run.offer!, f, ui.run.now)}${actions(button('again', f.s.again, 'main', 'restart'))}`; }

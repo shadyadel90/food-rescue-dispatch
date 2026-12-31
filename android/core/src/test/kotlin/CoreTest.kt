@@ -51,7 +51,7 @@ class ApprovalTest {
         assertEquals(Step.COLLEAGUE, settled.step(me(Role.dispatcher))); assertEquals(Step.APPROVE, settled.step(me(Role.dispatcher, "dispatcher2")))
     }
     @Test fun `before the approval nobody is offered a step that moves the food`() {
-        val moves = setOf(Step.ANSWER, Step.TAKE, Step.SHOW_CODE, Step.HANDOVER, Step.RECEIVE)
+        val moves = setOf(Step.ANSWER, Step.TAKE, Step.SHOW_CODE, Step.HANDOVER, Step.ARRIVE, Step.SHOW_ARRIVAL, Step.ARRIVAL_DESK, Step.END_RUN, Step.RECEIVE)
         for (s in listOf(Status.CAPTURED, Status.NEEDS_INFO, Status.READ_BACK, Status.ON_HOLD, Status.IN_REVIEW, Status.BLOCKED)) for (role in Role.entries) assertFalse(offer(s).step(me(role)) in moves, "$s $role")
     }
     @Test fun `food on hold or blocked has no approval, for any role`() { for (s in listOf(Status.ON_HOLD, Status.BLOCKED)) for (role in Role.entries) assertFalse(offer(s).step(me(role)) == Step.APPROVE) }
@@ -61,8 +61,8 @@ class ApprovalTest {
         f.offline = false; d.reconnected(); assertEquals(emptyList(), f.commands())
     }
     @Test fun `no command has a way round the rules, and each names the facts that were seen`() {
-        val all = listOf(Command.ConfirmFacts(listOf(loaves)), Command.ResolveWarning("w", "corrected"), Command.Approve, Command.Accept, Command.AcceptPart(mapOf("l1" to 2)), Command.Decline, Command.Claim, Command.ReleaseClaim, Command.ReissueCode, Command.Handover("1234", mapOf("l1" to 2), false, true), Command.Receive(true), Command.Cancel)
-        val may = setOf("type", "seen", "lines", "warningId", "finding", "answer", "quantities", "code", "counts", "spoilage", "packagingDamaged", "result")
+        val all = listOf(Command.ConfirmFacts(listOf(loaves)), Command.ResolveWarning("w", "corrected"), Command.Approve, Command.Accept, Command.AcceptPart(mapOf("l1" to 2)), Command.Decline, Command.Claim, Command.ReleaseClaim, Command.ReissueCode, Command.Handover("1234", mapOf("l1" to 2), false, true), Command.Receive(true), Command.Receive(true, mapOf("l1" to Got(1, "damaged")), "2026-12-23T11:50:00.000Z"), Command.Arrive("1234"), Command.ReissueArrivalCode, Command.CloseUnconfirmed("no_answer"), Command.Cancel)
+        val may = setOf("type", "seen", "lines", "warningId", "finding", "answer", "quantities", "code", "counts", "spoilage", "packagingDamaged", "result", "arrivedAt", "reason")
         for (c in all) { val b = c.body(7); assertEquals("7", b.getValue("seen").jsonPrimitive.content); assertTrue(may.containsAll(b.keys), "${b.keys}") }
     }
     @Test fun `opening an offer or changing its facts sends nothing until somebody confirms`() = runBlocking {
@@ -166,11 +166,85 @@ class DeskTest {
     }
 }
 
+class ArrivalTest {
+    private val travelling = offer(Status.PICKED_UP).copy(charity = Offer.Taken(mapOf("l1" to 30)), claim = Offer.Claim("volunteer"), handover = Offer.Handover(counts = mapOf("l1" to 30, "l2" to 0), at = "2026-12-23T11:30:00.000Z"), arrivalCode = Offer.SecondCode())
+    private val arrived = travelling.copy(arrival = Offer.Arrival("2026-12-23T11:50:00.000Z", "code"))
+    private fun bodies(f: Fake) = f.asked.filter { "/commands" in it.second }.map { json.parseToJsonElement(it.third!!).jsonObject }
+
+    @Test fun `each role has its own step at the second door`() {
+        fun steps(o: Offer) = listOf(Role.donor, Role.dispatcher, Role.charity, Role.volunteer, Role.admin).map { o.step(me(it)) }
+        assertEquals(listOf(Step.WAIT, Step.ARRIVAL_DESK, Step.SHOW_ARRIVAL, Step.ARRIVE, Step.WAIT), steps(travelling))
+        assertEquals(listOf(Step.WAIT, Step.ARRIVAL_DESK, Step.SHOW_ARRIVAL, Step.WAIT, Step.WAIT), steps(travelling.copy(arrivalCode = Offer.SecondCode(5, true))))
+        assertEquals(listOf(Step.WAIT, Step.WAIT, Step.RECEIVE, Step.WAIT, Step.WAIT), steps(arrived))
+        assertEquals(Step.RECEIVE, travelling.copy(arrivalCode = null).step(me(Role.charity))) // picked up before there was a second code
+        assertEquals(Step.END_RUN, travelling.copy(receiptOverdue = true).step(me(Role.dispatcher)))
+        assertEquals("travelling", travelling.waitsFor()); assertEquals("arrived", arrived.waitsFor())
+    }
+    @Test fun `a dispatcher is needed when the arrival code is locked or nobody signs`() {
+        assertFalse(travelling.isMine(Role.dispatcher, "x")); assertTrue(travelling.copy(receiptOverdue = true).isMine(Role.dispatcher, "x")); assertTrue(travelling.copy(arrivalCode = Offer.SecondCode(5, true)).isMine(Role.dispatcher, "x"))
+    }
+    @Test fun `an item that nobody picked up is not signed for`() { assertEquals(listOf("l1" to 30), travelling.copy(lines = listOf(loaves, loaves.copy(lineId = "l2"))).carried.map { it.line.lineId to it.most }) }
+    @Test fun `the old way of signing sends no lines and no time`() { assertEquals(setOf("type", "result", "seen"), Command.Receive(true).body(1).keys) }
+    @Test fun `a wrong arrival code is cleared and counted`() = runBlocking {
+        val f = Fake(Role.volunteer, listOf(travelling)); val d = desk(f); d.go(Page.One("o1")); d.door { it.copy(code = "١٢٣٤") }
+        f.answers["v1/offers/o1/commands"] = Answer(409, """{"error":"wrong_code","detail":{"attemptsLeft":4},"offer":${json.encodeToString(Offer.serializer(), travelling.copy(arrivalCode = Offer.SecondCode(1)))}}""")
+        d.arrive(); assertEquals("1234", bodies(f).single().getValue("code").jsonPrimitive.content)
+        d.state.value.let { assertEquals("", it.door.code); assertEquals(1, it.offer!!.arrivalCode!!.attempts); assertNull(it.error) }
+    }
+    @Test fun `the destination sees its code, and the news of the arrival opens the receipt`() = runBlocking {
+        val f = Fake(Role.charity, listOf(travelling)); f.answers["v1/offers/o1/arrival-code"] = Answer(200, """{"code":"4821"}"""); val d = desk(f); d.go(Page.One("o1")); assertEquals("4821", d.state.value.code)
+        f.offers = listOf(arrived); d.tick(); assertEquals(Step.RECEIVE, d.state.value.offer!!.step(d.state.value.me!!)); assertEquals(30, d.state.value.sign.counts["l1"])
+    }
+    @Test fun `taking less needs a reason, and the code is the time`() = runBlocking {
+        val f = Fake(Role.charity, listOf(arrived)); val d = desk(f); d.go(Page.One("o1")); d.sign { it.copy(counts = mapOf("l1" to 28)) }
+        d.receive(true); assertEquals(Words(Lang.en)("arrival.whyFirst"), d.state.value.error); assertTrue(bodies(f).isEmpty())
+        d.sign { it.copy(why = mapOf("l1" to "damaged")) }; d.receive(true); val b = bodies(f).single(); assertFalse("arrivedAt" in b)
+        val line = b.getValue("lines").jsonObject.getValue("l1").jsonObject; assertEquals("28", line.getValue("received").jsonPrimitive.content); assertEquals("damaged", line.getValue("reason").jsonPrimitive.content)
+    }
+    @Test fun `alone, the destination states the time, and late food cannot be signed for`() = runBlocking {
+        val f = Fake(Role.charity, listOf(travelling)); val d = desk(f); d.go(Page.One("o1")); d.alone(true); d.receive(true)
+        assertEquals(Words(Lang.en)("arrival.whenFirst"), d.state.value.error); assertTrue(bodies(f).isEmpty())
+        d.sign { it.copy(arrivedAt = "2026-12-23T11:55:00.000Z") }
+        f.answers["v1/offers/o1/commands"] = Answer(409, """{"error":"rules_not_allow","detail":{"lines":["l1"],"results":[{"ruleId":"R2","lineId":"l1","outcome":"BLOCK","reason":"out_too_long","params":{"minutes":130,"limit":120}}]},"offer":${json.encodeToString(Offer.serializer(), travelling)}}""")
+        d.receive(true); d.state.value.sign.let { assertEquals(listOf<String?>("l1"), it.late.map { r -> r.lineId }); assertTrue(it.alone); assertEquals("2026-12-23T11:55:00.000Z", it.arrivedAt) }
+        d.receive(false); val last = bodies(f).last(); assertEquals("rejected", last.getValue("result").jsonPrimitive.content); assertEquals(setOf("received"), last.getValue("lines").jsonObject.getValue("l1").jsonObject.keys); assertTrue("arrivedAt" in last)
+    }
+    @Test fun `the stated time starts empty and stays between the pickup and now`() {
+        val now = travelling.stepArrival(null, -1, noon); assertEquals("2026-12-23T12:00:00.000Z", now); assertEquals("2026-12-23T11:55:00.000Z", travelling.stepArrival(now, -1, noon)); assertEquals(now, travelling.stepArrival(now, 1, noon))
+        assertEquals("2026-12-23T11:30:00.000Z", travelling.stepArrival("2026-12-23T11:31:00.000Z", -1, noon))
+    }
+}
+
+class InboxTest {
+    private fun inbox(read: Boolean) = """{"unread":${if (read) 0 else 1},"notes":[{"id":"7","kind":"answer","offer":"o1","request":null,"at":"2026-12-23T11:00:00.000Z","read":$read}]}"""
+    @Test fun `opening an offer reads its note`() = runBlocking {
+        val f = Fake(Role.charity, listOf(offer(Status.OFFERED))); f.answers["v1/inbox/read"] = Answer(200, inbox(true)); f.answers["v1/inbox"] = Answer(200, inbox(false)); val d = desk(f); assertEquals(1, d.state.value.inbox.unread)
+        d.go(Page.One("o1")); assertEquals(0, d.state.value.inbox.unread); assertEquals("""{"ids":["7"]}""", f.asked.single { it.second == "v1/inbox/read" }.third)
+    }
+    @Test fun `the lists load although the notes do not`() = runBlocking { val f = Fake(Role.charity, listOf(offer(Status.OFFERED))); f.answers["v1/inbox"] = Answer(503, "{}"); val d = desk(f); assertTrue(d.state.value.loaded); assertEquals(1, d.state.value.open.size); assertEquals(Inbox(), d.state.value.inbox) }
+}
+
+class WhoTest {
+    @Test fun `a role that the app does not know is sent to the web`() = runBlocking {
+        val f = Fake(); f.answers["v1/me"] = Answer(200, """{"id":"a","name":"Sample","role":"applicant","country":"GB","mustChange":false,"now":"2026-12-23T12:00:00.000Z"}"""); val d = desk(f)
+        assertEquals(Phase.SIGNED_OUT, d.state.value.phase); assertEquals(Words(Lang.en)("onTheWeb"), d.state.value.note)
+    }
+    @Test fun `practice and a missing place are read`() {
+        val plain = json.encodeToJsonElement(Me.serializer(), me(Role.donor)).jsonObject; assertNull(json.decodeFromJsonElement(Me.serializer(), plain).practice)
+        val x = json.decodeFromJsonElement(Me.serializer(), kotlinx.serialization.json.JsonObject(plain + mapOf("practice" to json.parseToJsonElement("""{"partners":["p1"]}"""), "noPlace" to json.parseToJsonElement("true")))); assertEquals(listOf("p1"), x.practice!!.partners); assertTrue(x.noPlace)
+    }
+    @Test fun `an offer without a destination never borrows the name of another place`() {
+        val several = place.copy(several = Place.Several("charity")); val st = State(Lang.en, me = me(Role.dispatcher).copy(place = several, parties = mapOf("receiver" to "Canalside Pantry")))
+        assertEquals("", st.receiver(offer(Status.ON_HOLD).copy(receiverId = null))); assertEquals("Canalside Pantry", st.receiver(offer(Status.OFFERED)))
+    }
+}
+
 /** What the real API answered, saved for the iPhone app. Both apps read the same file. */
 class ContractTest {
     @Serializable private class Saved(val role: Role, val me: Me, val open: List<Offer>, val closed: List<Offer>, val one: Offer?, val mine: List<String>, val colleague: List<String>, val totals: List<DayTotal>?)
     @Test fun `every answer of the API is read, and the lists agree with the server`() {
         val all = json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Saved.serializer()), resource("london.json")); assertEquals(Role.entries.size, all.size)
+        val signed = all.flatMap { it.closed }.filter { it.status == Status.RECEIVED }; assertTrue(signed.isNotEmpty()); for (o in signed) { assertNotNull(o.arrival); assertEquals(o.carried.map { it.line.lineId }.toSet(), o.receipt!!.lines!!.keys) }
         for (x in all) { assertEquals(x.mine, x.open.filter { it.isMine(x.role, x.me.id) }.map { it.id }); assertEquals(x.colleague, (x.open + x.closed).filter { it.needsColleague(x.me.id) }.map { it.id }); x.one?.let { o -> assertTrue(o.events.isNotEmpty()); assertEquals(o.ruleReport?.results?.size ?: 0, o.says!!.results.size) } }
     }
 }
