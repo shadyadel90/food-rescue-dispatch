@@ -228,11 +228,17 @@ struct Counter: View {
     @Binding var value: Int
     let most: Int
     let id: String
+    /// Words, such as a day and a time, are smaller than a number and may take more than one line.
+    var isWords = false
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 24) {
                 step("minus", w("less"), -1)
-                Text(number).font(.big).monospacedDigit().minimumScaleFactor(0.4).lineLimit(1).frame(minWidth: 96)
+                if isWords {
+                    Text(number).font(.head).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(minWidth: 96)
+                } else {
+                    Text(number).font(.big).monospacedDigit().minimumScaleFactor(0.4).lineLimit(1).frame(minWidth: 96)
+                }
                 step("plus", w("oneMore"), 1)
             }
             Text(label).font(.note).foregroundStyle(Theme.soft).multilineTextAlignment(.center)

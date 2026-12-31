@@ -458,7 +458,7 @@ struct OfferView: View {
         VStack(spacing: 8) {
             // The counter always stands between one less and one more, so it only says which way was pressed.
             Counter(w: w, label: w("arrival.when"), number: sign.arrivedAt.map { f.at($0, now: model.now) } ?? w("noAnswer"),
-                    value: Binding(get: { 1 }, set: { sign.arrivedAt = offer.stepArrival(sign.arrivedAt, by: $0 - 1, now: model.now); sign.late = []; isDirty = true }), most: 2, id: "arrived")
+                    value: Binding(get: { 1 }, set: { sign.arrivedAt = offer.stepArrival(sign.arrivedAt, by: $0 - 1, now: model.now); sign.late = []; isDirty = true }), most: 2, id: "arrived", isWords: true)
             Text(w("arrival.whenHint")).font(.note).foregroundStyle(Theme.soft).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
