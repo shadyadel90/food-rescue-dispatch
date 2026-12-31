@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -50,12 +51,6 @@ class RunTest {
         performClick()
     }
     private fun tap(tag: String) { wait(tag); app.onAllNodesWithTag(tag).onFirst().tap() }
-    /** On a slow emulator the first press after a cold start can be lost. A person presses again when nothing happens, and so does this. */
-    private fun tapUntil(tag: String, next: String) {
-        val button = hasTestTag(tag) and isEnabled(); wait(tag)
-        for (i in 1..3) { if (has(next)) break; if (app.onAllNodes(button).fetchSemanticsNodes().isNotEmpty()) app.onAllNodes(button).onFirst().tap(); val end = System.currentTimeMillis() + 10_000; while (!has(next) && System.currentTimeMillis() < end) Thread.sleep(150) }
-        wait(next)
-    }
     private fun tapText(text: String) { val m = hasText(text, substring = true); app.waitUntilAtLeastOneExists(m, 30_000); app.onAllNodes(m).onFirst().tap() }
     private fun type(tag: String, text: String) { wait(tag); app.onNodeWithTag(tag).performTextInput(text) }
     private fun has(tag: String) = app.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -112,7 +107,8 @@ class RunTest {
     /** The same run against the real API and its database, which the workflow starts beside the emulator. */
     @Test fun realServer() = story("realServer") {
         val password = args.getString("password"); assumeTrue("No server", !password.isNullOrEmpty() && BuildConfig.SERVER.isNotEmpty())
-        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); tapUntil("signIn", "tab.OFFERS") }
+        // The keyboard's own Done sends the form. On a slow emulator the keyboard is still sliding when the page looks at rest, and a tap on the button lands beside it.
+        fun signIn(who: String) { type("branch", "london"); type("login", "$who-gb"); type("password", password!!); wait("signIn"); app.onNodeWithTag("password").performImeAction(); wait("tab.OFFERS", 90_000) } // the first time, the phone makes its key
         fun out() { while (has("back")) { tap("back"); app.waitForIdle() }; tap("tab.MORE"); tapText("Sign out"); see("signIn") }
         see("signIn"); shot("30-real-sign-in"); signIn("donor"); wait("new"); shot("31-real-donor"); tap("new"); type("message", "31 plain sourdough loaves, baked at 6 this morning, wrapped"); tap("send"); wait("back")
         while (true) { app.waitUntil(30_000) { has("answer.no") || has("allergen.gluten_wheat") || has("confirm") }; if (has("confirm")) break; val q = title(); if (has("allergen.gluten_wheat")) { tap("allergen.gluten_wheat"); tap("next") } else tap("answer.no"); app.waitUntil(30_000) { has("confirm") || runCatching { title() != q }.getOrDefault(false) } }
